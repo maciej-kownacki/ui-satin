@@ -51,6 +51,16 @@ export const knownIssues: KnownIssue[] = [
     wcag: ['1.4.11'],
   },
   {
+    id: 'product-swatch-edges',
+    components: ['product-card'],
+    title: 'Product card swatch edges below 3:1',
+    problem:
+      'An unchosen colour swatch is drawn with the border/strong edge, about 1.5:1 against the card. A very light swatch (white, ecru) on a Light card, or a very dark one (black, navy) on a Dark card, is only weakly set off from the surface. The chosen swatch has a text/default ring with a gap, and every swatch is named by its colour, so the state and the colour don\'t depend on that edge.',
+    affects: 'People with low vision, and anyone on a bright screen, telling light swatches apart from a light card (or dark from dark).',
+    workaround: 'Show the chosen colour\'s name (ColorSwatches does by default), or raise --sa-border-strong as for the control edges above.',
+    wcag: ['1.4.11'],
+  },
+  {
     id: 'forced-colors-states',
     components: ['switch', 'radio', 'checkbox', 'toggle', 'segmented-control', 'sidebar'],
     title: 'Selected states in forced colors',

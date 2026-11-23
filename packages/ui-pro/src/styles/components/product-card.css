@@ -1,0 +1,123 @@
+/*
+ * Product card (components/product-card.tsx): the swatches, the size chips and the image's
+ * crossfade. Layout and type are Tailwind classes in the component.
+ *
+ * - A swatch is a 24px circle (20px in a compact card) filled with the product's own colour,
+ *   --satin-product-swatch, which the component sets from `color.value`. Its edge is
+ *   border/strong (interactive). The chosen one adds a ring: a 2px gap in the surface's colour
+ *   (--satin-product-ring-gap: bg/card, bg/popover in Quick view) and 2px of text/default
+ *   outside it, so it shows around Black in Dark and Ecru in Light. Focus is the focus ring,
+ *   6px out, clear of that ring.
+ * - A size chip has a border/strong edge; the chosen one a text/default edge on bg/selected.
+ * - A sold-out or unavailable option is crossed: a swatch with a diagonal (text/default with a
+ *   surface-coloured halo, so it reads on any fill), a chip with its label struck through in
+ *   text/muted. Both stay focusable; the component refuses the choice.
+ * - The new image fades in over the old one: opacity over --duration-base on --ease-out. Satin's
+ *   reduced-motion rule cuts it, and the component doesn't stack the images then.
+ */
+[data-slot='product-card'] {
+  --satin-product-ring-gap: var(--bg-card);
+}
+[data-slot='product-quick-view'] {
+  --satin-product-ring-gap: var(--bg-popover);
+}
+
+[data-slot='product-swatch'] {
+  position: relative;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--satin-product-swatch, var(--bg-muted));
+  box-shadow: inset 0 0 0 var(--border-width-strong) var(--border-strong);
+  cursor: pointer;
+  outline: none;
+  transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+[data-slot='product-swatches'][data-size='compact'] [data-slot='product-swatch'] {
+  width: 20px;
+  height: 20px;
+}
+[data-slot='product-swatch'][data-state='checked'] {
+  box-shadow:
+    inset 0 0 0 var(--border-width-strong) var(--border-strong),
+    0 0 0 2px var(--satin-product-ring-gap, var(--bg-card)),
+    0 0 0 4px var(--text-default);
+}
+[data-slot='product-swatch']:focus-visible {
+  outline: 2px solid var(--action-focus-ring);
+  outline-offset: 6px;
+}
+[data-slot='product-swatch'][data-unavailable] {
+  cursor: not-allowed;
+}
+[data-slot='product-swatch'][data-unavailable]::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--text-default);
+  box-shadow: 0 0 0 1px var(--satin-product-ring-gap, var(--bg-card));
+  translate: -50% -50%;
+  rotate: -45deg;
+}
+[data-slot='product-swatch']:disabled {
+  cursor: not-allowed;
+}
+
+[data-slot='product-size'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 28px;
+  padding: 0 8px;
+  border: var(--border-width-strong) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-default);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+}
+[data-slot='product-size']:hover {
+  background: var(--bg-hover);
+}
+[data-slot='product-size'][data-state='checked'] {
+  border-color: var(--text-default);
+  background: var(--bg-selected);
+}
+[data-slot='product-size']:focus-visible {
+  outline: 2px solid var(--action-focus-ring);
+  outline-offset: 2px;
+}
+[data-slot='product-size'][data-unavailable] {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+[data-slot='product-size']:is([data-unavailable], :disabled):hover {
+  background: transparent;
+}
+[data-slot='product-size']:disabled {
+  cursor: not-allowed;
+}
+
+@keyframes satin-product-image-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+[data-slot='product-card-image'] img[data-enter] {
+  animation: satin-product-image-in var(--duration-base) var(--ease-out);
+}
