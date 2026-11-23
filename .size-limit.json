@@ -145,25 +145,26 @@
     "name": "Funnel chart (Satin Pro; Badge, Button, ChartCard, ChartTooltip, EmptyState and Skeleton come from @uisatin/ui, the peer, left out)",
     "path": "packages/ui-pro/dist/components/funnel-chart.js",
     "import": "{ FunnelChart }",
-      "ignore": [
-        "react",
-        "react-dom",
-        "@uisatin/ui"
-      ],
-      "gzip": true,
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
     "limit": "5 kB"
-    },
-    {
-    "name": "Product card (Satin Pro, with Radix RadioGroup, which an app shares with Free; ActionButton, Badge, Button, Dialog, NumberInput and Skeleton come from @uisatin/ui, the peer, left out)",
+  },
+  {
+    "name": "Product card (Satin Pro), its own code: ActionButton, Badge, Button, Dialog, NumberInput and Skeleton come from @uisatin/ui, the peer, and Radix RadioGroup is shared with Free, both left out",
     "path": "packages/ui-pro/dist/components/product-card.js",
     "import": "{ ProductCard }",
-      "ignore": [
-        "react",
-        "react-dom",
-        "@uisatin/ui"
-      ],
-      "gzip": true,
-    "limit": "14 kB"
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui",
+      "radix-ui"
+    ],
+    "gzip": true,
+    "limit": "6 kB"
   },
   {
     "name": "CSV import (Satin Pro, with Radix Tabs, which an app shares with Free; @uisatin/ui left out, it is the peer)",

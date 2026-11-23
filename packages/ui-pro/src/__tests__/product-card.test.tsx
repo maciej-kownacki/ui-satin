@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { ColorSwatches, ProductCard, ProductPrice, SizePicker, type Product, type ProductVariant } from '../components/product-card'
 
@@ -196,12 +196,22 @@ describe('ProductCard', () => {
     expect(live()).toEqual(['€59, was €79'])
   })
 
-  it('crossfades the image on a colour change, but not under reduced motion', async () => {
+  it('keeps the old image until the new one loads, then fades it in, but not under reduced motion', async () => {
     const box = () => document.querySelector('[data-slot="product-card-image"]')!
     const first = renderWithSatin(<ProductCard product={hoodie} />)
     await first.user.click(screen.getByRole('radio', { name: 'Ecru' }))
+    // Not loaded yet: the old image stays and the new one waits, unseen, without fading.
     expect(box().querySelectorAll('img')).toHaveLength(2)
-    expect(box().querySelector('img[data-enter]')!.getAttribute('src')).toBe('/ecru.svg')
+    const next = box().querySelector('img[data-pending]')!
+    expect(next.getAttribute('src')).toBe('/ecru.svg')
+    expect(box().querySelector('img[data-enter]')).toBeNull()
+    fireEvent.load(next)
+    expect(box().querySelector('img[data-enter]')).toBe(next)
+    expect(box().querySelectorAll('img')).toHaveLength(2)
+    // jsdom has no AnimationEvent, so React listens for the prefixed name.
+    fireEvent(next, new Event('AnimationEvent' in window ? 'animationend' : 'webkitAnimationEnd', { bubbles: true }))
+    expect(box().querySelectorAll('img')).toHaveLength(1)
+    expect(box().querySelector('img')!.getAttribute('src')).toBe('/ecru.svg')
     first.unmount()
 
     setReducedMotion(true)
@@ -209,6 +219,100 @@ describe('ProductCard', () => {
     await user.click(screen.getByRole('radio', { name: 'Ecru' }))
     expect(box().querySelectorAll('img')).toHaveLength(1)
     expect(box().querySelector('img[data-enter]')).toBeNull()
+  })
+
+  it('drops the old image when the new one fails to load', async () => {
+    const box = () => document.querySelector('[data-slot="product-card-image"]')!
+    const { user } = renderWithSatin(<ProductCard product={hoodie} />)
+    await user.click(screen.getByRole('radio', { name: 'Ecru' }))
+    fireEvent.error(box().querySelector('img[data-pending]')!)
+    expect(box().querySelectorAll('img')).toHaveLength(1)
+    expect(box().querySelector('img[data-pending], img[data-enter]')).toBeNull()
+  })
+
+  it('swaps an image already loaded at once', async () => {
+    const box = () => document.querySelector('[data-slot="product-card-image"]')!
+    const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    try {
+      const { user } = renderWithSatin(<ProductCard product={hoodie} />)
+      await user.click(screen.getByRole('radio', { name: 'Ecru' }))
+      expect(box().querySelectorAll('img')).toHaveLength(1)
+      expect(box().querySelector('img')!.getAttribute('src')).toBe('/ecru.svg')
+      expect(box().querySelector('img[data-pending], img[data-enter]')).toBeNull()
+    } finally {
+      complete.mockRestore()
+    }
+  })
+
+  it('starts again from the first colour with stock when the product changes', async () => {
+    const tee: Product = {
+      id: 'tee',
+      title: 'Tee',
+      image: '/tee.svg',
+      currency: 'EUR',
+      colors: [
+        { id: 'white', label: 'White', value: '#fff' },
+        { id: 'navy', label: 'Navy', value: '#123' },
+      ],
+      sizes: [{ id: 's', label: 'S' }],
+      variants: [
+        { id: 'white-s', colorId: 'white', sizeId: 's', stock: 0, price: 20 },
+        { id: 'navy-s', colorId: 'navy', sizeId: 's', stock: 4, price: 20 },
+      ],
+    }
+    const { user, rerender } = renderWithSatin(<ProductCard product={hoodie} />)
+    await user.click(screen.getByRole('radio', { name: 'Ecru' }))
+    await user.click(screen.getByRole('radio', { name: 'M' }))
+    rerender(<ProductCard product={tee} />)
+    expect(screen.getByRole('radio', { name: 'Navy' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('radio', { name: 'S' }).getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText('Choose a size')).toBeTruthy()
+  })
+
+  it('says sold out, not "not available in this colour", for a size without a variant on a product without colours', () => {
+    const socks: Product = {
+      id: 'socks',
+      title: 'Socks',
+      image: '/socks.svg',
+      currency: 'EUR',
+      sizes: [
+        { id: 's', label: 'S' },
+        { id: 'm', label: 'M' },
+      ],
+      variants: [{ id: 'socks-s', sizeId: 's', stock: 9, price: 9 }],
+    }
+    renderWithSatin(<ProductCard product={socks} defaultSelected={{ sizeId: 'm' }} />)
+    expect(screen.getByRole('radio', { name: 'M, sold out' })).toBeTruthy()
+    expect(screen.queryByText('Not available in this colour')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add to cart', description: 'Sold out' })).toBeTruthy()
+  })
+
+  it('keeps an open Quick view open while the card loads', async () => {
+    const { user, rerender } = renderWithSatin(<ProductCard product={hoodie} quickView showQuantity />)
+    await user.click(screen.getByRole('button', { name: 'Quick view' }))
+    const dialog = screen.getByRole('dialog', { name: 'Hoodie' })
+    await user.click(within(dialog).getByRole('radio', { name: 'M, only 3 left' }))
+    rerender(<ProductCard product={hoodie} quickView showQuantity loading />)
+    expect(screen.getByRole('dialog', { name: 'Hoodie' })).toBe(dialog)
+    expect(within(dialog).getByRole('radio', { name: 'M, only 3 left' }).getAttribute('aria-checked')).toBe('true')
+    rerender(<ProductCard product={hoodie} quickView showQuantity />)
+    expect(screen.getByRole('dialog', { name: 'Hoodie' })).toBe(dialog)
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quick view' }))
+  })
+
+  it('says a price chosen in Quick view once, in the dialog, not on the card too', async () => {
+    const { user } = renderWithSatin(<ProductCard product={hoodie} quickView />)
+    await user.click(screen.getByRole('button', { name: 'Quick view' }))
+    const dialog = screen.getByRole('dialog', { name: 'Hoodie' })
+    await user.click(within(dialog).getByRole('radio', { name: 'Forest' }))
+    expect(live().filter((t) => t === '€59, was €79')).toHaveLength(1)
+    expect(within(dialog).getByText('€59, was €79', { selector: '[data-slot="product-card-live"]' })).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Closed: the card doesn't say it again.
+    expect(live()).toEqual([''])
   })
 
   it('leaves sizes and Add out of a compact card and offers Choose options', async () => {

@@ -121,3 +121,7 @@
 [data-slot='product-card-image'] img[data-enter] {
   animation: satin-product-image-in var(--duration-base) var(--ease-out);
 }
+/* The new image waits, unseen, over the old one until it has loaded. */
+[data-slot='product-card-image'] img[data-pending] {
+  opacity: 0;
+}

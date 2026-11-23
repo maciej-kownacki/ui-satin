@@ -188,6 +188,9 @@ function sizeState(product: Product, size: ProductSize, colorId: string | undefi
     stock = v.stock
   } else {
     const own = product.variants.filter((v) => v.sizeId === size.id)
+    // No variant in this size, when variants do carry sizes: there is none to sell. Without
+    // colours that is "sold out", not "not available in this colour".
+    if (!own.length && product.variants.some((v) => v.sizeId != null)) return { kind: 'soldout' }
     stock = own.length ? Math.max(...own.map((v) => v.stock)) : size.stock
   }
   if (stock == null) return { kind: 'available' }
@@ -267,14 +270,15 @@ function priceSummary(labels: Labels, currency: string, variant: ProductVariant 
  * A polite live region that says `text` when it changes after the first render, once: the same
  * text again says nothing. Always mounted, so screen readers watch it from the start.
  */
-function LivePrice({ text }: { text: string }) {
+function LivePrice({ text, quiet = false }: { text: string; quiet?: boolean }) {
   const first = React.useRef(text)
   const [said, setSaid] = React.useState('')
   React.useEffect(() => {
-    if (text === first.current) return
+    if (text === first.current && !quiet) return
     first.current = text
-    setSaid(text)
-  }, [text])
+    // Quiet: another region says it. Note the text, so it isn't said again after.
+    setSaid(quiet ? '' : text)
+  }, [text, quiet])
   return (
     <span data-slot="product-card-live" aria-live="polite" aria-atomic className="sr-only">
       {said}
@@ -538,6 +542,16 @@ type SelectionProps = {
 /** The selection, what follows from it, and the pickers' props. Shared by the card and Quick view. */
 function useProductState({ product, selected, defaultSelected, onSelect, lowStock = 3 }: SelectionProps) {
   const [raw, setRaw] = useControllable<ProductSelection>(selected, () => normalize(product, defaultSelected, true))
+  // Another product: the old choice means nothing here. Start again from defaultSelected when it
+  // names this product's options, else from the first colour with stock.
+  const [seenId, setSeenId] = React.useState(product.id)
+  if (seenId !== product.id) {
+    setSeenId(product.id)
+    const fits =
+      (!defaultSelected?.colorId || !!product.colors?.some((c) => c.id === defaultSelected.colorId)) &&
+      (!defaultSelected?.sizeId || !!product.sizes?.some((s) => s.id === defaultSelected.sizeId))
+    setRaw(normalize(product, fits ? defaultSelected : undefined, true))
+  }
   const selection = React.useMemo(() => normalize(product, raw, selected === undefined), [product, raw, selected])
   const { colorId, sizeId } = selection
   const variant = exactVariant(product, colorId, sizeId)
@@ -567,7 +581,7 @@ function useProductState({ product, selected, defaultSelected, onSelect, lowStoc
         ? 'productSoldOut'
         : hasSizes(product) && !sizeId
           ? 'productChooseSize'
-          : sizeKind === 'unavailable' || (!variant && hasSizes(product))
+          : sizeKind === 'unavailable' || (!variant && hasSizes(product) && hasColors(product))
             ? 'productUnavailable'
             : !variant || variant.stock <= 0 || sizeKind === 'soldout'
               ? 'productSoldOut'
@@ -610,13 +624,31 @@ type Blocked = 'productChooseColour' | 'productSoldOut' | 'productChooseSize' | 
 /* ---------- image ---------- */
 
 /**
- * The image box, 4:5, with the colour's image crossfading in over the one before (opacity,
- * --duration-base, --ease-out). Under reduced motion the new one replaces it at once.
+ * The image box, 4:5. On a colour change the image shown so far stays until the new one has
+ * loaded, then the new one fades in over it (opacity, --duration-base, --ease-out) and the old
+ * one goes. An image already loaded (cached), one that fails, and reduced motion swap at once.
  */
 function ProductImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const reduced = useReducedMotion()
-  const [layers, setLayers] = React.useState<{ src: string; prev: string | null; key: number }>({ src, prev: null, key: 0 })
-  if (layers.src !== src) setLayers({ src, prev: reduced ? null : layers.src, key: layers.key + 1 })
+  const img = React.useRef<HTMLImageElement>(null)
+  // phase: 'wait' until the new image loads, 'fade' while it fades in, 'done' after.
+  const [layers, setLayers] = React.useState<{ src: string; prev: string | null; key: number; phase: 'wait' | 'fade' | 'done' }>({
+    src,
+    prev: null,
+    key: 0,
+    phase: 'done',
+  })
+  if (layers.src !== src) {
+    // What is on screen stays under the new image: the last image, or, if it never loaded, the one under it.
+    const shown = layers.phase === 'wait' ? layers.prev : layers.src
+    const prev = reduced ? null : shown
+    setLayers({ src, prev, key: layers.key + 1, phase: prev ? 'wait' : 'done' })
+  }
+  const swap = () => setLayers((l) => (l.prev ? { ...l, prev: null, phase: 'done' } : l))
+  // Already loaded (or already failed) when it mounts: no load to wait for, so swap at once.
+  React.useLayoutEffect(() => {
+    if (layers.phase === 'wait' && img.current?.complete) swap()
+  }, [layers.key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div
       data-slot="product-card-image"
@@ -624,11 +656,15 @@ function ProductImage({ src, alt, className }: { src: string; alt: string; class
     >
       {layers.prev && <img aria-hidden alt="" src={layers.prev} className="size-full object-cover" />}
       <img
+        ref={img}
         key={layers.key}
         src={layers.src}
         alt={alt}
-        data-enter={layers.prev ? '' : undefined}
-        onAnimationEnd={() => setLayers((l) => (l.prev ? { ...l, prev: null } : l))}
+        data-pending={layers.phase === 'wait' ? '' : undefined}
+        data-enter={layers.phase === 'fade' ? '' : undefined}
+        onLoad={() => setLayers((l) => (l.phase === 'wait' ? { ...l, phase: 'fade' } : l))}
+        onError={swap}
+        onAnimationEnd={() => setLayers((l) => (l.phase === 'fade' ? { ...l, prev: null, phase: 'done' } : l))}
         className="size-full object-cover"
       />
     </div>
@@ -716,21 +752,28 @@ export interface ProductQuickViewProps extends SelectionProps {
  * gives it back to the trigger on close. The price has its own live region inside the dialog.
  * `className` goes to the dialog panel.
  */
-export function ProductQuickView({
+export function ProductQuickView(props: ProductQuickViewProps) {
+  return <QuickViewDialog {...props} />
+}
+
+/** ProductQuickView, plus where focus goes on close: the card's opener is not a Dialog trigger. */
+function QuickViewDialog({
   trigger,
   open,
   defaultOpen,
   onOpenChange,
   container,
   className,
+  onCloseAutoFocus,
   ...rest
-}: ProductQuickViewProps) {
+}: ProductQuickViewProps & { onCloseAutoFocus?: (event: Event) => void }) {
   return (
     <Dialog
       trigger={trigger}
       open={open}
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
       container={container}
       title={rest.product.title}
       className={cn('w-[560px]', className)}
@@ -875,30 +918,27 @@ export function ProductCard({
   // a button that opens nothing is a dead control, and the title link is the way on.
   const opener = quickView || onQuickView
   const openerLabel = compact && sizes ? labels.productChoose : labels.productQuickView
-  const openerButton = (
-    <Button variant="secondary" size={compact ? 'xs' : 'md'} disabled={disabled} onClick={onQuickView} className={cn(compact && 'w-full')}>
+  // The dialog sits outside the loading branch, so an open one survives `loading`: its button
+  // only sets `open`, and focus goes back to the button by hand when it is there.
+  const [open, setOpen] = React.useState(false)
+  const openerRef = React.useRef<HTMLButtonElement>(null)
+  const opening = opener && (
+    <Button
+      ref={openerRef}
+      variant="secondary"
+      size={compact ? 'xs' : 'md'}
+      disabled={disabled}
+      aria-haspopup={quickView ? 'dialog' : undefined}
+      aria-expanded={quickView ? open : undefined}
+      onClick={() => {
+        onQuickView?.()
+        if (quickView) setOpen(true)
+      }}
+      className={cn(compact && 'w-full')}
+    >
       {openerLabel}
     </Button>
   )
-  const opening =
-    opener &&
-    (quickView ? (
-      <ProductQuickView
-        trigger={openerButton}
-        container={container}
-        product={product}
-        selected={state.selection}
-        onSelect={state.commit}
-        lowStock={lowStock}
-        onAdd={onAdd}
-        showQuantity={showQuantity}
-        quantity={quantity}
-        onQuantityChange={setQuantity}
-        disabled={disabled}
-      />
-    ) : (
-      openerButton
-    ))
 
   const title = product.href ? (
     <a href={disabled ? undefined : product.href} className="rounded-sm outline-none hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-focus-ring focus-visible:outline-solid">
@@ -995,8 +1035,30 @@ export function ProductCard({
               {opening}
             </div>
           )}
-          <LivePrice text={priceSummary(labels, product.currency, state.variant ?? state.preview)} />
+          {/* While Quick view is open its own live region says the price; one voice, not two. */}
+          <LivePrice text={priceSummary(labels, product.currency, state.variant ?? state.preview)} quiet={open} />
         </>
+      )}
+      {quickView && (
+        <QuickViewDialog
+          open={open}
+          onOpenChange={setOpen}
+          onCloseAutoFocus={(e) => {
+            if (!openerRef.current) return
+            e.preventDefault()
+            openerRef.current.focus()
+          }}
+          container={container}
+          product={product}
+          selected={state.selection}
+          onSelect={state.commit}
+          lowStock={lowStock}
+          onAdd={onAdd}
+          showQuantity={showQuantity}
+          quantity={quantity}
+          onQuantityChange={setQuantity}
+          disabled={disabled}
+        />
       )}
     </div>
   )
