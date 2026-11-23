@@ -230,17 +230,28 @@ describe('ProductCard', () => {
     expect(box().querySelector('img[data-pending], img[data-enter]')).toBeNull()
   })
 
-  it('swaps an image already loaded at once', async () => {
+  it('fades a cached image in without waiting for a load event, and swaps one that already failed', async () => {
     const box = () => document.querySelector('[data-slot="product-card-image"]')!
     const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    const width = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(400)
     try {
+      const first = renderWithSatin(<ProductCard product={hoodie} />)
+      await first.user.click(screen.getByRole('radio', { name: 'Ecru' }))
+      const next = box().querySelector('img[data-enter]')!
+      expect(next.getAttribute('src')).toBe('/ecru.svg')
+      expect(box().querySelectorAll('img')).toHaveLength(2)
+      fireEvent(next, new Event('AnimationEvent' in window ? 'animationend' : 'webkitAnimationEnd', { bubbles: true }))
+      expect(box().querySelectorAll('img')).toHaveLength(1)
+      first.unmount()
+
+      width.mockReturnValue(0)
       const { user } = renderWithSatin(<ProductCard product={hoodie} />)
       await user.click(screen.getByRole('radio', { name: 'Ecru' }))
       expect(box().querySelectorAll('img')).toHaveLength(1)
-      expect(box().querySelector('img')!.getAttribute('src')).toBe('/ecru.svg')
       expect(box().querySelector('img[data-pending], img[data-enter]')).toBeNull()
     } finally {
       complete.mockRestore()
+      width.mockRestore()
     }
   })
 

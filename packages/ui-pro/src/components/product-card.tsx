@@ -626,7 +626,7 @@ type Blocked = 'productChooseColour' | 'productSoldOut' | 'productChooseSize' | 
 /**
  * The image box, 4:5. On a colour change the image shown so far stays until the new one has
  * loaded, then the new one fades in over it (opacity, --duration-base, --ease-out) and the old
- * one goes. An image already loaded (cached), one that fails, and reduced motion swap at once.
+ * one goes. A cached image fades in at once; one that fails, and reduced motion, swap at once.
  */
 function ProductImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const reduced = useReducedMotion()
@@ -645,9 +645,12 @@ function ProductImage({ src, alt, className }: { src: string; alt: string; class
     setLayers({ src, prev, key: layers.key + 1, phase: prev ? 'wait' : 'done' })
   }
   const swap = () => setLayers((l) => (l.prev ? { ...l, prev: null, phase: 'done' } : l))
-  // Already loaded (or already failed) when it mounts: no load to wait for, so swap at once.
+  // Already there when it mounts (cached): no load event will come, so fade now; if it already failed, swap.
   React.useLayoutEffect(() => {
-    if (layers.phase === 'wait' && img.current?.complete) swap()
+    const el = img.current
+    if (layers.phase !== 'wait' || !el?.complete) return
+    if (el.naturalWidth > 0) setLayers((l) => (l.phase === 'wait' ? { ...l, phase: 'fade' } : l))
+    else swap()
   }, [layers.key]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div
