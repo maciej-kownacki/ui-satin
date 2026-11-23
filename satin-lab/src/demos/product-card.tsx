@@ -197,7 +197,7 @@ const products: Product[] = [hoodie, tote, socks, tee]
 
 export function Listing({ addToCart }: { addToCart: (variantId: string, quantity: number) => Promise<void> }) {
   return (
-    <div className="grid grid-cols-[repeat(4,180px)] items-start gap-3">
+    <div className="grid shrink-0 grid-cols-[repeat(4,180px)] items-start gap-3">
       {products.map((product) => (
         <ProductCard
           key={product.id}
@@ -228,7 +228,7 @@ function Preview({ v }: { v: Record<string, string> }) {
   const loading = v.loading === 'on'
   return (
     <div
-      className="relative flex min-h-[600px] w-[760px] max-w-full items-start justify-center"
+      className="relative flex min-h-[600px] w-[760px] max-w-full items-start justify-center-safe"
       // The demo's links go nowhere.
       onClickCapture={(e) => (e.target as HTMLElement).closest('a') && e.preventDefault()}
     >
@@ -243,7 +243,7 @@ function Preview({ v }: { v: Record<string, string> }) {
           loading={loading}
         />
       ) : (
-        <div className="grid grid-cols-[repeat(4,180px)] items-start gap-3">
+        <div className="grid shrink-0 grid-cols-[repeat(4,180px)] items-start gap-3">
           {LISTING.map((product) => (
             <ProductCard key={product.id} size="compact" product={product} onAdd={addToCart} quickView container={layer} loading={loading} />
           ))}
