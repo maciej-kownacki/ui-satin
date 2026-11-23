@@ -314,7 +314,15 @@ export const allNav: NavGroup[] = [
           { id: 'popover', title: 'Popover', href: '/components/popover', description: 'A small titled panel that opens next to the button that asked for it.' },
           { id: 'hover-card', title: 'Hover card', href: '/components/hover-card', description: 'A preview of a person, place or file while the pointer rests on its link.' },
         ],
-      },      { id: 'progress', title: 'Progress', href: '/components/progress', description: 'Shows how far a task has got, or that it is still running.' },
+      },
+      {
+        id: 'product-card',
+        title: 'Product card',
+        href: '/components/product-card',
+        description: 'A product tile with its colour and size picker, the price, Add to cart and Quick view.',
+        edition: 'pro',
+      },
+      { id: 'progress', title: 'Progress', href: '/components/progress', description: 'Shows how far a task has got, or that it is still running.' },
       { id: 'radio', title: 'Radio', href: '/components/radio', description: 'Lets people pick exactly one option from a short list.' },
       { id: 'relative-time', title: 'Relative time', href: '/components/relative-time', description: 'When something happened, as "5 min ago" today and the clock time before, kept current.' },
       {

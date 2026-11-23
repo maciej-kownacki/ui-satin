@@ -7135,6 +7135,349 @@
       ]
     }
   },
+  "product-card": {
+    "ProductPrice": {
+      "description": "The price: the current amount (semibold, tabular) and, on a sale, the compare-at amount struck through (read \"was €79\") and a red Sale badge. It wraps under a narrow card rather than clip. Not a live region: the card announces a change. Other props, `ref` included, go to its `div`.",
+      "type": "ProductPriceProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "price",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "compareAtPrice",
+          "type": "number",
+          "required": false,
+          "description": "The price before the sale; shown struck through, with a Sale badge, when higher than `price`."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": true,
+          "description": "ISO 4217 code: 'EUR', 'USD'."
+        },
+        {
+          "name": "saleBadge",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Show the Sale badge on a sale. Default true."
+        }
+      ]
+    },
+    "ColorSwatches": {
+      "description": "The colour picker: a radio group of round swatches named \"Colour\", one tab stop, arrow keys move and select (they wrap and follow the reading direction). A swatch's fill is its colour's `value`, set as a CSS variable; its edge is border/strong, and the chosen one has a text/default ring 2px out with a surface-coloured gap. A sold-out colour stays focusable, crossed with a diagonal, `aria-disabled` and read \"Forest, sold out\"; choosing it is refused. Other props, `ref` included, go to its root `div`.",
+      "type": "ColorSwatchesProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children' | 'defaultValue' | 'dir' | 'onChange'>"
+      ],
+      "props": [
+        {
+          "name": "colors",
+          "type": "ProductColor[]",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The chosen colour's id."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(colorId: string) => void",
+          "required": false,
+          "description": "Called with an available colour only: a sold-out one is refused."
+        },
+        {
+          "name": "soldOut",
+          "type": "string[]",
+          "required": false,
+          "description": "Ids of colours with none left, besides those marked `disabled`."
+        },
+        {
+          "name": "size",
+          "type": "'default' | 'compact'",
+          "required": false,
+          "default": "'default'",
+          "description": "24px swatches (default) or 20px for a compact card."
+        },
+        {
+          "name": "showValue",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Show the chosen colour's name after the swatches. Default true."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The group's name. Default `productColour` (\"Colour\")."
+        }
+      ]
+    },
+    "SizePicker": {
+      "description": "The size picker: a radio group of chips named \"Size\", one tab stop, arrow keys move and select. A chip has a border/strong edge; the chosen one a text/default edge on bg/selected. A sold-out size, or one the colour doesn't come in, stays focusable, crossed through, `aria-disabled` and read \"XL, sold out\" / \"XL, not available in this colour\"; choosing it is refused, so the arrows pass over it. A size with `lowStock` or fewer left reads \"M, only 3 left\". Other props, `ref` included, go to its root `div`.",
+      "type": "SizePickerProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children' | 'defaultValue' | 'dir' | 'onChange'>"
+      ],
+      "props": [
+        {
+          "name": "sizes",
+          "type": "ProductSize[]",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The chosen size's id."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(sizeId: string) => void",
+          "required": false,
+          "description": "Called with an available size only: a sold-out or unavailable one is refused."
+        },
+        {
+          "name": "soldOut",
+          "type": "string[]",
+          "required": false,
+          "description": "Ids of sizes with none left, besides those marked `disabled` or with `stock: 0`."
+        },
+        {
+          "name": "unavailable",
+          "type": "string[]",
+          "required": false,
+          "description": "Ids of sizes the chosen colour doesn't come in."
+        },
+        {
+          "name": "stock",
+          "type": "Record<string, number | undefined>",
+          "required": false,
+          "description": "Stock per size id, for \"only 3 left\"; falls back to each size's `stock`."
+        },
+        {
+          "name": "lowStock",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "At or under this many left a size reads \"M, only 3 left\". Default 3."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The group's name. Default `productSize` (\"Size\")."
+        }
+      ]
+    },
+    "ProductQuickView": {
+      "description": "Quick view: Free's Dialog with the product's title, a larger image and the same ColorSwatches, SizePicker, price and Add to cart as the card, beside the image when the dialog is 448px or wider, under it when narrower. Bind `selected` / `onSelect` (and `quantity`) to the card's state and both show the same choice; ProductCard does that for `quickView`. It traps focus and gives it back to the trigger on close. The price has its own live region inside the dialog. `className` goes to the dialog panel.",
+      "type": "ProductQuickViewProps",
+      "extends": [
+        "SelectionProps"
+      ],
+      "props": [
+        {
+          "name": "trigger",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The element that opens it (rendered `asChild`, so pass a Button); focus returns to it on close."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "onAdd",
+          "type": "(variant: ProductVariant, quantity: number) => void | Promise<void>",
+          "required": false
+        },
+        {
+          "name": "showQuantity",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "defaultQuantity",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "onQuantityChange",
+          "type": "(quantity: number) => void",
+          "required": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target for the Dialog. Default `document.body`; inside it the dialog centres on that element."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    "ProductCard": {
+      "type": "ProductCardProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children' | 'onSelect'>"
+      ],
+      "props": [
+        {
+          "name": "product",
+          "type": "Product",
+          "required": true
+        },
+        {
+          "name": "selected",
+          "type": "ProductSelection",
+          "required": false,
+          "description": "The chosen colour and size, controlled."
+        },
+        {
+          "name": "defaultSelected",
+          "type": "ProductSelection",
+          "required": false,
+          "description": "The first choice, uncontrolled. Default: the first colour with stock, no size."
+        },
+        {
+          "name": "onSelect",
+          "type": "(selection: ProductSelection, variant: ProductVariant | null) => void",
+          "required": false,
+          "description": "Called with every accepted choice and its variant, `null` while incomplete or unavailable."
+        },
+        {
+          "name": "onAdd",
+          "type": "(variant: ProductVariant, quantity: number) => void | Promise<void>",
+          "required": false,
+          "description": "Add to cart. A rejected promise shows \"Couldn't add to cart\"."
+        },
+        {
+          "name": "onQuickView",
+          "type": "() => void",
+          "required": false,
+          "description": "Called when Quick view (or Choose options) is pressed; with `quickView` the built-in one opens too."
+        },
+        {
+          "name": "quickView",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Render the built-in ProductQuickView, bound to this card's state."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target for the Quick view Dialog."
+        },
+        {
+          "name": "size",
+          "type": "'default' | 'compact'",
+          "required": false,
+          "default": "'default'",
+          "description": "`compact` (160–200px): no sizes or Add; Choose options opens Quick view."
+        },
+        {
+          "name": "showQuantity",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Render a quantity field before Add to cart."
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "defaultQuantity",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "Default 1."
+        },
+        {
+          "name": "onQuantityChange",
+          "type": "(quantity: number) => void",
+          "required": false
+        },
+        {
+          "name": "lowStock",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "At or under this many left a size reads \"only 3 left\" and the card shows \"Only 3 left\". Default 3."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        }
+      ]
+    }
+  },
   "progress": {
     "Progress": {
       "type": "ProgressProps",

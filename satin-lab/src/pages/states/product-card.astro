@@ -1,0 +1,11 @@
+---
+/** Hidden QA page: every Product card state, the default card at 280px in rows of four, then the compact card. Not in the nav. */
+import Layout from '../../layouts/Layout.astro'
+import { ProductCardGrid } from '../../states/ProductCardGrid'
+---
+
+<Layout title="Product card states · Satin" description="Every state of Product card, side by side.">
+  <main class="min-h-dvh bg-bg-card">
+    <ProductCardGrid client:load />
+  </main>
+</Layout>

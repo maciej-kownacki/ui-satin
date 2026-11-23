@@ -35,6 +35,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Stat card': [392, 720],
   'Funnel chart': [817, 817],
   'Sales funnel': [632, 632],
+  'Product card': [656, 656],
   'Checkbox': [280, 280],
   'Chip': [280, 280],
   'Code block': [464, 464],

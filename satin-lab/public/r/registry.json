@@ -2902,6 +2902,39 @@
       ]
     },
     {
+      "name": "product-card",
+      "type": "registry:ui",
+      "title": "Product card",
+      "description": "A product tile with its colour and size picker, the price, Add to cart and Quick view.",
+      "dependencies": [
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/action-button.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dialog.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/number-input.json",
+        "https://uisatin.dev/r/rolling-number.json",
+        "https://uisatin.dev/r/skeleton.json"
+      ],
+      "docs": "Product card docs: https://uisatin.dev/components/product-card",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/product-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "review-queue",
       "type": "registry:ui",
       "title": "Review queue",
@@ -4544,6 +4577,21 @@
       "files": [
         {
           "path": "registry/satin/examples/people-picker-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "product-card-demo",
+      "type": "registry:example",
+      "title": "Product card example",
+      "description": "The shortest use of Product card, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/product-card.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/product-card-demo.tsx",
           "type": "registry:example"
         }
       ]

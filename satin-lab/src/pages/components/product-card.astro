@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ProductCardDemo, { options } from '../../demos/product-card'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="product-card">
+  <DocSection item={page('product-card')} api={api['product-card']}>
+    <ProductCardDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>
