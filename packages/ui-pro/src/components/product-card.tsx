@@ -871,8 +871,9 @@ export function ProductCard({
   const compact = size === 'compact'
   const sizes = !!product.sizes?.length
 
-  // The quick view shares this card's selection and quantity.
-  const opener = (compact && sizes) || quickView || onQuickView
+  // The quick view shares this card's selection and quantity. Without one to open, no button:
+  // a button that opens nothing is a dead control, and the title link is the way on.
+  const opener = quickView || onQuickView
   const openerLabel = compact && sizes ? labels.productChoose : labels.productQuickView
   const openerButton = (
     <Button variant="secondary" size={compact ? 'xs' : 'md'} disabled={disabled} onClick={onQuickView} className={cn(compact && 'w-full')}>

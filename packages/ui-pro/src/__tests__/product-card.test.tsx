@@ -221,6 +221,11 @@ describe('ProductCard', () => {
     expect(onQuickView).toHaveBeenCalledTimes(1)
   })
 
+  it('has no Choose options button on a compact card with nothing to open', () => {
+    renderWithSatin(<ProductCard product={hoodie} size="compact" />)
+    expect(screen.queryByRole('button', { name: 'Choose options' })).toBeNull()
+  })
+
   it('shows Sold out on a compact card with nothing left', () => {
     const product = { ...hoodie, variants: variants.map((v) => ({ ...v, stock: 0 })) }
     renderWithSatin(<ProductCard product={product} size="compact" />)
