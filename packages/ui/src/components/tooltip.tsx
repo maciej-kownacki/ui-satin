@@ -13,7 +13,8 @@ import { KbdGroup } from './kbd'
  * label and keys. Shape default is radius-lg; rounded is a pill. Shadow md (0 8 12 shadow-md, 0 1 1.5 shadow-ambient) and the
  * 1px top highlight. Without a shortcut the right padding matches the left (10).
  *
- * Built on the Radix tooltip: it opens on hover after `delay` and at once on keyboard focus,
+ * Built on the Radix tooltip: it opens on hover after `delay` and at once on keyboard focus
+ * (`:focus-visible`; focus after a click or moved by script leaves it shut),
  * waits `closeDelay` after the pointer leaves before closing, closes on Escape, and links itself to the trigger with aria-describedby. It sits 8px from
  * the trigger and fades in from 4px towards it (`@starting-style`, ease-out, 150 ms).
  *
@@ -67,6 +68,15 @@ export function TooltipBubble({
   )
 }
 
+/** The element shows keyboard focus; where `:focus-visible` is unknown, it counts as shown. */
+function focusVisible(el: Element) {
+  try {
+    return el.matches(':focus-visible')
+  } catch {
+    return true
+  }
+}
+
 export function Tooltip({
   label,
   shortcut,
@@ -99,7 +109,15 @@ export function Tooltip({
   return (
     <TooltipPrimitive.Provider delayDuration={delay}>
       <TooltipPrimitive.Root open={open} onOpenChange={change}>
-        <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+        <TooltipPrimitive.Trigger
+          asChild
+          onFocus={(e) => {
+            // Radix opens on any focus; only the keyboard's should show it (prevented, Radix skips it).
+            if (!focusVisible(e.currentTarget)) e.preventDefault()
+          }}
+        >
+          {children}
+        </TooltipPrimitive.Trigger>
         <TooltipPrimitive.Portal container={container}>
           <TooltipPrimitive.Content
             side={side}
