@@ -16,7 +16,7 @@ import { useReducedMotion } from './rolling-number'
  * ProductCard: a product tile for a listing or a commerce page, with its variant picker. The
  * image, the title (a link with `href`), the price, colour swatches, size chips and Add to cart.
  *
- * - The shell is Stat card's (bg/card, a border-default edge, radius-2xl, 12px in). The image
+ * - The shell is Stat card's (bg/card, a border-default edge, radius-2xl, 16px in). The image
  *   box keeps a 4:3 ratio, so nothing jumps while it loads or changes.
  * - Colour and Size are each a radio group (Radix, the primitive Free's Radio uses): one tab
  *   stop each, the arrow keys move and select. A swatch's fill is the product's own colour
@@ -822,10 +822,10 @@ function QuickViewBody({
   const [quantity, setQuantity] = useControllable<number>(givenQuantity, () => defaultQuantity)
   return (
     <div data-slot="product-quick-view" className="@container">
-      <div className="grid gap-4 @md:grid-cols-2">
+      <div className="grid gap-6 @md:grid-cols-2">
         <ProductImage src={state.image} alt={labels.productImageAlt(product.title, state.color?.label)} className="@md:min-h-full" />
         {/* The title over the price, and Add to cart at the column's foot, level with the image's. */}
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <DialogTitle className="pe-9 text-base leading-(--text-base--line-height)">{product.title}</DialogTitle>
             {state.preview && <PriceRow state={state} product={product} />}
@@ -985,8 +985,8 @@ export function ProductCard({
       aria-busy={loading || undefined}
       aria-disabled={disabled || undefined}
       className={cn(
-        'flex min-w-0 flex-col rounded-2xl border border-border-default bg-bg-card p-3',
-        compact ? 'gap-2' : 'gap-3',
+        'flex min-w-0 flex-col rounded-2xl border border-border-default bg-bg-card p-4',
+        compact ? 'gap-2' : 'gap-4',
         disabled && '*:opacity-50',
         className,
       )}
