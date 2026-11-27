@@ -2152,6 +2152,143 @@
       ]
     }
   },
+  "chat-widget": {
+    "ChatWidget": {
+      "type": "ChatWidgetProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "view",
+          "type": "ChatWidgetView",
+          "required": false
+        },
+        {
+          "name": "defaultView",
+          "type": "ChatWidgetView",
+          "required": false,
+          "default": "'default'"
+        },
+        {
+          "name": "onViewChange",
+          "type": "(view: ChatWidgetView) => void",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The window's title. Defaults to the `chatTitle` label (\"New chat\")."
+        },
+        {
+          "name": "starters",
+          "type": "ChatWidgetStarter[]",
+          "required": false,
+          "default": "[]",
+          "description": "Suggestions on the empty chat."
+        },
+        {
+          "name": "messages",
+          "type": "ChatWidgetMessage[]",
+          "required": false,
+          "default": "[]",
+          "description": "The conversation, oldest first. Empty shows the starters."
+        },
+        {
+          "name": "onSend",
+          "type": "(text: string, detail: { starterId?: string }) => void",
+          "required": false,
+          "description": "The field was sent, or a starter clicked (with its id)."
+        },
+        {
+          "name": "onStop",
+          "type": "() => void",
+          "required": false,
+          "description": "Stop pressed while an answer is working or streaming, or Start a new chat pressed then."
+        },
+        {
+          "name": "onNewChat",
+          "type": "() => void",
+          "required": false,
+          "description": "Start a new chat: clear `messages`."
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "required": false,
+          "description": "The window's width, px. Pass it with onWidthChange to control it."
+        },
+        {
+          "name": "defaultWidth",
+          "type": "number",
+          "required": false,
+          "default": "480",
+          "description": "@default 480"
+        },
+        {
+          "name": "onWidthChange",
+          "type": "(width: number) => void",
+          "required": false
+        },
+        {
+          "name": "minWidth",
+          "type": "number",
+          "required": false,
+          "default": "360",
+          "description": "@default 360"
+        },
+        {
+          "name": "maxWidth",
+          "type": "number",
+          "required": false,
+          "default": "720",
+          "description": "@default 720"
+        },
+        {
+          "name": "strategy",
+          "type": "'fixed' | 'absolute'",
+          "required": false,
+          "default": "'fixed'",
+          "description": "`fixed` places it in the viewport; `absolute` in the nearest positioned ancestor. @default 'fixed'"
+        },
+        {
+          "name": "trigger",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The launcher, rendered asChild (it gets the click, aria-expanded and aria-controls)."
+        },
+        {
+          "name": "promptBarProps",
+          "type": "Omit<PromptBarProps, 'onSubmit' | 'working' | 'onStop' | 'shape' | 'ref'>",
+          "required": false,
+          "description": "The rest of PromptBar's props (models, model, onModelChange, mentions…)."
+        },
+        {
+          "name": "messageActionsProps",
+          "type": "(message: ChatWidgetMessage) => MessageActionsProps",
+          "required": false,
+          "description": "MessageActions' props for an assistant answer (onCopy, onShare, onFeedback…)."
+        }
+      ]
+    }
+  },
   "checkbox": {
     "Checkbox": {
       "type": "CheckboxProps",

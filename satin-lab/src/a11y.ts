@@ -779,6 +779,19 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Esc'], action: 'In the rename field: keeps the old name and returns to the step. On an open step or its Rename and Remove: closes them and returns to the step.' },
     ],
   },
+  'chat-widget': {
+    summary:
+      'The launcher has `aria-expanded` (true while the window is open and not minimised), `aria-haspopup="dialog"` and `aria-controls`. The window is a `dialog` named by its title (an `h2`), non-modal in the default view, so the page stays usable; in full screen it is `aria-modal` and traps focus (Tab wraps). Minimised it is a `group` named by the title, holding a restore button (`aria-expanded="false"`) and Close. Opening moves focus to the field, Close and Escape move it back to the launcher, minimising moves it to the pill\'s restore button and restoring to Minimise. The width handle is a `separator` (vertical) named "Resize chat", with `aria-valuenow`, `aria-valuemin`, `aria-valuemax` and "480 pixels wide" as its text. The move handle is a button "Move chat" over the title, described by "Use the arrow keys to move it"; when the box leaves no room to move, it is not rendered. The conversation is a focusable `group` named "Conversation", so it scrolls from the keyboard. One polite `status` region says "Replying…" when an answer starts working, the whole answer once, when it is written, and "Answer stopped" after Stop; a reply that arrives finished says nothing. The AgentLoading inside keeps quiet. Moving needs a drag or the keyboard (see Known gaps).',
+    keyboard: [
+      { keys: ['Enter', 'Space'], action: 'On the launcher: opens or closes the window, or restores it when minimised. On a starter: sends it.' },
+      { keys: ['Escape'], action: 'In the default view: closes the window, focus back to the launcher. In full screen: leaves full screen. A menu inside (the model select) takes it first.' },
+      { keys: ['Tab'], action: 'In full screen it wraps inside the window. Elsewhere it moves through the window and on to the page.' },
+      { keys: ['←', '→'], action: 'On the resize handle: the arrow pointing away from the window\'s corner widens it (← in left-to-right pages, → in right-to-left), the other narrows it, 16px a press.' },
+      { keys: ['Shift+←', 'Shift+→'], action: 'On the resize handle: 64px a press.' },
+      { keys: ['Home', 'End'], action: 'On the resize handle: the narrowest and the widest width.' },
+      { keys: ['←', '→', '↑', '↓'], action: 'On the move handle: moves the window 16px (64px with Shift), never out of its box.' },
+    ],
+  },
   'review-queue': {
     summary:
       'A `section` named after its `title` ("Review queue" without one). The item on show is a `group` named after it and its place ("Anna Kowalska, 4 of 12"); when it changes, a polite `status` region reads the new name and place, with the decision before it ("Approved. Jonas Weber, 5 of 12"). If focus was on the item, it moves to the new one, which reads itself instead. The bar is a `progressbar` named "Reviewed" with the value "3 of 12 reviewed". Skip, Edit and Approve name their keys with `aria-keyshortcuts`; the Kbd on them is hidden. On an approved item, or while Approve runs, the actions are `aria-disabled` and keep focus. Edit opens a Sheet (a dialog named "Edit", or `editTitle`, with the item as its description); closing it puts focus back where it was. When all are decided, focus that was in the queue moves to the summary\'s heading, and the summary is a region named "All reviewed". Over its list, a SegmentedControl (radios "Approved 9" and "Skipped 3"; arrow keys move between them, Enter or Space picks) picks what the list shows; the list is named after it ("Approved"), and `itemMedia` beside each name is hidden, since the name says who.',

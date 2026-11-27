@@ -1,0 +1,48 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import Chip from '../../components/Chip.astro'
+import DocSection from '../../components/DocSection.astro'
+import ChatWidgetDemo, { options } from '../../demos/chat-widget'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="chat-widget">
+  <DocSection item={page('chat-widget')} api={api['chat-widget']}>
+    <ChatWidgetDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="conversation-title" class="flex flex-col gap-3 pt-8">
+      <h2 id="conversation-title" class="text-lg font-medium text-text-default">Starters and the conversation</h2>
+      <p class="text-base leading-6 text-text-muted">
+        A new chat opens on a welcome and a short list of <Chip>starters</Chip>. A click on one sends it, and the window turns into
+        the conversation with the field under it. The pencil in the header starts over: it stops a running answer and calls
+        <Chip>onNewChat</Chip>.
+      </p>
+      <p class="text-base leading-6 text-text-muted">
+        <Chip>messages</Chip> is controlled. The app adds the question, then updates the reply as its agent answers: <Chip>status:
+        "working"</Chip> shows the live mark with a label and the time so far, <Chip>"streaming"</Chip> writes the text out as it grows,
+        and <Chip>"done"</Chip> folds the steps into "Thought for 6s" and shows the actions under the reply. While it works, Send turns
+        into Stop and calls <Chip>onStop</Chip>. The demo above has no model behind it: a few timers play a script for each starter,
+        an example of driving <Chip>messages</Chip> from your own agent.
+      </p>
+    </section>
+
+    <section aria-labelledby="window-title" class="flex flex-col gap-3 pt-8">
+      <h2 id="window-title" class="text-lg font-medium text-text-default">The window</h2>
+      <p class="text-base leading-6 text-text-muted">
+        The launcher opens and closes the window and looks pressed while it is open. Minimise folds the window into a small pill with the
+        agent's mark and the title; the mark moves while an answer works, and a click on the pill opens it again. Full screen fills the
+        page (or the box, with <Chip>strategy="absolute"</Chip>), keeps the conversation at a readable width, and keeps focus inside
+        until Escape or Exit full screen.
+      </p>
+      <p class="text-base leading-6 text-text-muted">
+        Drag the edge away from the corner to make the window wider or narrower, between <Chip>minWidth</Chip> and
+        <Chip>maxWidth</Chip>, or focus it and use the arrow keys. Drag the title to move the window anywhere inside its box, or focus
+        it and use the arrows. When the box leaves no room to move in, the title is not a handle.
+      </p>
+    </section>
+  </DocSection>
+</Docs>

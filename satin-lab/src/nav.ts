@@ -76,6 +76,13 @@ export const allNav: NavGroup[] = [
         description: 'The fields an agent wants to change, each accepted or rejected before any is applied.',
         edition: 'pro',
       },
+      {
+        id: 'chat-widget',
+        title: 'Chat widget',
+        href: '/ai-patterns/chat-widget',
+        description: 'An agent chat in a corner of the page: starters to begin, replies that think and stream, minimise, full screen, resize and move.',
+        edition: 'pro',
+      },
       { id: 'decision-card', title: 'Decision card', href: '/ai-patterns/decision-card', description: 'One question from the agent, with answers to pick, rank or rewrite, and Skip or Continue.' },
       {
         id: 'agent-plan',
@@ -419,7 +426,7 @@ export const allNav: NavGroup[] = [
  * preview builds show them. The one list to edit when a page is done.
  */
 export const unreleased = new Set<string>([
-  'scheduler', 'review-queue',
+  'scheduler', 'review-queue', 'chat-widget',
 ])
 
 /**

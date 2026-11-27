@@ -127,6 +127,15 @@ export const knownIssues: KnownIssue[] = [
     wcag: ['2.5.7'],
   },
   {
+    id: 'chat-widget-move',
+    components: ['chat-widget'],
+    title: 'Moving the Chat widget',
+    problem: 'With a pointer, the Chat widget\'s window can only be moved by dragging its title. The keyboard has the move handle and the arrow keys, but a pointer user who can\'t drag has no other way. Resizing has one: a click on the edge steps through narrow, default and wide.',
+    affects: 'People with motor impairments who use a pointer.',
+    workaround: 'The window opens in a fixed corner and full screen gives it the whole box; keep anything the person needs to see clear of that corner.',
+    wcag: ['2.5.7'],
+  },
+  {
     id: 'attachment-tabs',
     components: ['attachment'],
     title: 'Sheet tabs in the Attachment preview',

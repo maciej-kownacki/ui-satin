@@ -1517,6 +1517,33 @@ export const api: Record<string, Api> = {
       { name: 'glimmer', type: ['"color"', '"neutral"'], default: '"color"' },
     ],
   },
+  'chat-widget': {
+    description:
+      'The `ChatWidget` component (Satin Pro, `@uisatin/pro/chat-widget`) is an agent chat that floats in a corner of the page. A launcher (`trigger`, by default a tertiary Button "New chat") sits 24px from the bottom and inline-end of its box, the viewport with `strategy="fixed"` or the nearest positioned ancestor with `"absolute"`, and opens a 480 × 600 window 16px above it. With no `messages` the window shows a welcome and the `starters`; a click on one calls `onSend(text, { starterId })` with its `prompt` or label. `messages` is controlled: the app adds the question, then updates the reply as its agent answers. An assistant message with `status: "working"` shows AgentLoading with `workingLabel` and the time since `startedAt`; `"streaming"` writes `text` out with StreamingText as it grows; `"done"` shows Thinking (`thinkingLabel`, `steps`) over the reply and MessageActions (`timestamp`, plus `messageActionsProps(message)`) under it. `content` replaces the text with rich content once a reply is done. While a reply works, Send in the PromptBar turns into Stop (`onStop`); the pencil (`onNewChat`) starts over. `view` is `"default"`, `"minimized"` (a pill with the agent\'s mark and the title; a click restores it) or `"fullscreen"` (fills the box, modal). The inline-start edge resizes the window between `minWidth` and `maxWidth`; the title area moves it where the box has room. `promptBarProps` passes models, a placeholder and the rest to the PromptBar. Its words (`chatLauncher`, `chatTitle`, `chatNew`, `chatMinimize`, `chatMaximize`, `chatRestore`, `chatClose`, `chatMove`, `chatMoveHint`, `chatResize`, `chatWidth`, `chatWelcomeTitle`, `chatWelcomeDescription`, `chatPlaceholder`, `chatFollowUpPlaceholder`, `chatReplying`, `chatStopped`, `chatConversation`, `chatStarters`, `chatElapsed`) are translated with SatinLabels.',
+    props: [
+      { name: 'messages', type: ['ChatWidgetMessage[]'], default: '[]' },
+      { name: 'starters', type: ['ChatWidgetStarter[]'], default: '[]' },
+      { name: 'onSend', type: ['(text, { starterId }) => void'] },
+      { name: 'onStop', type: ['() => void'] },
+      { name: 'onNewChat', type: ['() => void'] },
+      { name: 'title', type: ['ReactNode'], default: '"New chat"' },
+      { name: 'open', type: ['boolean'] },
+      { name: 'defaultOpen', type: ['boolean'], default: 'false' },
+      { name: 'onOpenChange', type: ['(open) => void'] },
+      { name: 'view', type: ['"default"', '"minimized"', '"fullscreen"'] },
+      { name: 'defaultView', type: ['"default"', '"minimized"', '"fullscreen"'], default: '"default"' },
+      { name: 'onViewChange', type: ['(view) => void'] },
+      { name: 'width', type: ['number'] },
+      { name: 'defaultWidth', type: ['number'], default: '480' },
+      { name: 'onWidthChange', type: ['(width) => void'] },
+      { name: 'minWidth', type: ['number'], default: '360' },
+      { name: 'maxWidth', type: ['number'], default: '720' },
+      { name: 'strategy', type: ['"fixed"', '"absolute"'], default: '"fixed"' },
+      { name: 'trigger', type: ['ReactNode'], default: '"New chat" Button' },
+      { name: 'promptBarProps', type: ['PromptBarProps'] },
+      { name: 'messageActionsProps', type: ['(message) => MessageActionsProps'] },
+    ],
+  },
   'review-queue': {
     description:
       'The `ReviewQueue` component (Satin Pro, `@uisatin/pro/review-queue`) is a `section` that shows one of `items` at a time through `renderItem` (usually an AgentSuggestion), its place ("4 of 12") over a Progress bar of how many are decided, and Skip, Edit and Approve under it. `onApprove` and `onSkip` get the item, and the queue moves on to the next undecided one; an `onApprove` that returns a promise shows a Spinner until it settles. `renderEditor` returns the fields, each with a `name`, for a Sheet that Edit opens; Save calls `onEdit(item, values)` and brings you back to the same item. Without `renderEditor`, Edit calls `onEdit(item)`. When every item is decided, a summary lists them one under another by `itemLabel`, with `itemMedia` (an Avatar) beside each, and a SegmentedControl over the list switches it between Approved and Skipped, each with its count. `index`, `decisions` and `editing` can each be controlled. Parts: `ReviewQueueRoot`, `ReviewQueueHeader`, `ReviewQueueItem`, `ReviewQueueActions`, `ReviewQueueSummary`, and `useReviewQueue()` for parts of your own.',

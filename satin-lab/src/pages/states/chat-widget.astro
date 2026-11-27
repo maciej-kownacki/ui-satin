@@ -1,0 +1,11 @@
+---
+/** Hidden QA page: every Chat widget state side by side, each in its own box. Not in the nav. */
+import Layout from '../../layouts/Layout.astro'
+import { ChatWidgetGrid } from '../../states/ChatWidgetGrid'
+---
+
+<Layout title="Chat widget states · Satin" description="Every state of Chat widget, side by side.">
+  <main class="min-h-dvh bg-bg-card">
+    <ChatWidgetGrid client:load />
+  </main>
+</Layout>

@@ -2626,6 +2626,42 @@
       ]
     },
     {
+      "name": "chat-widget",
+      "type": "registry:ui",
+      "title": "Chat widget",
+      "description": "An agent chat in a corner of the page: starters to begin, replies that think and stream, minimise, full screen, resize and move.",
+      "dependencies": [
+        "iconoir-react@^7.12.2",
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/agent-loading.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/message.json",
+        "https://uisatin.dev/r/message-actions.json",
+        "https://uisatin.dev/r/pixel-motion.json",
+        "https://uisatin.dev/r/prompt-bar.json",
+        "https://uisatin.dev/r/streaming-text.json",
+        "https://uisatin.dev/r/thinking.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Chat widget docs: https://uisatin.dev/ai-patterns/chat-widget",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/chat-widget.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "command-pages",
       "type": "registry:ui",
       "title": "Command pages",
@@ -4497,6 +4533,21 @@
       "files": [
         {
           "path": "registry/satin/examples/bulk-action-bar-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "chat-widget-demo",
+      "type": "registry:example",
+      "title": "Chat widget example",
+      "description": "The shortest use of Chat widget, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/chat-widget.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/chat-widget-demo.tsx",
           "type": "registry:example"
         }
       ]
