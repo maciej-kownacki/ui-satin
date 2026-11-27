@@ -1,6 +1,12 @@
 import * as React from 'react'
-import { ArrowUpRight, Calendar, GraphUp, Mail } from 'iconoir-react'
+import { ArrowUpRight, Calendar, GraphUp, Mail, SendDiagonal } from 'iconoir-react'
 import { ChatWidget, type ChatWidgetMessage, type ChatWidgetStarter } from '@uisatin/pro/chat-widget'
+import { AgentSuggestion } from '@uisatin/ui/agent-suggestion'
+import { Avatar } from '@uisatin/ui/avatar'
+import { Badge, type BadgeTone } from '@uisatin/ui/badge'
+import { Button } from '@uisatin/ui/button'
+import { Item, List } from '@uisatin/ui/list'
+import { Table, type Column, type Row } from '@uisatin/ui/table'
 import type { ThinkingStep } from '@uisatin/ui/thinking'
 import { Showcase, type ShowcaseOption } from '../components/Showcase'
 import { models } from './prompt-bar-data'
@@ -10,17 +16,116 @@ import { models } from './prompt-bar-data'
  * fake agent (`useScriptedChat`) drives it: each starter has a few thinking steps, shown one
  * after another as the AgentLoading label, then a reply that arrives in uneven chunks, then the
  * finished turn with "Thought for Ns". A typed question that matches no starter gets a fallback.
+ * Each starter's reply carries an artifact built from Satin parts (a Table, a List, an
+ * AgentSuggestion), which shows under the text once it is written; the text only leads into it.
  *
  * The widget sits in its own positioned box (`strategy="absolute"`), tall enough for the
  * 600px window, the 16px gap, the 28px launcher, the 24px offset below and the 8px margin above
  * (676px), so the stage keeps one height whatever the window shows.
  */
 
-/** One reply the fake agent gives: what it "does" while working, then what it writes. */
+/** One reply the fake agent gives: what it "does" while working, what it writes, and what it made. */
 export interface ChatScript {
   steps: ThinkingStep[]
   reply: string
+  artifact?: React.ReactNode
 }
+
+/* ---------- artifacts: each fits the 456px turn, and the 640 column in full screen ---------- */
+
+type Deal = Row & { deal: string; type: [string, BadgeTone]; value: string; closes: string }
+
+const deals: Deal[] = [
+  { id: 'acme', deal: 'Acme', type: ['New business', 'brand'], value: '$40k', closes: 'Apr 12' },
+  { id: 'vertex', deal: 'Vertex', type: ['Renewal', 'green'], value: '$21k', closes: 'Thursday' },
+  { id: 'pinecrest', deal: 'Pinecrest', type: ['Renewal', 'green'], value: '$15k', closes: 'Friday' },
+]
+
+const dealColumns: Column<Deal>[] = [
+  { key: 'deal', header: 'Deal', width: 1.4 },
+  {
+    key: 'type',
+    header: 'Type',
+    width: 1.6,
+    cell: (row) => (
+      <Badge size="sm" tone={row.type[1]}>
+        {row.type[0]}
+      </Badge>
+    ),
+  },
+  { key: 'value', header: 'Value', width: 1, align: 'right' },
+  { key: 'closes', header: 'Closes', width: 1.2 },
+]
+
+const pipelineArtifact = <Table label="Deals that moved to Negotiation" columns={dealColumns} rows={deals} />
+
+const followUps: { initials: string; tone: 'sky' | 'amber' | 'plum'; who: string; why: string; when: string; whenTone: BadgeTone }[] = [
+  { initials: 'PS', tone: 'sky', who: 'Priya Shah, Lumen Health', why: 'Opened your proposal twice yesterday, no reply', when: 'Today', whenTone: 'red' },
+  { initials: 'TB', tone: 'amber', who: 'Tom Becker, Brightway', why: 'Their trial ends on Thursday', when: 'By Thursday', whenTone: 'amber' },
+  { initials: 'ML', tone: 'plum', who: 'Mia Lund, Harbor Labs', why: 'Their buyer is out this week', when: 'Monday', whenTone: 'neutral' },
+]
+
+const followUpsArtifact = (
+  <List variant="card" aria-label="Follow-ups, most urgent first">
+    {followUps.map((f) => (
+      <Item
+        key={f.who}
+        media={<Avatar initials={f.initials} tone={f.tone} />}
+        title={f.who}
+        description={f.why}
+        meta={
+          <Badge size="sm" tone={f.whenTone}>
+            {f.when}
+          </Badge>
+        }
+      />
+    ))}
+  </List>
+)
+
+const meetings = [
+  { time: '10:00', title: 'Acme renewal', prep: 'They asked about seat pricing last week' },
+  { time: '13:30', title: 'First call with Northwind', prep: 'Their new budget owner; ask what the review changed' },
+  { time: '16:00', title: 'Pipeline review', prep: 'A plan for this week’s two renewals' },
+]
+
+const meetingsArtifact = (
+  <List variant="card" aria-label="Today’s meetings">
+    {meetings.map((m) => (
+      <Item key={m.time} icon={<Calendar />} title={m.title} description={m.prep} meta={m.time} />
+    ))}
+  </List>
+)
+
+const emailBody = `Hi Dana,
+
+I saw Orbit is hiring three account executives this quarter. Teams at that stage often lose deals between tools; we keep every deal in one place, with follow-ups drafted for them.
+
+Would 20 minutes next Tuesday work?
+
+Best,
+Alex`
+
+const outreachArtifact = (
+  <AgentSuggestion
+    kind="Email suggestion"
+    icon={<Mail />}
+    meta={<Avatar initials="D" tone="amber" size={20} name="Dana Reyes, Orbit" />}
+    title="Keeping Orbit’s deals in one place"
+    description={<span className="whitespace-pre-line">{emailBody}</span>}
+    // As wide as the turn: the suggestion's own 400px cap is for a card on a page.
+    className="max-w-none"
+    actions={
+      <>
+        <Button variant="secondary">Edit</Button>
+        <Button>
+          <SendDiagonal />
+          Send
+        </Button>
+      </>
+    }
+  />
+)
 
 export const SCRIPTS: Record<string, ChatScript> = {
   pipeline: {
@@ -31,7 +136,8 @@ export const SCRIPTS: Record<string, ChatScript> = {
       { label: 'Checked deal sizes', meta: '6 deals' },
     ],
     reply:
-      'Three deals moved to Negotiation this week. Acme is the largest at $40k, and two renewals close before Friday. Northwind slipped to next month after their budget review.',
+      'Three deals moved to Negotiation this week, $76k between them. Acme is the largest, and both renewals close by Friday. Northwind slipped to next month after their budget review.',
+    artifact: pipelineArtifact,
   },
   followUps: {
     steps: [
@@ -39,8 +145,8 @@ export const SCRIPTS: Record<string, ChatScript> = {
       { type: 'source', label: 'Email opens and replies', meta: 'Inbox' },
       { type: 'text', text: 'Ranking by deal size and time since last touch' },
     ],
-    reply:
-      'Start with Lumen Health: they opened your proposal twice yesterday and haven’t replied. Then Brightway, whose trial ends on Thursday. Harbor Labs can wait until Monday, their buyer is out this week.',
+    reply: 'Three follow-ups, ranked by deal size and time since you last spoke. Start at the top while Lumen Health is still warm.',
+    artifact: followUpsArtifact,
   },
   meetings: {
     steps: [
@@ -49,8 +155,8 @@ export const SCRIPTS: Record<string, ChatScript> = {
       { type: 'text', text: 'Pulling open questions for each account' },
       { label: 'Checked attendees', meta: '7 people' },
     ],
-    reply:
-      'You have three meetings today. At 10:00, Acme’s renewal: they asked about seat pricing last week. At 13:30, a first call with Northwind’s new budget owner. At 16:00, the pipeline review, where the two Friday renewals need a plan.',
+    reply: 'You have three meetings today. Acme’s renewal comes first and needs the most prep.',
+    artifact: meetingsArtifact,
   },
   outreach: {
     steps: [
@@ -58,8 +164,8 @@ export const SCRIPTS: Record<string, ChatScript> = {
       { label: 'Read past emails to Orbit', meta: '4 threads' },
       { type: 'text', text: 'Keeping it short, with one clear ask' },
     ],
-    reply:
-      'Here’s a short draft:\n\nHi Dana,\n\nI saw Orbit is hiring three account executives this quarter. Teams at that stage often lose deals between tools; we keep every deal in one place, with follow-ups drafted for them.\n\nWould 20 minutes next Tuesday work?\n\nBest,\nAlex',
+    reply: 'Here’s a short draft to Dana at Orbit, with one clear ask.',
+    artifact: outreachArtifact,
   },
   fallback: {
     steps: [
@@ -150,7 +256,8 @@ export function useScriptedChat(scripts: Record<string, ChatScript> = SCRIPTS) {
     }
     at(t + 60, () => {
       running.current = null
-      patch(id, { status: 'done', thinkingLabel: thoughtFor(startedAt), timestamp: 'Just now' })
+      // The artifact comes with the finished answer; the widget shows it once the text is written.
+      patch(id, { status: 'done', thinkingLabel: thoughtFor(startedAt), timestamp: 'Just now', artifact: script.artifact })
     })
   }
 
@@ -184,6 +291,7 @@ const starters = [
 export function Assistant() {
   // The conversation is yours: add the question, then update the reply as your agent answers.
   // status: 'working' (with workingLabel and startedAt), then 'streaming' (text grows), then 'done'.
+  // A reply's artifact (a Table, an AgentSuggestion) shows under its text once the text is written.
   const [messages, setMessages] = useState<ChatWidgetMessage[]>([])
 
   return (

@@ -25,7 +25,8 @@ const codeHtml = await highlight(options)
         <Chip>messages</Chip> is controlled. The app adds the question, then updates the reply as its agent answers: <Chip>status:
         "working"</Chip> shows the live mark with a label and the time so far, <Chip>"streaming"</Chip> writes the text out as it grows,
         and <Chip>"done"</Chip> folds the steps into "Thought for 6s" and shows the actions under the reply. While it works, Send turns
-        into Stop and calls <Chip>onStop</Chip>. The demo above has no model behind it: a few timers play a script for each starter,
+        into Stop and calls <Chip>onStop</Chip>. A reply can carry an <Chip>artifact</Chip>, a component the agent made (a table of
+        deals, a draft email as an AgentSuggestion); it shows under the text, the turn's full width, once the text is written out. The demo above has no model behind it: a few timers play a script for each starter,
         an example of driving <Chip>messages</Chip> from your own agent.
       </p>
     </section>

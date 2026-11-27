@@ -39,6 +39,9 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  *   writes itself out with StreamingText; then Thinking (collapsed, `thinkingLabel`, `steps`) sits
  *   over it and MessageActions under it, whose row is kept from the start so nothing moves when
  *   they fade in. A message that arrives finished shows plain text (or `content`) at once.
+ * - `artifact` (a Table, an AgentSuggestion) goes under the answer's text, 12px below it and
+ *   above the actions, the turn's full width. It shows when the text is written out, fading in
+ *   with the actions; nothing is kept for it before.
  * - Width: drag the inline-start edge, or focus it (a separator) and use the arrows (16px, Shift
  *   64px), Home and End; a click without a drag steps min → default → max. No motion.
  * - Move: drag the title area, or focus its handle and use the arrows (16px, Shift 64px). The
@@ -130,6 +133,13 @@ export interface ChatWidgetMessage {
   text: string
   /** Rich content in place of `text` once the answer is done (a list, a table); `text` is still what screen readers hear. */
   content?: React.ReactNode
+  /**
+   * Assistant only: what the answer made (a table, a draft as an AgentSuggestion), under its text
+   * and above the actions, the turn's full width. It shows once the text is written out, fading in
+   * with the actions; nothing is kept for it before. A message that arrives finished shows it at
+   * once. The live region still says only `text`.
+   */
+  artifact?: React.ReactNode
   /** An assistant answer: `working` (no words yet), `streaming`, `done` (default). */
   status?: 'working' | 'streaming' | 'done'
   /** What the agent did, in the Thinking above the answer. */
@@ -1007,6 +1017,15 @@ function AssistantTurn({ message, live, flush, written, onWritten, elapsed, acti
       <Message role="assistant" thinking={message.steps} thinkingLabel={message.thinkingLabel} actions={false}>
         {body}
       </Message>
+      {/* Once the words are written, as the actions: it reads after them, and is not kept before. */}
+      {written && message.artifact != null && (
+        <div
+          data-slot="chat-widget-artifact"
+          className={cn('w-full min-w-0', live && 'animate-[satin-fade-in_var(--duration-base)_var(--ease-out)] motion-reduce:animate-none')}
+        >
+          {message.artifact}
+        </div>
+      )}
       {/* The row is there from the start, so nothing moves when the actions fade in. */}
       <div
         data-slot="chat-widget-message-actions"

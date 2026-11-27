@@ -5,13 +5,13 @@ import { models } from '../demos/prompt-bar-data'
 
 /**
  * Every state of Satin Pro's ChatWidget, each in its own positioned box (`strategy="absolute"`)
- * on the page's bg/card: the starters, a reply working, streaming and answered, the minimised
+ * on the page's bg/card: the starters, a reply working, streaming and answered (with its artifact), the minimised
  * pill and full screen. The default-view boxes are 676px high (the 600px window, 16px gap, 28px
  * launcher, 24px offset and 8px margin), so the windows line up across the row.
  */
 
 const question: ChatWidgetMessage = { id: 'q', role: 'user', text: 'Review my pipeline' }
-const { steps, reply } = SCRIPTS.pipeline
+const { steps, reply, artifact } = SCRIPTS.pipeline
 const now = Date.now()
 
 const working: ChatWidgetMessage[] = [
@@ -24,7 +24,7 @@ const streaming: ChatWidgetMessage[] = [
 ]
 const answered: ChatWidgetMessage[] = [
   question,
-  { id: 'a', role: 'assistant', text: reply, status: 'done', steps, thinkingLabel: 'Thought for 2m 45s', timestamp: 'Just now' },
+  { id: 'a', role: 'assistant', text: reply, status: 'done', steps, thinkingLabel: 'Thought for 2m 45s', timestamp: 'Just now', artifact },
 ]
 
 type State = { name: string; box: string; props: Partial<ChatWidgetProps> }

@@ -392,6 +392,37 @@ describe('ChatWidget', () => {
     expect(live().textContent).toBe('')
   })
 
+  it('shows an artifact under the reply only once the text is written, and says only the text', async () => {
+    setReducedMotion(true)
+    const user1: ChatWidgetMessage = { id: 'u1', role: 'user', text: 'Review my pipeline' }
+    const artifact = <table aria-label="Deals that moved" />
+    const reply = (status: ChatWidgetMessage['status'], text: string): ChatWidgetMessage[] => [
+      user1,
+      { id: 'a1', role: 'assistant', status, text, timestamp: 'Just now', artifact },
+    ]
+    const slot = () => document.querySelector('[data-slot="chat-widget-artifact"]')
+    const { rerender } = renderWithSatin(<ChatWidget defaultOpen messages={reply('working', '')} />)
+    expect(slot()).toBeNull()
+    rerender(<ChatWidget defaultOpen messages={reply('streaming', 'Three deals')} />)
+    expect(slot()).toBeNull()
+    expect(screen.queryByRole('table', { name: 'Deals that moved' })).toBeNull()
+
+    rerender(<ChatWidget defaultOpen messages={reply('done', answer)} />)
+    await screen.findByRole('button', { name: 'Copy' })
+    expect(screen.getByRole('table', { name: 'Deals that moved' })).toBeTruthy()
+    // Under the text, above the actions.
+    const answerEl = document.querySelector('[data-slot="chat-widget-answer"]')!
+    expect([...answerEl.children].map((c) => c.getAttribute('data-slot'))).toEqual(['message', 'chat-widget-artifact', 'chat-widget-message-actions'])
+    expect(live().textContent).toBe(answer)
+  })
+
+  it('shows the artifact of a reply that arrives finished at once, without a fade', () => {
+    const done: ChatWidgetMessage[] = [thread[0], { ...thread[1], artifact: <table aria-label="Deals that moved" /> }]
+    renderWithSatin(<ChatWidget defaultOpen messages={done} />)
+    expect(screen.getByRole('table', { name: 'Deals that moved' })).toBeTruthy()
+    expect(document.querySelector('[data-slot="chat-widget-artifact"]')!.className).not.toContain('animate-')
+  })
+
   it('says "Replying…" when an answer starts, then the whole answer once', async () => {
     setReducedMotion(true)
     const user1: ChatWidgetMessage = { id: 'u1', role: 'user', text: 'Review my pipeline' }

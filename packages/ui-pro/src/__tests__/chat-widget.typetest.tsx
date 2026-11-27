@@ -16,7 +16,11 @@ const messages: ChatWidgetMessage[] = [
   { id: 'u1', role: 'user', text: 'Hi' },
   { id: 'a1', role: 'assistant', text: '', status: 'working', workingLabel: 'Reading…', startedAt: Date.now() },
   { id: 'a2', role: 'assistant', text: 'Done', content: <strong>Done</strong>, steps: [{ label: 'Read 12 deals' }], thinkingLabel: 'Thought for 4s', timestamp: 'Just now' },
+  { id: 'a3', role: 'assistant', text: 'Here’s the draft.', artifact: <section aria-label="Draft">Hi Dana</section> },
+  { id: 'a4', role: 'assistant', text: 'Nothing to show.', artifact: null },
 ]
+// @ts-expect-error: an artifact is a React node, not a component
+const component: ChatWidgetMessage = { id: 'c', role: 'assistant', text: 'x', artifact: () => null }
 // @ts-expect-error: no such role
 const system: ChatWidgetMessage = { id: 's', role: 'system', text: 'x' }
 // @ts-expect-error: no such status
