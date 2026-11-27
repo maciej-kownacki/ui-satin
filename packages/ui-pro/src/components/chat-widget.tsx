@@ -626,7 +626,7 @@ export function ChatWidget({
   const header = (
     <div
       data-slot="chat-widget-header"
-      className={cn('flex w-full shrink-0 items-center justify-between gap-2 py-1 pe-1', fullscreen && 'ps-4')}
+      className={cn('flex w-full shrink-0 items-center justify-between gap-2 py-1 ps-4', fullscreen ? 'pe-1' : 'pe-5')}
     >
       <div data-slot="chat-widget-heading" className="relative flex min-w-0 flex-1 items-center self-stretch">
         <h2 id={titleId} className="truncate text-base leading-[14px] font-medium tracking-normal text-text-default">
@@ -710,7 +710,7 @@ export function ChatWidget({
   const centred = fullscreen && 'mx-auto w-full max-w-[640px]'
 
   const startersView = (
-    <div data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto', fullscreen && 'px-4')}>
+    <div data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto px-4')}>
       <div data-slot="chat-widget-welcome" className={cn('flex flex-col gap-1', centred)}>
         <p className="text-lg font-semibold text-text-default">{labels.chatWelcomeTitle}</p>
         <p className="text-base text-text-muted">{labels.chatWelcomeDescription}</p>
@@ -766,9 +766,9 @@ export function ChatWidget({
         stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 4
       }}
       className={cn(
-        'min-h-0 flex-1 overflow-y-auto rounded-lg outline-none [scrollbar-gutter:stable]',
+        // Full width so the scrollbar sits on the window's edge; the 16px inset is padding inside it.
+        'min-h-0 flex-1 overflow-y-auto rounded-lg px-4 outline-none [scrollbar-gutter:stable]',
         'focus-visible:[box-shadow:inset_0_0_0_2px_var(--action-focus-ring)]',
-        fullscreen && 'px-4',
       )}
     >
       <div ref={turnsRef} data-slot="chat-widget-turns" className="flex flex-col gap-6 py-2">
@@ -805,13 +805,13 @@ export function ChatWidget({
       className={cn(
         'relative shrink-0 flex-col',
         minimized ? 'hidden' : 'flex',
-        fullscreen ? 'min-h-0 w-full flex-1 gap-2 p-2' : 'gap-3 px-4 pt-2 pb-4',
+        fullscreen ? 'min-h-0 w-full flex-1 gap-2 p-2' : 'gap-3 pt-2 pb-4',
         fade,
       )}
     >
       {header}
       {empty ? startersView : threadView}
-      <div data-slot="chat-widget-composer" className={cn('w-full shrink-0', fullscreen && 'mx-auto max-w-[672px]')}>
+      <div data-slot="chat-widget-composer" className={cn('w-full shrink-0', fullscreen ? 'mx-auto max-w-[672px]' : 'px-4')}>
         <PromptBar
           {...promptBarProps}
           shape="default"
