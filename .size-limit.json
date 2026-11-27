@@ -167,6 +167,18 @@
     "limit": "6 kB"
   },
   {
+    "name": "Chat widget (Satin Pro, with Radix FocusScope and Slot, which an app shares with Free; PromptBar, Message, Thinking, StreamingText, AgentLoading, Button and Tooltip come from @uisatin/ui, the peer, left out)",
+    "path": "packages/ui-pro/dist/components/chat-widget.js",
+    "import": "{ ChatWidget }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "10.5 kB"
+  },
+  {
     "name": "CSV import (Satin Pro, with Radix Tabs, which an app shares with Free; @uisatin/ui left out, it is the peer)",
     "path": "packages/ui-pro/dist/components/csv-import.js",
     "import": "{ CsvImport }",

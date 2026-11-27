@@ -1,0 +1,91 @@
+/*
+ * Chat widget (components/chat-widget.tsx). The component sets data-view on the window; its
+ * surface follows it here, and its layout in the component's classes.
+ *
+ * - default: bg/card, radius 16. minimized: the pill, bg/popover, the sm shadow, round (half its
+ *   37.5px: 24 + 6 + 6 + the 0.75 edge twice, as in the kit). Fill, corners and shadow ease over --duration-base while the size eases in script
+ *   (pixel-motion). fullscreen: bg/canvas, radius 20, rising like the dialog over
+ *   --duration-slower; it leaves at once (no transition on the way out).
+ * - The edge is drawn on top (::after), inside the box, so the window is exactly its width.
+ * - data-enter: opened from the launcher, it fades and rises 8px from its corner.
+ * - The resize edge shows a 2px line on hover (border/strong) and focus (the focus ring colour).
+ * Satin's reduced-motion rule (motion.css) cuts all of it.
+ */
+[data-slot='chat-widget-window'] {
+  overflow: clip;
+  border-radius: var(--radius-2xl);
+  background-color: var(--bg-card);
+  transition:
+    border-radius var(--duration-base) var(--ease-out),
+    background-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+[data-slot='chat-widget-window']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--border-width-default) solid var(--border-subtle);
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-slot='chat-widget-window'][data-view='minimized'] {
+  border-radius: 18.75px;
+  background-color: var(--bg-popover);
+  box-shadow:
+    0 1px 3px 0 var(--effect-shadow-ambient),
+    0 1px 2px -1px var(--effect-shadow-sm),
+    inset 0 1px 0 0 var(--effect-highlight-top);
+}
+[data-slot='chat-widget-window'][data-view='fullscreen'] {
+  border-radius: var(--radius-3xl);
+  background-color: var(--bg-canvas);
+  transition: none;
+  animation: satin-dialog-in var(--duration-slower) var(--ease-out);
+}
+[data-slot='chat-widget-window'][data-enter] {
+  transform-origin: 100% 100%;
+  animation: satin-chat-widget-in var(--duration-slow) var(--ease-out);
+}
+[data-slot='chat-widget-window'][data-enter]:dir(rtl) {
+  transform-origin: 0 100%;
+}
+@keyframes satin-chat-widget-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+[data-slot='chat-widget-move'] {
+  cursor: grab;
+}
+[data-slot='chat-widget-move'][data-moving] {
+  cursor: grabbing;
+}
+
+[data-slot='chat-widget-resize'] {
+  cursor: ew-resize;
+}
+[data-slot='chat-widget-resize']::after {
+  content: '';
+  position: absolute;
+  inset-block: 16px;
+  inset-inline-start: 2px;
+  width: 2px;
+  border-radius: 1px;
+  background-color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+[data-slot='chat-widget-resize']:hover::after {
+  background-color: var(--border-strong);
+}
+[data-slot='chat-widget-resize']:focus-visible::after {
+  background-color: var(--action-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='chat-widget-window'][data-enter],
+  [data-slot='chat-widget-window'][data-view='fullscreen'] {
+    animation: none;
+  }
+}
