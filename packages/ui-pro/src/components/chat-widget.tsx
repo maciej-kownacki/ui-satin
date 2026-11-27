@@ -58,8 +58,11 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  * - `placement="center"` stands the window in the middle of its box instead of above the
  *   launcher; `trigger={false}` shows no launcher (the app opens the window with `open`).
  * - Full screen fills the box (8px in) in the maximised look (bg/card, radius 20), the
- *   conversation 640 wide and the field 672, centred. It rises like a dialog (300 ms), traps focus
- *   (Tab wraps) and is modal; Escape or Exit full screen leaves it, at once.
+ *   conversation 640 wide and the field 672, centred. The panel grows into it from where it
+ *   was (FLIP: translate and scale, 250 ms, --ease-out, the content fading in after the first
+ *   40%) and shrinks back the same way (200 ms), wherever the window was moved and however wide;
+ *   a cut under reduced motion. It traps focus (Tab wraps) and is modal; Escape or Exit full
+ *   screen leaves it.
  * - Escape closes the window in the default view (focus back to the launcher) and leaves full
  *   screen there, unless something inside (a menu) used it first.
  * - Stop stays in the field until the answer is written out, not only until the app marks it done.
@@ -205,6 +208,12 @@ export interface ChatWidgetProps extends Omit<React.ComponentProps<'div'>, 'titl
   /** MessageActions' props for an assistant answer (onCopy, onShare, onFeedback…). */
   messageActionsProps?: (message: ChatWidgetMessage) => MessageActionsProps
 }
+
+/** Whether the window may move: WAAPI is there and nobody asked for reduced motion. */
+const canAnimate = (el: HTMLElement | null) =>
+  typeof window !== 'undefined' &&
+  typeof el?.animate === 'function' &&
+  !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** --ease-out (motion.css), for WAAPI. */
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
@@ -442,10 +451,7 @@ export function ChatWidget({
     prevMorph.current = view
     const folding = was === 'default' && view === 'minimized'
     const opening = was === 'minimized' && view === 'default'
-    const still =
-      typeof window === 'undefined' ||
-      typeof windowRef.current?.animate !== 'function' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const still = !canAnimate(windowRef.current)
     setLeaving(!still && folding ? 'panel' : !still && opening ? 'pill' : null)
   }, [view])
   React.useLayoutEffect(() => {
@@ -558,10 +564,54 @@ export function ChatWidget({
     morph('default')
     pendingFocus.current = { target: 'minimize', open: true, view: 'default' }
   }
+  // Full screen and back: FLIP. The panel takes its new place at once and is drawn from the old
+  // one with translate and scale, about its top-left corner, easing to none: growing in 250 ms,
+  // shrinking in 200 ms, on --ease-out, as minimise and restore do. The corners are counter-scaled
+  // so they stay round, and the content, laid out for the new size, waits out the first 40% and
+  // then fades in: text is never stretched. From wherever it was mid-way; a cut under reduced motion.
+  const flipFrom = React.useRef<{ rect: DOMRect; radius: number } | null>(null)
+  const flips = React.useRef<Animation[]>([])
   const setFullscreen = (on: boolean) => {
+    const panel = panelRef.current
+    flipFrom.current =
+      panel && canAnimate(panel)
+        ? { rect: panel.getBoundingClientRect(), radius: parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0 }
+        : null
     setEntering(false)
     setViewState(on ? 'fullscreen' : 'default')
   }
+  React.useLayoutEffect(() => {
+    const from = flipFrom.current
+    flipFrom.current = null
+    const panel = panelRef.current
+    if (!from || !panel || minimized) return
+    flips.current.forEach((a) => a.cancel())
+    flips.current = []
+    const last = panel.getBoundingClientRect()
+    // A scaled ancestor (the docs' card previews) scales rects but not the translate.
+    const k = panel.offsetWidth ? last.width / panel.offsetWidth : 0
+    if (!last.width || !last.height || !k) return
+    const sx = from.rect.width / last.width
+    const sy = from.rect.height / last.height
+    const dx = (from.rect.left - last.left) / k
+    const dy = (from.rect.top - last.top) / k
+    const radius = parseFloat(getComputedStyle(panel).borderTopLeftRadius) || 0
+    const duration = fullscreen ? OPEN_MS : FOLD_MS
+    panel.style.transformOrigin = '0 0'
+    flips.current = [
+      panel.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: `${from.radius / sx}px / ${from.radius / sy}px` },
+          { transform: 'none', borderRadius: `${radius}px` },
+        ],
+        { duration, easing: EASE_OUT },
+      ),
+      ...[...panel.children].map((child) =>
+        child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration, easing: 'linear' }),
+      ),
+    ]
+  }, [view])
+  React.useEffect(() => () => flips.current.forEach((a) => a.cancel()), [])
 
   /* ---------- the conversation ---------- */
 

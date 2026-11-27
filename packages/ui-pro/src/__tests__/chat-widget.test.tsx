@@ -303,6 +303,45 @@ describe('ChatWidget', () => {
     }
   })
 
+  it('grows into full screen and back with translate and scale, never width or height', () => {
+    const runs: { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions }[] = []
+    const animate = vi.fn(function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+      runs.push({ el: this, frames, options })
+      return { playState: 'running', finished: new Promise(() => {}), cancel: () => {} } as unknown as Animation
+    })
+    const was = Element.prototype.animate
+    Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
+    // The panel: 480 × 600 at (400, 100) in the default view, 1000 × 700 at (8, 8) full screen.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const full = this.closest('[data-view="fullscreen"]') != null
+      return (full ? new DOMRect(8, 8, 1000, 700) : new DOMRect(400, 100, 480, 600)) as DOMRect
+    })
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.closest('[data-view="fullscreen"]') != null ? 1000 : 480
+    })
+    try {
+      renderWithSatin(<Chat defaultOpen />)
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+      const panel = document.querySelector('[data-slot="chat-widget-panel"]')
+      const grow = runs.find((r) => r.el === panel)!
+      expect(grow.frames[0].transform).toBe('translate(392px, 92px) scale(0.48, 0.8571428571428571)')
+      expect(grow.frames[1].transform).toBe('none')
+      expect(grow.options).toMatchObject({ duration: 250, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+      // The content fades in once the box is nearly there.
+      expect(runs.filter((r) => r.el.parentElement === panel).every((r) => r.frames[1].offset === 0.4)).toBe(true)
+      runs.length = 0
+      fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }))
+      const shrink = runs.find((r) => r.el === panel)!
+      expect(shrink.frames[0].transform).toBe('translate(-392px, -92px) scale(2.0833333333333335, 1.1666666666666667)')
+      expect(shrink.options.duration).toBe(200)
+      expect(runs.flatMap((r) => r.frames).some((f) => 'width' in f || 'height' in f)).toBe(false)
+    } finally {
+      Element.prototype.animate = was
+      rect.mockRestore()
+      width.mockRestore()
+    }
+  })
+
   it('folds at once under reduced motion', () => {
     setReducedMotion(true)
     const animate = vi.fn()
@@ -313,6 +352,9 @@ describe('ChatWidget', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Minimise' }))
       expect(animate).not.toHaveBeenCalled()
       expect((document.querySelector('[data-slot="chat-widget-panel"]') as HTMLElement).hidden).toBe(true)
+      fireEvent.click(document.querySelector('[data-slot="chat-widget-restore"]') as HTMLElement)
+      fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+      expect(animate).not.toHaveBeenCalled()
     } finally {
       Element.prototype.animate = was
     }

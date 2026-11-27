@@ -3,7 +3,7 @@
  * surface follows it here, and its layout in the component's classes.
  *
  * - The surface is on the panel (default: bg/card, radius 16; fullscreen: the same bg/card, radius
- *   20, the window rising like the dialog over --duration-slower) and on the pill (bg/popover, the
+ *   20; the component moves it between the two with FLIP) and on the pill (bg/popover, the
  *   sm shadow, round: half its 37.5px). Minimise and restore scale and fade the two in script
  *   (WAAPI, transform and opacity only).
  * - The edge is drawn on top (::after), inside the box, so the panel is exactly its width.
@@ -20,9 +20,6 @@
 }
 [data-slot='chat-widget-window'][data-view='fullscreen'] [data-slot='chat-widget-panel'] {
   border-radius: var(--radius-3xl);
-}
-[data-slot='chat-widget-window'][data-view='fullscreen'] {
-  animation: satin-dialog-in var(--duration-slower) var(--ease-out);
 }
 [data-slot='chat-widget-pill'] {
   border-radius: 18.75px;
@@ -103,8 +100,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot='chat-widget-window'][data-enter],
-  [data-slot='chat-widget-window'][data-view='fullscreen'] {
+  [data-slot='chat-widget-window'][data-enter] {
     animation: none;
   }
 }
