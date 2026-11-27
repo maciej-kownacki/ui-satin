@@ -195,6 +195,8 @@ export function PromptBar({
   // so the layout doesn't flip back when the wider field fits the text on one line again.
   const [expanded, setExpanded] = React.useState(false)
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
+  // Whether focus is on Stop: when the answer ends, Stop goes and focus would drop to <body>.
+  const stopFocusRef = React.useRef(false)
   const fileRef = React.useRef<HTMLInputElement>(null)
   const formRef = React.useRef<HTMLFormElement>(null)
   // Whether focus is inside the notice: dismissing it would otherwise drop focus to <body>.
@@ -242,6 +244,16 @@ export function PromptBar({
     const active = document.activeElement
     if (focusWasInside && (!active || active === document.body)) textareaRef.current?.focus()
   }, [hasNotice])
+
+  // The answer is over: Stop is gone (Send is another button, so a press on Stop never lands on
+  // Send). If focus went with it, hand it to the field.
+  React.useLayoutEffect(() => {
+    if (working) return
+    const focusWasOnStop = stopFocusRef.current
+    stopFocusRef.current = false
+    const active = document.activeElement
+    if (focusWasOnStop && (!active || active === document.body)) textareaRef.current?.focus({ preventScroll: true })
+  }, [working])
 
   // The menu opens above the whole bar, as the + menu does.
   const tokens = usePromptMentions({
@@ -419,11 +431,31 @@ export function PromptBar({
                 }}
               />
               {working ? (
-                <Button type="button" variant="primary" size="md" shape={btnShape} iconOnly aria-label={labels.stop} onClick={() => onStop?.()}>
+                <Button
+                  key="stop"
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  shape={btnShape}
+                  iconOnly
+                  aria-label={labels.stop}
+                  onFocus={() => {
+                    stopFocusRef.current = true
+                  }}
+                  onBlur={(e) => {
+                    // Focus moving elsewhere clears it; a blur with nowhere to go (Stop removed) keeps it.
+                    if (e.relatedTarget) stopFocusRef.current = false
+                  }}
+                  onClick={(e) => {
+                    // The second click of a double click on Send, landing on the Stop that replaced it.
+                    if (e.detail > 1) return
+                    onStop?.()
+                  }}
+                >
                   <StopIcon />
                 </Button>
               ) : (
-                <Button type="submit" variant="primary" size="md" shape={btnShape} iconOnly aria-label={labels.send} disabled={!canSend}>
+                <Button key="send" type="submit" variant="primary" size="md" shape={btnShape} iconOnly aria-label={labels.send} disabled={!canSend}>
                   <ArrowUp />
                 </Button>
               )}

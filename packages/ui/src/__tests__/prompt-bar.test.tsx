@@ -115,6 +115,36 @@ describe('PromptBar working', () => {
     expect(screen.getByRole('textbox')).toHaveProperty('value', 'next')
   })
 
+  it('keeps Stop and Send apart, and hands focus from Stop to the field when the answer ends', async () => {
+    const { user, rerender } = renderWithSatin(<PromptBar working onStop={() => {}} />)
+    const stop = screen.getByRole('button', { name: 'Stop' })
+    await user.click(stop)
+    expect(document.activeElement).toBe(stop)
+    rerender(<PromptBar working={false} onStop={() => {}} />)
+    const send = screen.getByRole('button', { name: 'Send' })
+    expect(send).not.toBe(stop)
+    expect(stop.isConnected).toBe(false)
+    expect(document.activeElement).toBe(screen.getByRole('textbox'))
+  })
+
+  it('leaves focus where it is when the answer ends while focus is elsewhere', async () => {
+    const { user, rerender } = renderWithSatin(
+      <>
+        <button type="button">Outside</button>
+        <PromptBar working onStop={() => {}} />
+      </>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Stop' }))
+    await user.click(screen.getByRole('button', { name: 'Outside' }))
+    rerender(
+      <>
+        <button type="button">Outside</button>
+        <PromptBar working={false} onStop={() => {}} />
+      </>,
+    )
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Outside' }))
+  })
+
   it.each(['light', 'dark'] as const)('has no axe violations while working in %s', async (theme) => {
     renderWithSatin(<PromptBar working />, { theme })
     await expectNoAxeViolations()
