@@ -25,8 +25,15 @@ import { models } from './prompt-bar-data'
  */
 
 /** One reply the fake agent gives: what it "does" while working, what it writes, and what it made. */
+/**
+ * A step the agent finished. Only tasks: Thinking shows a check for them, while a `text` step is a
+ * thought (no icon, set flush with the edge) and a `source` a page with its favicon, so neither
+ * reads as a finished step.
+ */
+export type ChatScriptStep = Extract<ThinkingStep, { type?: 'task' }>
+
 export interface ChatScript {
-  steps: ThinkingStep[]
+  steps: ChatScriptStep[]
   reply: string
   artifact?: React.ReactNode
 }
@@ -132,7 +139,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
     steps: [
       { label: 'Opened the pipeline board', meta: '42 open deals' },
       { label: 'Read stage changes this week', meta: 'CRM' },
-      { type: 'text', text: 'Comparing close dates against last week' },
+      { label: 'Compared close dates against last week' },
       { label: 'Checked deal sizes', meta: '6 deals' },
     ],
     reply:
@@ -143,7 +150,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
     steps: [
       { label: 'Read open threads', meta: '18 contacts' },
       { label: 'Checked email opens and replies', meta: 'Inbox' },
-      { type: 'text', text: 'Ranking by deal size and time since last touch' },
+      { label: 'Ranked by deal size and time since last touch' },
     ],
     reply: 'Three follow-ups, ranked by deal size and time since you last spoke. Start at the top while Lumen Health is still warm.',
     artifact: followUpsArtifact,
@@ -152,7 +159,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
     steps: [
       { label: 'Read today’s calendar', meta: '3 meetings' },
       { label: 'Read notes from past calls', meta: 'CRM' },
-      { type: 'text', text: 'Pulling open questions for each account' },
+      { label: 'Pulled open questions for each account' },
       { label: 'Checked attendees', meta: '7 people' },
     ],
     reply: 'You have three meetings today. Acme’s renewal comes first and needs the most prep.',
@@ -162,7 +169,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
     steps: [
       { label: 'Opened Orbit’s company profile', meta: 'CRM' },
       { label: 'Read past emails to Orbit', meta: '4 threads' },
-      { type: 'text', text: 'Keeping it short, with one clear ask' },
+      { label: 'Kept it short, with one clear ask' },
     ],
     reply: 'Here’s a short draft to Dana at Orbit, with one clear ask.',
     artifact: outreachArtifact,
@@ -170,7 +177,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
   fallback: {
     steps: [
       { label: 'Searched deals and contacts', meta: 'No match' },
-      { type: 'text', text: 'Looking for the closest thing I can help with' },
+      { label: 'Looked for the closest thing I can help with' },
       { label: 'Checked recent activity', meta: 'CRM' },
     ],
     reply:
@@ -188,7 +195,7 @@ export const starters: ChatWidgetStarter[] = [
 /** How long each thinking step shows as the working label, ms. */
 const STEP_MS = 1400
 
-const labelOf = (step: ThinkingStep): React.ReactNode => ('text' in step ? step.text : step.label)
+const labelOf = (step: ChatScriptStep): React.ReactNode => step.label
 const thoughtFor = (startedAt: number) => `Thought for ${Math.max(1, Math.round((Date.now() - startedAt) / 1000))}s`
 
 /** The reply cut into uneven chunks of one to four words, the same cut every time. */
