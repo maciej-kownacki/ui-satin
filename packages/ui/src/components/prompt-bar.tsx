@@ -26,7 +26,7 @@ import { toPromptValue, usePromptMentions, type PromptCommand, type PromptMentio
  * Menus open 8px above: + opens addToConversation across the full width of the bar, the model
  * select opens the models list (241px, right-aligned); the trigger shows its pressed fill.
  * Dictation toggles to the primary button with a three-bar wave that moves while it records.
- * Enter sends, Shift+Enter adds a line.
+ * Enter sends, Shift+Enter adds a line. `working` (an agent answering) turns Send into Stop.
  *
  * `notice` puts a Banner (`layout="inline"`) or an Alert (`layout="inline"`) inside the bar, above
  * the attachments and the field (uiKit 4316:54633): 8px from the bar's outer edges, so 1px wider
@@ -101,6 +101,14 @@ export interface PromptBarProps extends Omit<React.ComponentProps<'form'>, 'onSu
   mentions?: PromptMentions
   /** `/` opens a menu of these; a pick goes into the text as a token, and Send runs it. */
   commands?: PromptCommand[]
+  /**
+   * An agent is answering (uiKit state=working): Send turns into Stop, a primary button that
+   * stays enabled with the kit's stop icon (4242:83688) and calls `onStop`. People can keep
+   * typing; Enter doesn't send until the answer is over.
+   */
+  working?: boolean
+  /** Stop pressed while `working`. */
+  onStop?: () => void
 }
 
 /** Upload a file and Web search, in the words of `labels`. */
@@ -114,6 +122,15 @@ const actionsIn = (labels: SatinLabelSet): PromptBarAction[] => [
  * These are the English rows; left without `actions`, PromptBar shows them in the SatinLabels words.
  */
 export const defaultActions: PromptBarAction[] = actionsIn(defaultLabels)
+
+/** uiKit Icon=stop (4242:83688): a filled 8px square with 2px corners. */
+function StopIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" fill="none">
+      <rect x="4" y="4" width="8" height="8" rx="2" fill="currentColor" />
+    </svg>
+  )
+}
 
 /** Menu card: bg/popover, border/subtle, radius 12, the menu shadow (tight in Light, wide and soft in Dark). */
 const menuCard = [
@@ -143,6 +160,8 @@ export function PromptBar({
   onSubmit,
   mentions,
   commands,
+  working = false,
+  onStop,
   className,
   ref,
   ...props
@@ -236,7 +255,7 @@ export function PromptBar({
   })
 
   const submit = () => {
-    if (!canSend) return
+    if (!canSend || working) return
     const sent = trimmed(prompt)
     const command = sent.command && commands?.find((c) => c.name === sent.command!.name)
     if (command?.run) command.run({ args: sent.command!.args, value: sent, attachments: files })
@@ -399,9 +418,15 @@ export function PromptBar({
                   onDictationChange?.(!recording)
                 }}
               />
-              <Button type="submit" variant="primary" size="md" shape={btnShape} iconOnly aria-label={labels.send} disabled={!canSend}>
-                <ArrowUp />
-              </Button>
+              {working ? (
+                <Button type="button" variant="primary" size="md" shape={btnShape} iconOnly aria-label={labels.stop} onClick={() => onStop?.()}>
+                  <StopIcon />
+                </Button>
+              ) : (
+                <Button type="submit" variant="primary" size="md" shape={btnShape} iconOnly aria-label={labels.send} disabled={!canSend}>
+                  <ArrowUp />
+                </Button>
+              )}
             </div>
           </div>
         </form>

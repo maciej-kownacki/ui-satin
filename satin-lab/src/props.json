@@ -7642,6 +7642,19 @@
           "type": "PromptCommand[]",
           "required": false,
           "description": "`/` opens a menu of these; a pick goes into the text as a token, and Send runs it."
+        },
+        {
+          "name": "working",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "An agent is answering (uiKit state=working): Send turns into Stop, a primary button that stays enabled with the kit's stop icon and calls `onStop`. People can keep typing; Enter doesn't send until the answer is over."
+        },
+        {
+          "name": "onStop",
+          "type": "() => void",
+          "required": false,
+          "description": "Stop pressed while `working`."
         }
       ]
     }

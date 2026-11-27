@@ -98,3 +98,25 @@ describe('PromptBar notice', () => {
     await expectNoAxeViolations()
   })
 })
+
+describe('PromptBar working', () => {
+  it('turns Send into an enabled Stop that calls onStop and sends nothing', async () => {
+    const onStop = vi.fn()
+    const onSubmit = vi.fn()
+    const { user } = renderWithSatin(<PromptBar working onStop={onStop} onSubmit={onSubmit} defaultValue="next" />, {
+      labels: { stop: 'Zatrzymaj' },
+    })
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Zatrzymaj' }))
+    expect(onStop).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('textbox'))
+    await user.keyboard('{Enter}')
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('textbox')).toHaveProperty('value', 'next')
+  })
+
+  it.each(['light', 'dark'] as const)('has no axe violations while working in %s', async (theme) => {
+    renderWithSatin(<PromptBar working />, { theme })
+    await expectNoAxeViolations()
+  })
+})
