@@ -14,7 +14,7 @@ import { measure } from '@uisatin/ui/pixel-motion'
 import { PromptBar, type PromptBarProps } from '@uisatin/ui/prompt-bar'
 import { StreamingText } from '@uisatin/ui/streaming-text'
 import type { ThinkingStep } from '@uisatin/ui/thinking'
-import { Tooltip } from '@uisatin/ui/tooltip'
+import { Tooltip, type TooltipProps } from '@uisatin/ui/tooltip'
 
 /**
  * ChatWidget: an agent chat that floats in a corner of the page, opened from a launcher button.
@@ -727,6 +727,10 @@ export function ChatWidget({
     else setWidth(defaultWidth)
   }
 
+  // The window changed (view, width, place): any tooltip of its own shuts rather than float where
+  // its button was.
+  const hush = `${view}|${width}|${offset.x},${offset.y}`
+
   const header = (
     <div
       data-slot="chat-widget-header"
@@ -779,19 +783,19 @@ export function ChatWidget({
         )}
       </div>
       <div data-slot="chat-widget-actions" className="flex shrink-0 items-center gap-0.5">
-        <Tooltip label={labels.chatNew}>
+        <HeaderTooltip hush={hush} still={leaving == null} label={labels.chatNew}>
           <Button variant="tertiary" size="md" iconOnly aria-label={labels.chatNew} disabled={empty} onClick={newChat}>
             <Edit />
           </Button>
-        </Tooltip>
+        </HeaderTooltip>
         {!fullscreen && (
-          <Tooltip label={labels.chatMinimize}>
+          <HeaderTooltip hush={hush} still={leaving == null} label={labels.chatMinimize}>
             <Button ref={minimizeRef} variant="tertiary" size="md" iconOnly aria-label={labels.chatMinimize} onClick={minimize}>
               <Minus />
             </Button>
-          </Tooltip>
+          </HeaderTooltip>
         )}
-        <Tooltip label={fullscreen ? labels.chatRestore : labels.chatMaximize}>
+        <HeaderTooltip hush={hush} still={leaving == null} label={fullscreen ? labels.chatRestore : labels.chatMaximize}>
           <Button
             variant="tertiary"
             size="md"
@@ -801,12 +805,12 @@ export function ChatWidget({
           >
             {fullscreen ? <RestoreIcon /> : <Maximize />}
           </Button>
-        </Tooltip>
-        <Tooltip label={labels.chatClose}>
+        </HeaderTooltip>
+        <HeaderTooltip hush={hush} still={leaving == null} label={labels.chatClose}>
           <Button variant="tertiary" size="md" iconOnly aria-label={labels.chatClose} onClick={closeWindow}>
             <Xmark />
           </Button>
-        </Tooltip>
+        </HeaderTooltip>
       </div>
     </div>
   )
@@ -1011,11 +1015,11 @@ export function ChatWidget({
           {heading}
         </span>
       </button>
-      <Tooltip label={labels.chatClose}>
+      <HeaderTooltip hush={hush} still={leaving == null} label={labels.chatClose}>
         <Button variant="tertiary" size="xs" iconOnly aria-label={labels.chatClose} onClick={closeWindow}>
           <Xmark />
         </Button>
-      </Tooltip>
+      </HeaderTooltip>
     </div>
   )
 
@@ -1120,6 +1124,16 @@ export function ChatWidget({
       )}
     </div>
   )
+}
+
+/**
+ * A Tooltip on the window's own buttons: it shuts whenever `hush` changes (the window was
+ * minimised, restored, put full screen, resized or moved) and opens only while `still`.
+ */
+function HeaderTooltip({ hush, still, ...props }: TooltipProps & { hush: string; still: boolean }) {
+  const [open, setOpen] = React.useState(false)
+  React.useLayoutEffect(() => setOpen(false), [hush])
+  return <Tooltip {...props} open={open} onOpenChange={(next) => setOpen(next && still)} />
 }
 
 interface AssistantTurnProps {

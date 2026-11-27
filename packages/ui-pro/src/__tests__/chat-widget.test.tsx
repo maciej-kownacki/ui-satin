@@ -342,6 +342,36 @@ describe('ChatWidget', () => {
     }
   })
 
+  it('shuts a header tooltip when the window changes, and opens none for focus it moved itself', async () => {
+    const { user } = renderWithSatin(<Chat defaultOpen />)
+    const full = screen.getByRole('button', { name: 'Full screen' })
+    // Keyboard focus shows it.
+    full.focus()
+    await user.keyboard('{Shift>}{Tab}{/Shift}{Tab}')
+    expect(document.activeElement).toBe(full)
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Full screen')
+    await user.keyboard('{Enter}')
+    expect(windowEl().getAttribute('data-view')).toBe('fullscreen')
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    // Restoring from the pill puts focus on Minimise by script: no tooltip.
+    const matches = Element.prototype.matches
+    const spy = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector: string) {
+      return selector === ':focus-visible' ? false : matches.call(this, selector)
+    })
+    try {
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByRole('button', { name: 'Minimise' }))
+      await user.click(document.querySelector('[data-slot="chat-widget-restore"]') as HTMLElement)
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Minimise' }))
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 400))
+      })
+      expect(screen.queryByRole('tooltip')).toBeNull()
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('folds at once under reduced motion', () => {
     setReducedMotion(true)
     const animate = vi.fn()
