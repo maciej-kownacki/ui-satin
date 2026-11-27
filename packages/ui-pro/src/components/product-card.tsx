@@ -28,7 +28,7 @@ import { useReducedMotion } from './rolling-number'
  *   left reads "M, only 3 left" and shows "Only 3 left" by the price once chosen.
  * - Changing the colour keeps the size. When the pair doesn't exist or has none left (the
  *   unavailable combination), the size chip shows crossed through and Add to cart says why
- *   ("Not available in this colour", "Sold out", "Choose a size") in a line under it.
+ *   ("Not available in this colour", "Sold out", "Choose a size") in a line over it.
  * - Add to cart is Free's ActionButton (spinner, then a check). While it can't add, it stays
  *   focusable with `aria-disabled` and is described by that line. If `onAdd` rejects, the button
  *   goes back to idle and "Couldn't add to cart" shows in a polite status.
@@ -76,7 +76,7 @@ export const productCardLabels = {
   productOptionLowStock: (option: string, count: number) => `${option}, only ${count} left`,
   /** A size this colour doesn't come in: "XL, not available in this colour". */
   productOptionUnavailable: (option: string) => `${option}, not available in this colour`,
-  /** Why Add to cart can't run, under it. */
+  /** Why Add to cart can't run, over it. */
   productUnavailable: 'Not available in this colour',
   productChooseSize: 'Choose a size',
   productChooseColour: 'Choose a colour',
@@ -681,15 +681,15 @@ function AddToCart({
   onAdd,
   quantity,
   disabled,
-  reasonAbove = false,
+  trailing,
   className,
 }: {
   state: ProductState
   onAdd?: (variant: ProductVariant, quantity: number) => void | Promise<void>
   quantity: number
   disabled: boolean
-  /** Put the reason line over the button (Quick view), not under it (the card). */
-  reasonAbove?: boolean
+  /** Beside the button, in its row (the card's Quick view button). */
+  trailing?: React.ReactNode
   className?: string
 }) {
   const labels = useLabels()
@@ -704,22 +704,9 @@ function AddToCart({
     setFailed(false)
   }
   return (
-    <div data-slot="product-card-add" className={cn('flex min-w-0 gap-1.5', reasonAbove ? 'flex-col-reverse' : 'flex-col', className)}>
-      <ActionButton
-        className="w-full"
-        disabled={disabled}
-        aria-disabled={blocked != null || undefined}
-        aria-describedby={blocked && !disabled ? reasonId : undefined}
-        trailingIcon={null}
-        onAction={() => {
-          setFailed(false)
-          if (variant) return onAdd?.(variant, quantity)
-        }}
-        onError={() => setFailed(true)}
-      >
-        {labels.productAddToCart}
-      </ActionButton>
-      {/* One line, always there, so the card never changes height: the reason Add is off, or the failed add. */}
+    <div data-slot="product-card-add" className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+      {/* One line over the button, always there, so the card never changes height and its foot
+          keeps the same 16px as its head: the reason Add is off, or the failed add. */}
       <div className="relative h-[1lh] text-sm leading-(--text-sm--line-height)">
         {blocked && !disabled && (
           <p id={reasonId} data-slot="product-card-reason" className="truncate text-text-muted">
@@ -729,6 +716,23 @@ function AddToCart({
         <p role="status" data-slot="product-card-status" className={cn('truncate text-text-destructive', failed ? 'absolute inset-0 bg-bg-card' : 'sr-only')}>
           {failed ? labels.productAddError : ''}
         </p>
+      </div>
+      <div className="flex min-w-0 flex-wrap items-start gap-2">
+        <ActionButton
+          className="min-w-32 flex-1"
+          disabled={disabled}
+          aria-disabled={blocked != null || undefined}
+          aria-describedby={blocked && !disabled ? reasonId : undefined}
+          trailingIcon={null}
+          onAction={() => {
+            setFailed(false)
+            if (variant) return onAdd?.(variant, quantity)
+          }}
+          onError={() => setFailed(true)}
+        >
+          {labels.productAddToCart}
+        </ActionButton>
+        {trailing}
       </div>
     </div>
   )
@@ -847,7 +851,7 @@ function QuickViewBody({
             />
           )}
           {/* The reason line goes over the button here, so the button sits on the column's foot. */}
-          <AddToCart state={state} onAdd={onAdd} quantity={quantity} disabled={disabled} reasonAbove className="mt-auto" />
+          <AddToCart state={state} onAdd={onAdd} quantity={quantity} disabled={disabled} className="mt-auto" />
         </div>
       </div>
       <LivePrice text={priceSummary(labels, product.currency, state.variant ?? state.preview)} />
@@ -866,7 +870,7 @@ function PriceRow({ state, product, compact }: { state: ProductState; product: P
           {labels.productLowStock(state.low)}
         </Badge>
       )}
-      {/* The full card says it under Add to cart; the compact one has no Add. */}
+      {/* The full card says it over Add to cart; the compact one has no Add. */}
       {compact && state.colourOut && (
         <Badge tone="neutral" size="sm">
           {labels.productSoldOut}
@@ -1019,9 +1023,9 @@ export function ProductCard({
           {!compact && sizes && <Skeleton animated width="80%" height={28} className="rounded-md" />}
           {!compact && (
             <div aria-hidden className="flex flex-col gap-1.5">
-              <Skeleton animated className="h-control-height w-full rounded-lg" />
-              {/* The reason line under Add, empty. */}
+              {/* The reason line over Add, empty. */}
               <div className="h-[1lh] text-sm leading-(--text-sm--line-height)" />
+              <Skeleton animated className="h-control-height w-full rounded-lg" />
             </div>
           )}
           {compact && sizes && <Skeleton animated height={24} className="w-full rounded-md" />}
@@ -1068,10 +1072,7 @@ export function ProductCard({
           {compact ? (
             opening
           ) : (
-            <div className="flex min-w-0 flex-wrap items-start gap-2">
-              <AddToCart state={state} onAdd={onAdd} quantity={quantity} disabled={disabled} className="min-w-32 flex-1" />
-              {opening}
-            </div>
+            <AddToCart state={state} onAdd={onAdd} quantity={quantity} disabled={disabled} trailing={opening} />
           )}
           {/* While Quick view is open its own live region says the price; one voice, not two. */}
           <LivePrice text={priceSummary(labels, product.currency, state.variant ?? state.preview)} quiet={open} />
