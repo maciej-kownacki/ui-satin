@@ -9,11 +9,17 @@ import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } 
  * the stage with the same pickers. Listing: four compact cards at 180px, the tee sold out in every
  * size.
  *
- * Photo: "A pile of blue jeans stacked on top of each other" on Unsplash
- * (https://unsplash.com/photos/QONUBDaPfcA), under the Unsplash License
- * (https://unsplash.com/license): free to use, no attribution required. Downloaded on 2026-11-27
- * and cropped to two 4:3 views, satin-lab/public/products/jeans-indigo.jpg and jeans-black.jpg.
- * The tote, socks and tee are flat drawings in the same folder.
+ * Photos, all from Unsplash under the Unsplash License (https://unsplash.com/license): free to
+ * use, no attribution required. Downloaded on 2026-11-27, cropped to 4:3, in
+ * satin-lab/public/products:
+ * - jeans-indigo.jpg, jeans-black.jpg: "A pile of blue jeans stacked on top of each other",
+ *   https://unsplash.com/photos/QONUBDaPfcA
+ * - tote.jpg: "Canvas tote bag with 'keep shining' text and colorful designs",
+ *   https://unsplash.com/photos/XjEMVyeqpeA
+ * - socks.jpg: "A pair of green socks laying on top of a white surface" (turned a quarter),
+ *   https://unsplash.com/photos/8Al2ylhlCYk
+ * - tee.jpg: the navy tee from "Assorted color folded shirts on wooden panel",
+ *   https://unsplash.com/photos/tWOz2_EK5EQ
  */
 
 const sizes = [
@@ -64,7 +70,7 @@ const tote: Product = {
   id: 'tote',
   title: 'Canvas tote',
   href: '#',
-  image: '/products/tote.svg',
+  image: '/products/tote.jpg',
   currency: 'EUR',
   colors: [{ id: 'natural', label: 'Natural', value: '#e9dcc0' }],
   variants: [{ id: 'tote-natural', colorId: 'natural', price: 24, stock: 40 }],
@@ -72,18 +78,18 @@ const tote: Product = {
 
 const socks: Product = {
   id: 'socks',
-  title: 'Striped crew socks, three pairs',
+  title: 'Ribbed crew socks',
   href: '#',
-  image: '/products/sock.svg',
+  image: '/products/socks.jpg',
   currency: 'EUR',
-  colors: [{ id: 'rust', label: 'Rust', value: '#c8553d' }],
+  colors: [{ id: 'green', label: 'Bottle green', value: '#1f3d33' }],
   sizes: [
     { id: '36-40', label: '36–40' },
     { id: '41-46', label: '41–46' },
   ],
   variants: [
-    { id: 'socks-small', colorId: 'rust', sizeId: '36-40', price: 18, compareAtPrice: 24, stock: 20 },
-    { id: 'socks-large', colorId: 'rust', sizeId: '41-46', price: 18, compareAtPrice: 24, stock: 2 },
+    { id: 'socks-small', colorId: 'green', sizeId: '36-40', price: 18, compareAtPrice: 24, stock: 20 },
+    { id: 'socks-large', colorId: 'green', sizeId: '41-46', price: 18, compareAtPrice: 24, stock: 2 },
   ],
 }
 
@@ -92,9 +98,9 @@ const tee: Product = {
   id: 'tee',
   title: 'Organic cotton tee',
   href: '#',
-  image: '/products/tee.svg',
+  image: '/products/tee.jpg',
   currency: 'EUR',
-  colors: [{ id: 'navy', label: 'Navy', value: '#3e5c8a' }],
+  colors: [{ id: 'navy', label: 'Navy', value: '#1f2f57' }],
   sizes,
   variants: sizes.map((s) => ({ id: `tee-${s.id}`, colorId: 'navy', sizeId: s.id, price: 29, stock: 0 })),
 }
@@ -171,7 +177,7 @@ const tote: Product = {
   id: 'tote',
   title: 'Canvas tote',
   href: '/products/tote',
-  image: '/products/tote.svg',
+  image: '/products/tote.jpg',
   currency: 'EUR',
   colors: [{ id: 'natural', label: 'Natural', value: '#e9dcc0' }],
   variants: [{ id: 'tote-natural', colorId: 'natural', price: 24, stock: 40 }],
@@ -179,18 +185,18 @@ const tote: Product = {
 
 const socks: Product = {
   id: 'socks',
-  title: 'Striped crew socks, three pairs',
+  title: 'Ribbed crew socks',
   href: '/products/socks',
-  image: '/products/sock.svg',
+  image: '/products/socks.jpg',
   currency: 'EUR',
-  colors: [{ id: 'rust', label: 'Rust', value: '#c8553d' }],
+  colors: [{ id: 'green', label: 'Bottle green', value: '#1f3d33' }],
   sizes: [
     { id: '36-40', label: '36–40' },
     { id: '41-46', label: '41–46' },
   ],
   variants: [
-    { id: 'socks-small', colorId: 'rust', sizeId: '36-40', price: 18, compareAtPrice: 24, stock: 20 },
-    { id: 'socks-large', colorId: 'rust', sizeId: '41-46', price: 18, compareAtPrice: 24, stock: 2 },
+    { id: 'socks-small', colorId: 'green', sizeId: '36-40', price: 18, compareAtPrice: 24, stock: 20 },
+    { id: 'socks-large', colorId: 'green', sizeId: '41-46', price: 18, compareAtPrice: 24, stock: 2 },
   ],
 }
 
@@ -206,9 +212,9 @@ const tee: Product = {
   id: 'tee',
   title: 'Organic cotton tee',
   href: '/products/tee',
-  image: '/products/tee.svg',
+  image: '/products/tee.jpg',
   currency: 'EUR',
-  colors: [{ id: 'navy', label: 'Navy', value: '#3e5c8a' }],
+  colors: [{ id: 'navy', label: 'Navy', value: '#1f2f57' }],
   sizes,
   variants: sizes.map((s) => ({ id: \`tee-\${s.id}\`, colorId: 'navy', sizeId: s.id, price: 29, stock: 0 })),
 }
