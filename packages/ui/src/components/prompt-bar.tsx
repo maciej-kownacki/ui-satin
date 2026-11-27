@@ -112,7 +112,7 @@ export interface PromptBarProps extends Omit<React.ComponentProps<'form'>, 'onSu
 }
 
 /** Upload a file and Web search, in the words of `labels`. */
-const actionsIn = (labels: SatinLabelSet): PromptBarAction[] => [
+const actionsIn = (labels: Pick<SatinLabelSet, 'uploadFile' | 'uploadFileDescription' | 'webSearch' | 'webSearchDescription'>): PromptBarAction[] => [
   { id: 'upload', label: labels.uploadFile, description: labels.uploadFileDescription, icon: <AttachmentIcon /> },
   { id: 'web', label: labels.webSearch, description: labels.webSearchDescription, icon: <Globe /> },
 ]
