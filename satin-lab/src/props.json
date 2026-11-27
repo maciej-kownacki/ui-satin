@@ -2269,10 +2269,17 @@
           "description": "`fixed` places it in the viewport; `absolute` in the nearest positioned ancestor. @default 'fixed'"
         },
         {
+          "name": "placement",
+          "type": "'corner' | 'center'",
+          "required": false,
+          "default": "'corner'",
+          "description": "Where the window stands: `corner`, above the launcher at the inline-end bottom of its box, or `center`, in the middle of its box (the launcher, if any, stays in the corner). @default 'corner'"
+        },
+        {
           "name": "trigger",
           "type": "React.ReactNode",
           "required": false,
-          "description": "The launcher, rendered asChild (it gets the click, aria-expanded and aria-controls)."
+          "description": "The launcher, rendered asChild (it gets the click, aria-expanded and aria-controls). `false` for none: the app opens the window with `open`."
         },
         {
           "name": "promptBarProps",

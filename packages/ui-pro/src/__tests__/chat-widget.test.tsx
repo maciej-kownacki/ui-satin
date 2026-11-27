@@ -257,16 +257,65 @@ describe('ChatWidget', () => {
     expect(windowEl().hasAttribute('data-enter')).toBe(false)
   })
 
-  it('leaves full screen as a cut: no transitions for that frame', async () => {
-    fakeFrames()
-    renderWithSatin(<Chat defaultOpen />)
-    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
-    expect(windowEl().hasAttribute('data-cut')).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }))
-    expect(windowEl().getAttribute('data-view')).toBe('default')
-    expect(windowEl().hasAttribute('data-cut')).toBe(true)
-    await play(32)
-    expect(windowEl().hasAttribute('data-cut')).toBe(false)
+  it('stands in the middle of its box with no launcher, when asked', () => {
+    renderWithSatin(<ChatWidget defaultOpen placement="center" trigger={false} starters={starters} />)
+    expect(document.querySelector('[data-slot="chat-widget-trigger"]')).toBeNull()
+    expect(document.querySelector('[data-slot="chat-widget"]')?.getAttribute('data-placement')).toBe('center')
+    // Its corner is half the room the default window leaves, from the box's bottom-end corner.
+    expect(windowEl().style.insetInlineEnd).not.toBe('')
+    expect(windowEl().style.insetBlockEnd).not.toBe('')
+    expect(dialog()).toBeTruthy()
+  })
+
+  it('folds into the pill with transform and opacity, and keeps the panel on top until it is gone', async () => {
+    const runs: { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions; finish: () => void }[] = []
+    const animate = vi.fn(function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+      let done!: () => void
+      const finished = new Promise<void>((resolve) => (done = resolve))
+      const a = { playState: 'running', finished, cancel: () => {} } as unknown as Animation
+      runs.push({ el: this, frames, options, finish: () => done() })
+      return a
+    })
+    const was = Element.prototype.animate
+    Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
+    const sizes = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(480)
+    const heights = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
+    try {
+      renderWithSatin(<Chat defaultOpen />)
+      fireEvent.click(screen.getByRole('button', { name: 'Minimise' }))
+      const panel = document.querySelector('[data-slot="chat-widget-panel"]') as HTMLElement
+      expect(panel.hidden).toBe(false)
+      expect(panel.getAttribute('aria-hidden')).toBe('true')
+      expect(runs.map((r) => Object.keys(r.frames.at(-1)!).join())).toEqual(['transform', 'opacity', 'opacity'])
+      expect(runs.every((r) => r.options.duration === 200)).toBe(true)
+      expect(runs[0].options.easing).toBe('cubic-bezier(0.23, 1, 0.32, 1)')
+      // Scaled about the pill's centre, never resized.
+      expect(runs.flatMap((r) => r.frames).some((f) => 'width' in f || 'height' in f)).toBe(false)
+      await act(async () => {
+        runs.forEach((r) => r.finish())
+        await Promise.resolve()
+      })
+      expect(panel.hidden).toBe(true)
+    } finally {
+      Element.prototype.animate = was
+      sizes.mockRestore()
+      heights.mockRestore()
+    }
+  })
+
+  it('folds at once under reduced motion', () => {
+    setReducedMotion(true)
+    const animate = vi.fn()
+    const was = Element.prototype.animate
+    Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
+    try {
+      renderWithSatin(<Chat defaultOpen />)
+      fireEvent.click(screen.getByRole('button', { name: 'Minimise' }))
+      expect(animate).not.toHaveBeenCalled()
+      expect((document.querySelector('[data-slot="chat-widget-panel"]') as HTMLElement).hidden).toBe(true)
+    } finally {
+      Element.prototype.animate = was
+    }
   })
 
   it('moves focus only for the change it asked for, when a parent controls it and refuses', async () => {

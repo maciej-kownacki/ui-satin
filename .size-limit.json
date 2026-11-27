@@ -176,7 +176,7 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "11 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "CSV import (Satin Pro, with Radix Tabs, which an app shares with Free; @uisatin/ui left out, it is the peer)",

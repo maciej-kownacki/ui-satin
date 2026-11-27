@@ -10,7 +10,7 @@ import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Message } from '@uisatin/ui/message'
 import { MessageActions, type MessageActionsProps } from '@uisatin/ui/message-actions'
-import { curve, easeSize, measure } from '@uisatin/ui/pixel-motion'
+import { measure } from '@uisatin/ui/pixel-motion'
 import { PromptBar, type PromptBarProps } from '@uisatin/ui/prompt-bar'
 import { StreamingText } from '@uisatin/ui/streaming-text'
 import type { ThinkingStep } from '@uisatin/ui/thinking'
@@ -49,11 +49,15 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  * - Move: drag the title area, or focus its handle and use the arrows (16px, Shift 64px). The
  *   window moves with `translate`, 1:1 with the pointer, and always stays inside its box; with no
  *   room to move in, there is no handle. Kept for the visit.
- * - Minimise: the window folds into a pill (bg/popover, the sm shadow, fully round): the agent's
- *   mark (live while an answer is working), the title, and Close. Width and height ease on the
- *   device-pixel grid (pixel-motion), 200 ms folding and 250 ms opening, on ease-out, from the size
- *   reached if it was still moving; the new content fades in. The pill restores on a click.
- * - Full screen fills the box (8px in) in the maximised look (bg/canvas, radius 20), the
+ * - Minimise: the window folds into a pill (bg/popover, the sm shadow, fully round) at its
+ *   bottom-end corner: the agent's mark (live while an answer is working), the title, and Close.
+ *   The panel shrinks about the pill's centre to the pill's width and fades out (200 ms) as the
+ *   pill fades in; restoring, it grows back from there (250 ms, fading in over 150 ms) as the pill
+ *   fades out. Transform and opacity on --ease-out, from wherever it was mid-way; a cut under
+ *   reduced motion. The pill restores on a click.
+ * - `placement="center"` stands the window in the middle of its box instead of above the
+ *   launcher; `trigger={false}` shows no launcher (the app opens the window with `open`).
+ * - Full screen fills the box (8px in) in the maximised look (bg/card, radius 20), the
  *   conversation 640 wide and the field 672, centred. It rises like a dialog (300 ms), traps focus
  *   (Tab wraps) and is modal; Escape or Exit full screen leaves it, at once.
  * - Escape closes the window in the default view (focus back to the launcher) and leaves full
@@ -186,7 +190,15 @@ export interface ChatWidgetProps extends Omit<React.ComponentProps<'div'>, 'titl
   maxWidth?: number
   /** `fixed` places it in the viewport; `absolute` in the nearest positioned ancestor. @default 'fixed' */
   strategy?: 'fixed' | 'absolute'
-  /** The launcher, rendered asChild (it gets the click, aria-expanded and aria-controls). */
+  /**
+   * Where the window stands: `corner`, above the launcher at the inline-end bottom of its box, or
+   * `center`, in the middle of its box (the launcher, if any, stays in the corner). @default 'corner'
+   */
+  placement?: 'corner' | 'center'
+  /**
+   * The launcher, rendered asChild (it gets the click, aria-expanded and aria-controls). `false`
+   * for none: the app opens the window with `open`.
+   */
   trigger?: React.ReactNode
   /** The rest of PromptBar's props (models, model, onModelChange, mentions…). */
   promptBarProps?: Omit<PromptBarProps, 'onSubmit' | 'working' | 'onStop' | 'shape' | 'ref'>
@@ -194,11 +206,13 @@ export interface ChatWidgetProps extends Omit<React.ComponentProps<'div'>, 'titl
   messageActionsProps?: (message: ChatWidgetMessage) => MessageActionsProps
 }
 
-/** --ease-out (motion.css) as a function of time. */
-const easeOut = curve(0.23, 1, 0.32, 1)
+/** --ease-out (motion.css), for WAAPI. */
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 /** --duration-base and --duration-slow (motion.css), ms: folding, and opening. */
 const FOLD_MS = 200
 const OPEN_MS = 250
+/** --duration-fast (motion.css), ms: the leaving layer's fade on the way back. */
+const FADE_MS = 150
 /** Window to launcher, px. */
 const GAP = 16
 /** Window to the box's far edges, px; also full screen's inset. */
@@ -292,6 +306,7 @@ export function ChatWidget({
   minWidth = 360,
   maxWidth = 720,
   strategy = 'fixed',
+  placement = 'corner',
   trigger,
   promptBarProps,
   messageActionsProps,
@@ -318,7 +333,6 @@ export function ChatWidget({
   const rootRef = React.useRef<HTMLDivElement>(null)
   const launcherRef = React.useRef<HTMLElement>(null)
   const windowRef = React.useRef<HTMLElement>(null)
-  const frameRef = React.useRef<HTMLDivElement>(null)
   const panelRef = React.useRef<HTMLDivElement>(null)
   const minimizeRef = React.useRef<HTMLButtonElement>(null)
   const restoreRef = React.useRef<HTMLButtonElement>(null)
@@ -361,9 +375,16 @@ export function ChatWidget({
   }, [remeasure, strategy])
 
   const g = geo ?? { boxW: 1024, boxH: 768, rootW: 0, rootH: 0, bottom: 24, end: 24, rtl: false }
-  const above = g.boxH - g.bottom - g.rootH - GAP
-  const height = Math.max(0, Math.min(DEFAULT_HEIGHT, above - MARGIN))
-  const room = Math.max(0, g.boxW - g.end - MARGIN)
+  const center = placement === 'center'
+  // The window's bottom-end corner, as insets from its box's bottom and inline-end edges: above the
+  // launcher, or (centre) half the room the default window leaves.
+  const height = center
+    ? Math.max(0, Math.min(DEFAULT_HEIGHT, g.boxH - 2 * MARGIN))
+    : Math.max(0, Math.min(DEFAULT_HEIGHT, g.boxH - g.bottom - g.rootH - GAP - MARGIN))
+  const anchorEnd = center ? Math.max(MARGIN, (g.boxW - Math.min(defaultWidth, g.boxW - 2 * MARGIN)) / 2) : g.end
+  const anchorBottom = center ? Math.max(MARGIN, (g.boxH - height) / 2) : g.bottom + g.rootH + GAP
+  const above = g.boxH - anchorBottom
+  const room = Math.max(0, g.boxW - anchorEnd - MARGIN)
   const minW = Math.min(minWidth, room)
   const maxW = Math.max(minW, Math.min(maxWidth, room))
   const width = Math.round(clamp(widthValue, minW, maxW))
@@ -372,12 +393,12 @@ export function ChatWidget({
     if (w !== width) setWidthValue(w)
   }
 
-  // Where the window can move to, as a translate from its place above the launcher.
+  // Where the window can move to, as a translate from its place.
   const range = g.rtl
-    ? { minX: -g.end, maxX: g.boxW - g.end - width }
-    : { minX: width + g.end - g.boxW, maxX: g.end }
+    ? { minX: -anchorEnd, maxX: g.boxW - anchorEnd - width }
+    : { minX: width + anchorEnd - g.boxW, maxX: anchorEnd }
   const minY = height - above
-  const maxY = g.bottom + g.rootH + GAP
+  const maxY = anchorBottom
   const canMove = range.maxX - range.minX > 0.5 || maxY - minY > 0.5
   const [offsetRaw, setOffsetRaw] = React.useState({ x: 0, y: 0 })
   const offset = { x: clamp(offsetRaw.x, range.minX, range.maxX), y: clamp(offsetRaw.y, minY, maxY) }
@@ -405,57 +426,91 @@ export function ChatWidget({
   /* ---------- open, close, views ---------- */
 
   const [entering, setEntering] = React.useState(false)
-  const [swapFade, setSwapFade] = React.useState(false)
 
-  // Minimise and restore: the window keeps its element and eases from the size it has at the
-  // click (mid-way included) to the new one; the outer box eases its width, the frame its height,
-  // since easeSize keeps one run per box.
-  const sizeFrom = React.useRef<{ width: number; height: number } | null>(null)
-  const runs = React.useRef<(Animation | null)[]>([])
+  // Minimise and restore. The layer that goes (the panel folding, the pill on the way back) stays
+  // over the other while it goes, absolutely at the window's bottom-end corner, where the pill
+  // sits. Both scale about the pill's centre: folding, the panel shrinks to the pill's width
+  // (200 ms) and, solid for the first 80 ms, crossfades into the pill over the rest; opening, it grows from there (250 ms) and fades in, the
+  // pill fading out (150 ms). Transform and opacity only, on --ease-out; none under reduced motion.
+  // Whoever changes the view (a click, a controlled `view`), it moves the same way.
+  const [leaving, setLeaving] = React.useState<'panel' | 'pill' | null>(null)
+  const pillRef = React.useRef<HTMLDivElement>(null)
+  const runs = React.useRef<Animation[]>([])
+  const prevMorph = React.useRef(view)
+  React.useLayoutEffect(() => {
+    const was = prevMorph.current
+    prevMorph.current = view
+    const folding = was === 'default' && view === 'minimized'
+    const opening = was === 'minimized' && view === 'default'
+    const still =
+      typeof window === 'undefined' ||
+      typeof windowRef.current?.animate !== 'function' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    setLeaving(!still && folding ? 'panel' : !still && opening ? 'pill' : null)
+  }, [view])
+  React.useLayoutEffect(() => {
+    const panel = panelRef.current
+    const pill = pillRef.current
+    // The view changed and `leaving` follows in the next render: leave the running ease alone
+    // until then, so the next run can start from where it is.
+    const stale = (leaving === 'panel' && view !== 'minimized') || (leaving === 'pill' && view !== 'default')
+    if (stale) return
+    // Mid-way, the next run starts from where the last one is.
+    const from = (el: HTMLElement) => {
+      const cs = getComputedStyle(el)
+      return { transform: cs.transform === 'none' ? 'scale(1)' : cs.transform, opacity: cs.opacity }
+    }
+    const midway = runs.current.some((a) => a.playState === 'running' || a.playState === 'paused')
+    const at = midway && panel && pill ? { panel: from(panel), pill: from(pill) } : null
+    runs.current.forEach((a) => a.cancel())
+    runs.current = []
+    if (!leaving || !panel || !pill) return
+    const pw = panel.offsetWidth
+    const ph = panel.offsetHeight
+    const lw = pill.offsetWidth
+    const lh = pill.offsetHeight
+    // Not laid out (nothing to scale about): a cut.
+    if (!pw || !lw) {
+      setLeaving(null)
+      return
+    }
+    const origin = `${g.rtl ? lw / 2 : pw - lw / 2}px ${ph - lh / 2}px`
+    panel.style.transformOrigin = origin
+    pill.style.transformOrigin = 'center'
+    const small = `scale(${Math.min(1, lw / pw)})`
+    const run = (el: HTMLElement, frames: Keyframe[], duration: number, easing = EASE_OUT) =>
+      el.animate(frames, { duration, easing, fill: 'both' })
+    // Folding, the panel stays solid while it shrinks (the first 40% of the time) and only then
+    // hands over to the pill, so the box is seen going into it.
+    const late = (a: number | string, b: number) => [{ opacity: a }, { opacity: a, offset: 0.4 }, { opacity: b }]
+    const folding = leaving === 'panel'
+    runs.current = folding
+      ? [
+          run(panel, [{ transform: at?.panel.transform ?? 'scale(1)' }, { transform: small }], FOLD_MS),
+          run(panel, late(at?.panel.opacity ?? 1, 0), FOLD_MS, 'linear'),
+          run(pill, late(at?.pill.opacity ?? 0, 1), FOLD_MS, 'linear'),
+        ]
+      : [
+          run(panel, [{ transform: at?.panel.transform ?? small }, { transform: 'scale(1)' }], OPEN_MS),
+          run(panel, [{ opacity: at?.panel.opacity ?? 0 }, { opacity: 1 }], FADE_MS),
+          run(pill, [{ opacity: at?.pill.opacity ?? 1 }, { opacity: 0 }], FADE_MS),
+        ]
+    const these = runs.current
+    Promise.all(these.map((a) => a.finished))
+      .then(() => {
+        if (runs.current !== these) return
+        these.forEach((a) => a.cancel())
+        runs.current = []
+        setLeaving(null)
+      })
+      .catch(() => {})
+  }, [leaving, view])
+  React.useEffect(() => () => runs.current.forEach((a) => a.cancel()), [])
   const morph = (next: ChatWidgetView) => {
-    const win = windowRef.current
-    const frame = frameRef.current
-    sizeFrom.current = win && frame ? { width: measure(win).width, height: measure(frame).height } : null
     // The open animation is over once the window changes view; it never plays again on the way back.
     setEntering(false)
-    setSwapFade(true)
     setViewState(next)
   }
-  React.useLayoutEffect(() => {
-    const from = sizeFrom.current
-    sizeFrom.current = null
-    const win = windowRef.current
-    const frame = frameRef.current
-    // The new size without the running ease; it starts from the one measured at the click.
-    runs.current.forEach((a) => a?.cancel())
-    runs.current = []
-    if (!from || !win || !frame || view === 'fullscreen') return
-    const to = { width: measure(win).width, height: measure(frame).height }
-    const duration = view === 'minimized' ? FOLD_MS : OPEN_MS
-    runs.current = [
-      from.width !== to.width ? easeSize(win, { from: from.width, to: to.width, axis: 'width', duration, ease: easeOut }) : null,
-      from.height !== to.height ? easeSize(frame, { from: from.height, to: to.height, duration, ease: easeOut }) : null,
-    ]
-  }, [view])
-
-  // Leaving full screen is a cut: data-cut drops the window's transitions for the commit that
-  // leaves, and goes on the next frame. Set on the element, so a controlled `view` gets it too.
-  const prevView = React.useRef(view)
-  React.useLayoutEffect(() => {
-    const was = prevView.current
-    prevView.current = view
-    const win = windowRef.current
-    if (was !== 'fullscreen' || view === 'fullscreen' || !win) return
-    win.setAttribute('data-cut', '')
-    // Style the new look now, while the transitions are off; the next frame's style would come
-    // after the attribute is gone.
-    void getComputedStyle(win).backgroundColor
-    const frame = requestAnimationFrame(() => win.removeAttribute('data-cut'))
-    return () => {
-      cancelAnimationFrame(frame)
-      win.removeAttribute('data-cut')
-    }
-  }, [view])
 
   // The window's own open animation, ended or cut short (hidden, minimised): it is over.
   React.useEffect(() => {
@@ -483,7 +538,6 @@ export function ChatWidget({
   const openWindow = () => {
     if (!open) {
       setEntering(true)
-      setSwapFade(false)
       setOpenState(true)
       if (view !== 'default') setViewState('default')
     } else if (minimized) morph('default')
@@ -793,20 +847,25 @@ export function ChatWidget({
     </div>
   )
 
-  const fade = swapFade && 'animate-[satin-fade-in_var(--duration-base)_var(--ease-out)] motion-reduce:animate-none'
+  // While it folds, the panel stays on top of the pill, out of reach.
+  // Both stay mounted while either moves, also in the render between a view change and `leaving`
+  // following it, so an ease turned round mid-way goes on from the same elements.
+  const panelLeaving = minimized && leaving != null
+  const pillLeaving = !minimized && leaving != null
 
   const panel = (
     <div
       ref={panelRef}
       data-slot="chat-widget-panel"
-      hidden={minimized}
+      hidden={minimized && !panelLeaving}
       inert={minimized}
+      aria-hidden={panelLeaving || undefined}
       style={fullscreen ? undefined : { width, height }}
       className={cn(
-        'relative shrink-0 flex-col',
-        minimized ? 'hidden' : 'flex',
+        'shrink-0 flex-col',
+        minimized && !panelLeaving ? 'hidden' : 'flex',
+        panelLeaving ? 'pointer-events-none absolute end-0 bottom-0' : 'relative',
         fullscreen ? 'min-h-0 w-full flex-1 gap-2 p-2' : 'gap-3 pt-2 pb-4',
-        fade,
       )}
     >
       {header}
@@ -877,8 +936,17 @@ export function ChatWidget({
     </div>
   )
 
-  const pill = minimized && (
-    <div data-slot="chat-widget-pill" className={cn('flex h-[37.5px] shrink-0 items-center gap-2 pe-1.5', fade)}>
+  const pill = (minimized || pillLeaving) && (
+    <div
+      ref={pillRef}
+      data-slot="chat-widget-pill"
+      inert={pillLeaving}
+      aria-hidden={pillLeaving || undefined}
+      className={cn(
+        'flex h-[37.5px] shrink-0 items-center gap-2 pe-1.5',
+        pillLeaving ? 'pointer-events-none absolute end-0 bottom-0' : 'relative',
+      )}
+    >
       <button
         ref={restoreRef}
         type="button"
@@ -901,7 +969,7 @@ export function ChatWidget({
     </div>
   )
 
-  const launcher = trigger ?? (
+  const launcher = trigger === false ? null : trigger ?? (
     <Button variant="tertiary" size="md">
       <SquareCursor />
       {labels.chatLauncher}
@@ -915,28 +983,38 @@ export function ChatWidget({
         insetInlineStart: -(g.boxW - g.end - g.rootW) + MARGIN,
         insetInlineEnd: -(g.end - MARGIN),
       }
-    : offset.x || offset.y
-      ? { translate: `${offset.x}px ${offset.y}px` }
-      : {}
+    : {
+        ...(center && { insetInlineEnd: anchorEnd, insetBlockEnd: anchorBottom }),
+        ...((offset.x || offset.y) && { translate: `${offset.x}px ${offset.y}px` }),
+      }
 
   return (
     <div
       ref={setRootRef}
       data-slot="chat-widget"
       data-state={open ? 'open' : 'closed'}
-      className={cn(strategy === 'fixed' ? 'fixed' : 'absolute', 'end-6 bottom-6 z-40 flex flex-col items-end', className)}
+      data-placement={placement}
+      className={cn(
+        strategy === 'fixed' ? 'fixed' : 'absolute',
+        'z-40',
+        center ? 'pointer-events-none inset-0' : 'end-6 bottom-6 flex flex-col items-end',
+        className,
+      )}
       {...props}
     >
-      <Slot.Root
-        ref={launcherRef}
-        data-slot="chat-widget-trigger"
-        aria-haspopup="dialog"
-        aria-expanded={open && !minimized}
-        aria-controls={mounted ? windowId : undefined}
-        onClick={() => (open && !minimized ? closeWindow() : openWindow())}
-      >
-        {launcher}
-      </Slot.Root>
+      {launcher && (
+        <Slot.Root
+          ref={launcherRef}
+          data-slot="chat-widget-trigger"
+          aria-haspopup="dialog"
+          aria-expanded={open && !minimized}
+          aria-controls={mounted ? windowId : undefined}
+          onClick={() => (open && !minimized ? closeWindow() : openWindow())}
+          className={cn(center && 'pointer-events-auto absolute end-6 bottom-6')}
+        >
+          {launcher}
+        </Slot.Root>
+      )}
       {mounted && (
         <FocusScope.Root
           asChild
@@ -971,16 +1049,15 @@ export function ChatWidget({
               }
             }}
             className={cn(
-              'absolute justify-end',
+              'pointer-events-auto absolute justify-end',
               open ? 'flex' : 'hidden',
-              fullscreen ? 'items-stretch' : 'end-0 bottom-[calc(100%+16px)] items-end',
+              fullscreen ? 'items-stretch' : cn('items-end', !center && 'end-0 bottom-[calc(100%+16px)]'),
             )}
           >
             <div
-              ref={frameRef}
               id={`${windowId}-panel`}
               data-slot="chat-widget-frame"
-              className={cn('flex shrink-0 flex-col justify-end', fullscreen && 'min-w-0 flex-1')}
+              className={cn('relative flex shrink-0 flex-col justify-end', fullscreen && 'min-w-0 flex-1')}
             >
               {panel}
               {pill}

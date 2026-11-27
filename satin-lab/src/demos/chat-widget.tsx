@@ -19,9 +19,9 @@ import { models } from './prompt-bar-data'
  * Each starter's reply carries an artifact built from Satin parts (a Table, a List, an
  * AgentSuggestion), which shows under the text once it is written; the text only leads into it.
  *
- * The widget sits in its own positioned box (`strategy="absolute"`), tall enough for the
- * 600px window, the 16px gap, the 28px launcher, the 24px offset below and the 8px margin above
- * (676px), so the stage keeps one height whatever the window shows.
+ * The widget sits in its own positioned box (`strategy="absolute"`, 676px, so the stage keeps one
+ * height whatever the window shows), in the middle of it (`placement="center"`) and with no
+ * launcher (`trigger={false}`). Closed, the box shows one button that opens it again.
  */
 
 /** One reply the fake agent gives: what it "does" while working, what it writes, and what it made. */
@@ -320,11 +320,20 @@ export const options: ShowcaseOption[] = [{ id: 'default', label: 'Chat widget',
 
 function Preview() {
   const chat = useScriptedChat()
+  const [open, setOpen] = React.useState(true)
   return (
-    <div className="relative h-[676px] w-[640px] max-w-full">
+    <div className="relative flex h-[676px] w-[640px] max-w-full items-center justify-center">
+      {!open && (
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          Open the chat
+        </Button>
+      )}
       <ChatWidget
         strategy="absolute"
-        defaultOpen
+        placement="center"
+        trigger={false}
+        open={open}
+        onOpenChange={setOpen}
         starters={starters}
         messages={chat.messages}
         onSend={(text, { starterId }) => chat.send(text, starterId)}
