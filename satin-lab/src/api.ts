@@ -1526,7 +1526,7 @@ export const api: Record<string, Api> = {
       { name: 'onSend', type: ['(text, { starterId }) => void'] },
       { name: 'onStop', type: ['() => void'] },
       { name: 'onNewChat', type: ['() => void'] },
-      { name: 'title', type: ['ReactNode'], default: '"New chat"' },
+      { name: 'title', type: ['ReactNode'], default: 'the first prompt, or "New chat"' },
       { name: 'open', type: ['boolean'] },
       { name: 'defaultOpen', type: ['boolean'], default: 'false' },
       { name: 'onOpenChange', type: ['(open) => void'] },

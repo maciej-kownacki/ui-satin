@@ -40,7 +40,9 @@ function Chat({ initial = [], onNewChat, ...props }: Partial<ChatWidgetProps> & 
 }
 
 const launcher = () => screen.getByRole('button', { name: 'New chat', expanded: false }) as HTMLElement
-const dialog = () => screen.getByRole('dialog', { name: 'New chat' })
+const dialog = () => screen.getByRole('dialog')
+/** The window's name: "New chat", or the prompt that started the thread. */
+const named = /^(New chat|Review my pipeline)$/
 const field = () => screen.getByRole('textbox', { name: 'Message' })
 const live = () => document.querySelector('[data-slot="chat-widget-live"]')!
 const windowEl = () => document.querySelector<HTMLElement>('[data-slot="chat-widget-window"]')!
@@ -132,6 +134,15 @@ describe('ChatWidget', () => {
     expect(windowEl().getAttribute('data-view')).toBe('default')
   })
 
+  it('takes its title from the prompt that started the thread, unless the app gives one', () => {
+    const { rerender } = renderWithSatin(<ChatWidget defaultOpen />)
+    expect(screen.getByRole('dialog', { name: 'New chat' })).toBeTruthy()
+    rerender(<ChatWidget defaultOpen messages={[{ id: 'u1', role: 'user', text: 'Review my pipeline' }]} />)
+    expect(screen.getByRole('dialog', { name: 'Review my pipeline' })).toBeTruthy()
+    rerender(<ChatWidget defaultOpen title="Pipeline" messages={[{ id: 'u1', role: 'user', text: 'Review my pipeline' }]} />)
+    expect(screen.getByRole('dialog', { name: 'Pipeline' })).toBeTruthy()
+  })
+
   it('minimises to a pill with restore and Close, and restores', async () => {
     const onViewChange = vi.fn()
     const { user } = renderWithSatin(<Chat initial={thread} onViewChange={onViewChange} />)
@@ -139,8 +150,8 @@ describe('ChatWidget', () => {
     await user.click(screen.getByRole('button', { name: 'Minimise' }))
     expect(onViewChange).toHaveBeenLastCalledWith('minimized')
     expect(screen.queryByRole('dialog')).toBeNull()
-    const pill = screen.getByRole('group', { name: 'New chat' })
-    const restore = within(pill).getByRole('button', { name: 'New chat' })
+    const pill = screen.getByRole('group', { name: named })
+    const restore = within(pill).getByRole('button', { name: named })
     expect(restore.getAttribute('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(restore)
     // The conversation stays in the DOM, out of reach, so its answers never replay.
@@ -158,8 +169,8 @@ describe('ChatWidget', () => {
     const { user } = renderWithSatin(<Chat />)
     await user.click(launcher())
     await user.click(screen.getByRole('button', { name: 'Minimise' }))
-    await user.click(within(screen.getByRole('group', { name: 'New chat' })).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('group', { name: 'New chat' })).toBeNull()
+    await user.click(within(screen.getByRole('group', { name: named })).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('group', { name: named })).toBeNull()
     expect(document.activeElement).toBe(launcher())
   })
 
@@ -225,7 +236,7 @@ describe('ChatWidget', () => {
     await user.click(launcher())
     expect(windowEl().hasAttribute('data-enter')).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Minimise' }))
-    await user.click(within(screen.getByRole('group', { name: 'New chat' })).getByRole('button', { name: 'New chat' }))
+    await user.click(within(screen.getByRole('group', { name: named })).getByRole('button', { name: named }))
     expect(windowEl().hasAttribute('data-enter')).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -281,7 +292,7 @@ describe('ChatWidget', () => {
     await user.click(screen.getByRole('button', { name: 'Minimise' }))
     // display: none resets it in a browser.
     thread0.scrollTop = 0
-    await user.click(within(screen.getByRole('group', { name: 'New chat' })).getByRole('button', { name: 'New chat' }))
+    await user.click(within(screen.getByRole('group', { name: named })).getByRole('button', { name: named }))
     expect(thread0.scrollTop).toBe(300)
 
     // Following the newest words when it was put away: back at the bottom.
@@ -540,7 +551,7 @@ describe('ChatWidget', () => {
 
   it.each(['light', 'dark'] as const)('has no axe violations minimised, in %s', async (theme) => {
     renderWithSatin(<ChatWidget defaultOpen defaultView="minimized" messages={thread} />, { theme })
-    expect(screen.getByRole('group', { name: 'New chat' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: named })).toBeTruthy()
     await expectNoAxeViolations()
   })
 })

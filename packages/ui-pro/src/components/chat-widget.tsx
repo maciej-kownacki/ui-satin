@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Slot } from 'radix-ui'
 import { FocusScope } from 'radix-ui/internal'
-import { Edit, Maximize, Minus, SquareCursor, Xmark } from 'iconoir-react'
+import { ArrowRight, Edit, Maximize, Minus, SquareCursor, Xmark } from 'iconoir-react'
 import { AgentLoading, TetrisMark, TetrisStill } from '@uisatin/ui/agent-loading'
 import { Button } from '@uisatin/ui/button'
 import { useSatinLabels } from '@uisatin/ui/labels'
@@ -26,13 +26,15 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  *   the nearest positioned ancestor (`"absolute"`). The window opens 16px above it, at its
  *   inline-end edge. The launcher looks pressed while the window is open and opens and closes it;
  *   while the window is minimised it restores it.
- * - Window (bg/card, 0.75 border/subtle, radius 16): a header with the title and four 28px
+ * - Window (bg/card in every view, 0.75 border/subtle, radius 16): a header with the title (the
+ *   first prompt once there is one) and four 28px
  *   tertiary icon buttons (Start a new chat, Minimise, Full screen, Close), then the starters
  *   (no messages yet) or the conversation, then a PromptBar (shape default). 480 wide by default,
  *   between `minWidth` and `maxWidth` and never wider than its box; 600 high or the room above
  *   the launcher.
  * - Starters: "Where should we start?" over a list of `starters`; a click sends the starter's
- *   `prompt` (or label) with its id. Start a new chat stops a running answer, calls `onNewChat`
+ *   `prompt` (or label) with its id. A row lights up on hover (bg/hover), its lines go and an
+ *   arrow shows at its end. Start a new chat stops a running answer, calls `onNewChat`
  *   (the app clears `messages`) and moves focus to the field.
  * - Messages are the app's (`messages`). An assistant message while `status` is `working` shows
  *   AgentLoading with `workingLabel` and the time since `startedAt`; while `streaming` its text
@@ -161,7 +163,7 @@ export interface ChatWidgetProps extends Omit<React.ComponentProps<'div'>, 'titl
   view?: ChatWidgetView
   defaultView?: ChatWidgetView
   onViewChange?: (view: ChatWidgetView) => void
-  /** The window's title. Defaults to the `chatTitle` label ("New chat"). */
+  /** The window's title. Defaults to the prompt that started the thread, or the `chatTitle` label ("New chat") before one. */
   title?: React.ReactNode
   /** Suggestions on the empty chat. */
   starters?: ChatWidgetStarter[]
@@ -306,6 +308,9 @@ export function ChatWidget({
 
   const id = React.useId()
   const windowId = `${id}-window`
+  // With no title given, the window takes the prompt that started the thread.
+  const firstAsk = messages.find((m) => m.role === 'user')
+  const heading = title ?? (firstAsk?.text || labels.chatTitle)
   const titleId = `${id}-title`
   const pillTitleId = `${id}-pill-title`
   const hintId = `${id}-move-hint`
@@ -625,7 +630,7 @@ export function ChatWidget({
     >
       <div data-slot="chat-widget-heading" className="relative flex min-w-0 flex-1 items-center self-stretch">
         <h2 id={titleId} className="truncate text-base leading-[14px] font-medium tracking-normal text-text-default">
-          {title ?? labels.chatTitle}
+          {heading}
         </h2>
         {!fullscreen && canMove && (
           <>
@@ -713,7 +718,11 @@ export function ChatWidget({
       {starters.length > 0 && (
         <ul data-slot="chat-widget-starter-list" aria-label={labels.chatStarters} className={cn('flex flex-col', centred)}>
           {starters.map((starter) => (
-            <li key={starter.id} className="border-b border-border-subtle last:border-b-0">
+            <li
+              key={starter.id}
+              // The hovered row and the one above it drop their line, so the highlight stands alone.
+              className="border-b border-border-subtle transition-colors duration-(--duration-fast) last:border-b-transparent has-[+li:hover]:border-b-transparent hover:border-b-transparent"
+            >
               <button
                 type="button"
                 data-slot="chat-widget-starter"
@@ -723,7 +732,8 @@ export function ChatWidget({
                   onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })
                 }}
                 className={cn(
-                  'flex w-full cursor-pointer items-center gap-3 rounded-md py-3 text-start text-sm font-medium text-text-default outline-none',
+                  'group/starter -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-md px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
+                  'transition-colors duration-(--duration-fast) hover:bg-bg-hover',
                   'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-action-focus-ring',
                   '[&_svg]:size-icon-size [&_svg]:shrink-0 [&_svg]:text-text-muted [&_svg]:[stroke-width:1.875] [&_svg]:transition-colors [&_svg]:duration-(--duration-fast)',
                   'hover:[&_svg]:text-text-default',
@@ -731,6 +741,11 @@ export function ChatWidget({
               >
                 {starter.icon}
                 <span className="min-w-0 flex-1 truncate">{starter.label}</span>
+                <ArrowRight
+                  aria-hidden
+                  data-slot="chat-widget-starter-arrow"
+                  className="opacity-0 transition-opacity duration-(--duration-fast) group-hover/starter:opacity-100 group-focus-visible/starter:opacity-100 rtl:-scale-x-100"
+                />
               </button>
             </li>
           ))}
@@ -871,7 +886,7 @@ export function ChatWidget({
       >
         {answering ? <TetrisMark /> : <TetrisStill />}
         <span id={pillTitleId} className="text-sm leading-[18px] font-medium whitespace-nowrap text-text-default">
-          {title ?? labels.chatTitle}
+          {heading}
         </span>
       </button>
       <Tooltip label={labels.chatClose}>

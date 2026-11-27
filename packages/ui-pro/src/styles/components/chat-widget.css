@@ -4,7 +4,7 @@
  *
  * - default: bg/card, radius 16. minimized: the pill, bg/popover, the sm shadow, round (half its
  *   37.5px: 24 + 6 + 6 + the 0.75 edge twice, as in the kit). Fill, corners and shadow ease over --duration-base while the size eases in script
- *   (pixel-motion). fullscreen: bg/canvas, radius 20, rising like the dialog over
+ *   (pixel-motion). fullscreen: the same bg/card, radius 20, rising like the dialog over
  *   --duration-slower; it leaves at once (data-cut: no transition back to the card look).
  * - The edge is drawn on top (::after), inside the box, so the window is exactly its width.
  * - data-enter: opened from the launcher, it fades and rises 8px from its corner.
@@ -38,7 +38,6 @@
 }
 [data-slot='chat-widget-window'][data-view='fullscreen'] {
   border-radius: var(--radius-3xl);
-  background-color: var(--bg-canvas);
   transition: none;
   animation: satin-dialog-in var(--duration-slower) var(--ease-out);
 }

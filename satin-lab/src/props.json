@@ -2195,7 +2195,7 @@
           "name": "title",
           "type": "React.ReactNode",
           "required": false,
-          "description": "The window's title. Defaults to the `chatTitle` label (\"New chat\")."
+          "description": "The window's title. Defaults to the prompt that started the thread, or the `chatTitle` label (\"New chat\") before one."
         },
         {
           "name": "starters",

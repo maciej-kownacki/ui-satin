@@ -131,7 +131,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
   pipeline: {
     steps: [
       { label: 'Opened the pipeline board', meta: '42 open deals' },
-      { type: 'source', label: 'Stage changes this week', meta: 'CRM' },
+      { label: 'Read stage changes this week', meta: 'CRM' },
       { type: 'text', text: 'Comparing close dates against last week' },
       { label: 'Checked deal sizes', meta: '6 deals' },
     ],
@@ -142,7 +142,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
   followUps: {
     steps: [
       { label: 'Read open threads', meta: '18 contacts' },
-      { type: 'source', label: 'Email opens and replies', meta: 'Inbox' },
+      { label: 'Checked email opens and replies', meta: 'Inbox' },
       { type: 'text', text: 'Ranking by deal size and time since last touch' },
     ],
     reply: 'Three follow-ups, ranked by deal size and time since you last spoke. Start at the top while Lumen Health is still warm.',
@@ -151,7 +151,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
   meetings: {
     steps: [
       { label: 'Read today’s calendar', meta: '3 meetings' },
-      { type: 'source', label: 'Notes from past calls', meta: 'CRM' },
+      { label: 'Read notes from past calls', meta: 'CRM' },
       { type: 'text', text: 'Pulling open questions for each account' },
       { label: 'Checked attendees', meta: '7 people' },
     ],
@@ -160,7 +160,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
   },
   outreach: {
     steps: [
-      { type: 'source', label: 'Orbit’s company profile', meta: 'CRM' },
+      { label: 'Opened Orbit’s company profile', meta: 'CRM' },
       { label: 'Read past emails to Orbit', meta: '4 threads' },
       { type: 'text', text: 'Keeping it short, with one clear ask' },
     ],
@@ -171,7 +171,7 @@ export const SCRIPTS: Record<string, ChatScript> = {
     steps: [
       { label: 'Searched deals and contacts', meta: 'No match' },
       { type: 'text', text: 'Looking for the closest thing I can help with' },
-      { type: 'source', label: 'Recent activity', meta: 'CRM' },
+      { label: 'Checked recent activity', meta: 'CRM' },
     ],
     reply:
       'I couldn’t find anything on that in your pipeline, calendar or inbox. Try asking about a deal, a contact or a meeting, and I’ll pull up what I have.',
