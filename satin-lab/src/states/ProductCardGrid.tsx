@@ -18,28 +18,31 @@ const sizes = [
 ]
 const STOCK: Record<string, number> = { s: 12, m: 3, l: 8, xl: 0 }
 
-const hoodie: Product = {
-  id: 'hoodie',
-  title: 'Heavyweight hoodie',
+const waists = ['28', '30', '32', '34', '36'].map((w) => ({ id: w, label: w }))
+const WAIST_STOCK: Record<string, number> = { '28': 9, '30': 14, '32': 3, '34': 7, '36': 0 }
+
+/** The docs demo's jeans: 32 has 3 left, 36 is sold out, Black has no 28 and is on sale. */
+const jeans: Product = {
+  id: 'jeans',
+  title: 'Straight-leg selvedge jeans',
   href: '#',
-  image: '/products/hoodie-black.svg',
+  image: '/products/jeans-indigo.jpg',
   currency: 'EUR',
   colors: [
+    { id: 'indigo', label: 'Indigo', value: '#2b3f66' },
     { id: 'black', label: 'Black', value: '#26262a' },
-    { id: 'ecru', label: 'Ecru', value: '#f3eddf' },
-    { id: 'forest', label: 'Forest', value: '#2f4b3c' },
   ],
-  sizes,
-  variants: ['black', 'ecru', 'forest'].flatMap((colorId) =>
-    sizes
-      .filter((s) => !(colorId === 'forest' && s.id === 's'))
-      .map((s) => ({
-        id: `${colorId}-${s.id}`,
+  sizes: waists,
+  variants: ['indigo', 'black'].flatMap((colorId) =>
+    waists
+      .filter((w) => !(colorId === 'black' && w.id === '28'))
+      .map((w) => ({
+        id: `${colorId}-${w.id}`,
         colorId,
-        sizeId: s.id,
-        ...(colorId === 'forest' ? { price: 59, compareAtPrice: 79 } : { price: 79 }),
-        stock: STOCK[s.id],
-        image: `/products/hoodie-${colorId}.svg`,
+        sizeId: w.id,
+        ...(colorId === 'black' ? { price: 69, compareAtPrice: 89 } : { price: 89 }),
+        stock: WAIST_STOCK[w.id],
+        image: `/products/jeans-${colorId}.jpg`,
       })),
   ),
 }
@@ -73,35 +76,35 @@ type State = { name: string; props: ProductCardProps; press?: boolean }
 
 const rows: State[][] = [
   [
-    { name: 'loading', props: { product: hoodie, loading: true } },
-    { name: 'in stock (Black, L)', props: { product: hoodie, defaultSelected: { colorId: 'black', sizeId: 'l' } } },
-    { name: 'low stock (Black, M: 3 left)', props: { product: hoodie, defaultSelected: { colorId: 'black', sizeId: 'm' } } },
-    { name: 'no size chosen yet', props: { product: hoodie } },
+    { name: 'loading', props: { product: jeans, loading: true } },
+    { name: 'in stock (Indigo, 30)', props: { product: jeans, defaultSelected: { colorId: 'indigo', sizeId: '30' } } },
+    { name: 'low stock (Indigo, 32: 3 left)', props: { product: jeans, defaultSelected: { colorId: 'indigo', sizeId: '32' } } },
+    { name: 'no size chosen yet', props: { product: jeans } },
   ],
   [
-    { name: 'sold-out size (XL) chosen in code', props: { product: hoodie, selected: { colorId: 'black', sizeId: 'xl' } } },
+    { name: 'sold-out size (36) chosen in code', props: { product: jeans, selected: { colorId: 'indigo', sizeId: '36' } } },
     { name: 'out of stock (every size)', props: { product: tee, defaultSelected: { sizeId: 'm' } } },
-    { name: 'sale (Forest, L)', props: { product: hoodie, defaultSelected: { colorId: 'forest', sizeId: 'l' } } },
-    { name: 'unavailable combination (Forest, S)', props: { product: hoodie, defaultSelected: { colorId: 'forest', sizeId: 's' } } },
+    { name: 'sale (Black, 30)', props: { product: jeans, defaultSelected: { colorId: 'black', sizeId: '30' } } },
+    { name: 'unavailable combination (Black, 28)', props: { product: jeans, defaultSelected: { colorId: 'black', sizeId: '28' } } },
   ],
   [
-    { name: 'adding (Add pressed on load, onAdd never settles)', props: { product: hoodie, defaultSelected: { colorId: 'black', sizeId: 'l' }, onAdd: never }, press: true },
-    { name: 'added (pressed on load; check holds 1.8 s)', props: { product: hoodie, defaultSelected: { colorId: 'black', sizeId: 'l' }, onAdd: done }, press: true },
-    { name: 'error on add (pressed on load, onAdd rejects)', props: { product: hoodie, defaultSelected: { colorId: 'black', sizeId: 'l' }, onAdd: fail }, press: true },
-    { name: 'disabled', props: { product: hoodie, defaultSelected: { colorId: 'black', sizeId: 'l' }, disabled: true } },
+    { name: 'adding (Add pressed on load, onAdd never settles)', props: { product: jeans, defaultSelected: { colorId: 'indigo', sizeId: '30' }, onAdd: never }, press: true },
+    { name: 'added (pressed on load; check holds 1.8 s)', props: { product: jeans, defaultSelected: { colorId: 'indigo', sizeId: '30' }, onAdd: done }, press: true },
+    { name: 'error on add (pressed on load, onAdd rejects)', props: { product: jeans, defaultSelected: { colorId: 'indigo', sizeId: '30' }, onAdd: fail }, press: true },
+    { name: 'disabled', props: { product: jeans, defaultSelected: { colorId: 'indigo', sizeId: '30' }, disabled: true } },
   ],
   [
-    { name: 'showQuantity + quickView', props: { product: hoodie, defaultSelected: { colorId: 'ecru', sizeId: 'l' }, showQuantity: true, quickView: true } },
+    { name: 'showQuantity + quickView', props: { product: jeans, defaultSelected: { colorId: 'black', sizeId: '34' }, showQuantity: true, quickView: true } },
     { name: 'no sizes, no href', props: { product: { ...tote, href: undefined } } },
   ],
 ]
 
 const compact: State[] = [
-  { name: 'compact, quickView (Choose options)', props: { product: hoodie, size: 'compact', quickView: true } },
-  { name: 'compact, sale', props: { product: hoodie, size: 'compact', quickView: true, defaultSelected: { colorId: 'forest' } } },
+  { name: 'compact, quickView (Choose options)', props: { product: jeans, size: 'compact', quickView: true } },
+  { name: 'compact, sale', props: { product: jeans, size: 'compact', quickView: true, defaultSelected: { colorId: 'black' } } },
   { name: 'compact, out of stock', props: { product: tee, size: 'compact', quickView: true } },
-  { name: 'compact, no Quick view (title link only)', props: { product: hoodie, size: 'compact' } },
-  { name: 'compact, loading', props: { product: hoodie, size: 'compact', quickView: true, loading: true } },
+  { name: 'compact, no Quick view (title link only)', props: { product: jeans, size: 'compact' } },
+  { name: 'compact, loading', props: { product: jeans, size: 'compact', quickView: true, loading: true } },
 ]
 
 /** A card whose Add to cart is pressed once after mount, to reach adding, added or the error. */
@@ -143,7 +146,7 @@ export function ProductCardGrid() {
         ))}
       </div>
       <div className="grid grid-cols-[160px] items-start gap-3">
-        <Cell state={{ name: 'compact at 160px, sale', props: { product: hoodie, size: 'compact', quickView: true, defaultSelected: { colorId: 'forest' } } }} />
+        <Cell state={{ name: 'compact at 160px, sale', props: { product: jeans, size: 'compact', quickView: true, defaultSelected: { colorId: 'black' } } }} />
       </div>
     </div>
   )

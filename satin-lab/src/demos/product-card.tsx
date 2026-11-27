@@ -3,11 +3,17 @@ import { ProductCard, type Product } from '@uisatin/pro/product-card'
 import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
 
 /**
- * Product card (Satin Pro). Commerce, the one the page opens on: a hoodie in Black, Ecru and
- * Forest, sizes S to XL. M has 3 left in every colour, XL is sold out, Forest doesn't come in S
- * and is on sale. Add to cart waits a moment, then shows its check. Quick view opens inside the
- * stage with the same pickers. Listing: four compact cards at 180px, the tee sold out in every
- * size. The images are flat drawings in satin-lab/public/products.
+ * Product card (Satin Pro). Commerce, the one the page opens on: straight-leg jeans in Indigo and
+ * Black, waist 28 to 36. Waist 32 has 3 left in both colours, 36 is sold out, Black doesn't come
+ * in 28 and is on sale. Add to cart waits a moment, then shows its check. Quick view opens inside
+ * the stage with the same pickers. Listing: four compact cards at 180px, the tee sold out in every
+ * size.
+ *
+ * Photo: "A pile of blue jeans stacked on top of each other" on Unsplash
+ * (https://unsplash.com/photos/QONUBDaPfcA), under the Unsplash License
+ * (https://unsplash.com/license): free to use, no attribution required. Downloaded on 2026-11-27
+ * and cropped to two 4:3 views, satin-lab/public/products/jeans-indigo.jpg and jeans-black.jpg.
+ * The tote, socks and tee are flat drawings in the same folder.
  */
 
 const sizes = [
@@ -17,32 +23,39 @@ const sizes = [
   { id: 'xl', label: 'XL' },
 ]
 
-/** Stock per size: M has 3 left, XL none. */
-const STOCK: Record<string, number> = { s: 12, m: 3, l: 8, xl: 0 }
+const waists = [
+  { id: '28', label: '28' },
+  { id: '30', label: '30' },
+  { id: '32', label: '32' },
+  { id: '34', label: '34' },
+  { id: '36', label: '36' },
+]
 
-const hoodie: Product = {
-  id: 'hoodie',
-  title: 'Heavyweight hoodie',
+/** Stock per waist: 32 has 3 left, 36 none. */
+const STOCK: Record<string, number> = { '28': 9, '30': 14, '32': 3, '34': 7, '36': 0 }
+
+const jeans: Product = {
+  id: 'jeans',
+  title: 'Straight-leg selvedge jeans',
   href: '#',
-  image: '/products/hoodie-black.svg',
+  image: '/products/jeans-indigo.jpg',
   currency: 'EUR',
   colors: [
+    { id: 'indigo', label: 'Indigo', value: '#2b3f66' },
     { id: 'black', label: 'Black', value: '#26262a' },
-    { id: 'ecru', label: 'Ecru', value: '#f3eddf' },
-    { id: 'forest', label: 'Forest', value: '#2f4b3c' },
   ],
-  sizes,
-  variants: ['black', 'ecru', 'forest'].flatMap((colorId) =>
-    sizes
-      // Forest doesn't come in S: the unavailable combination.
-      .filter((s) => !(colorId === 'forest' && s.id === 's'))
-      .map((s) => ({
-        id: `${colorId}-${s.id}`,
+  sizes: waists,
+  variants: ['indigo', 'black'].flatMap((colorId) =>
+    waists
+      // Black doesn't come in 28: the unavailable combination.
+      .filter((w) => !(colorId === 'black' && w.id === '28'))
+      .map((w) => ({
+        id: `${colorId}-${w.id}`,
         colorId,
-        sizeId: s.id,
-        ...(colorId === 'forest' ? { price: 59, compareAtPrice: 79 } : { price: 79 }),
-        stock: STOCK[s.id],
-        image: `/products/hoodie-${colorId}.svg`,
+        sizeId: w.id,
+        ...(colorId === 'black' ? { price: 69, compareAtPrice: 89 } : { price: 89 }),
+        stock: STOCK[w.id],
+        image: `/products/jeans-${colorId}.jpg`,
       })),
   ),
 }
@@ -86,7 +99,7 @@ const tee: Product = {
   variants: sizes.map((s) => ({ id: `tee-${s.id}`, colorId: 'navy', sizeId: s.id, price: 29, stock: 0 })),
 }
 
-const LISTING = [hoodie, tote, socks, tee]
+const LISTING = [jeans, tote, socks, tee]
 
 /** A cart that answers after a short wait, so the spinner shows before the check. */
 const addToCart = () => new Promise<void>((resolve) => setTimeout(resolve, 900))
@@ -96,37 +109,37 @@ export const controls: ShowcaseControl[] = [
   { id: 'loading', label: 'Loading', type: 'switch', default: 'off' },
 ]
 
-const commerceData = `const sizes = [
-  { id: 's', label: 'S' },
-  { id: 'm', label: 'M' },
-  { id: 'l', label: 'L' },
-  { id: 'xl', label: 'XL' },
+const commerceData = `const waists = [
+  { id: '28', label: '28' },
+  { id: '30', label: '30' },
+  { id: '32', label: '32' },
+  { id: '34', label: '34' },
+  { id: '36', label: '36' },
 ]
-const stock: Record<string, number> = { s: 12, m: 3, l: 8, xl: 0 }
+const stock: Record<string, number> = { '28': 9, '30': 14, '32': 3, '34': 7, '36': 0 }
 
-const hoodie: Product = {
-  id: 'hoodie',
-  title: 'Heavyweight hoodie',
-  href: '/products/hoodie',
-  image: '/products/hoodie-black.svg',
+const jeans: Product = {
+  id: 'jeans',
+  title: 'Straight-leg selvedge jeans',
+  href: '/products/jeans',
+  image: '/products/jeans-indigo.jpg',
   currency: 'EUR',
   colors: [
+    { id: 'indigo', label: 'Indigo', value: '#2b3f66' },
     { id: 'black', label: 'Black', value: '#26262a' },
-    { id: 'ecru', label: 'Ecru', value: '#f3eddf' },
-    { id: 'forest', label: 'Forest', value: '#2f4b3c' },
   ],
-  sizes,
-  // One variant per colour and size. Forest has no S, and is on sale.
-  variants: ['black', 'ecru', 'forest'].flatMap((colorId) =>
-    sizes
-      .filter((s) => !(colorId === 'forest' && s.id === 's'))
-      .map((s) => ({
-        id: \`\${colorId}-\${s.id}\`,
+  sizes: waists,
+  // One variant per colour and waist. Black has no 28, and is on sale.
+  variants: ['indigo', 'black'].flatMap((colorId) =>
+    waists
+      .filter((w) => !(colorId === 'black' && w.id === '28'))
+      .map((w) => ({
+        id: \`\${colorId}-\${w.id}\`,
         colorId,
-        sizeId: s.id,
-        ...(colorId === 'forest' ? { price: 59, compareAtPrice: 79 } : { price: 79 }),
-        stock: stock[s.id],
-        image: \`/products/hoodie-\${colorId}.svg\`,
+        sizeId: w.id,
+        ...(colorId === 'black' ? { price: 69, compareAtPrice: 89 } : { price: 89 }),
+        stock: stock[w.id],
+        image: \`/products/jeans-\${colorId}.jpg\`,
       })),
   ),
 }`
@@ -138,12 +151,12 @@ function code(v: Record<string, string>) {
 
 ${commerceData}
 
-export function HoodieCard({ addToCart }: { addToCart: (variantId: string, quantity: number) => Promise<void> }) {
+export function JeansCard({ addToCart }: { addToCart: (variantId: string, quantity: number) => Promise<void> }) {
   return (
     <ProductCard
       className="w-[300px]"
-      product={hoodie}
-      defaultSelected={{ colorId: 'black', sizeId: 'm' }}
+      product={jeans}
+      defaultSelected={{ colorId: 'indigo', sizeId: '32' }}
       onAdd={(variant, quantity) => addToCart(variant.id, quantity)}
       quickView${loading}
     />
@@ -181,6 +194,13 @@ const socks: Product = {
   ],
 }
 
+const sizes = [
+  { id: 's', label: 'S' },
+  { id: 'm', label: 'M' },
+  { id: 'l', label: 'L' },
+  { id: 'xl', label: 'XL' },
+]
+
 // Sold out in every size.
 const tee: Product = {
   id: 'tee',
@@ -193,7 +213,7 @@ const tee: Product = {
   variants: sizes.map((s) => ({ id: \`tee-\${s.id}\`, colorId: 'navy', sizeId: s.id, price: 29, stock: 0 })),
 }
 
-const products: Product[] = [hoodie, tote, socks, tee]
+const products: Product[] = [jeans, tote, socks, tee]
 
 export function Listing({ addToCart }: { addToCart: (variantId: string, quantity: number) => Promise<void> }) {
   return (
@@ -235,8 +255,8 @@ function Preview({ v }: { v: Record<string, string> }) {
       {v.example === 'commerce' ? (
         <ProductCard
           className="w-[300px]"
-          product={hoodie}
-          defaultSelected={{ colorId: 'black', sizeId: 'm' }}
+          product={jeans}
+          defaultSelected={{ colorId: 'indigo', sizeId: '32' }}
           onAdd={addToCart}
           quickView
           container={layer}

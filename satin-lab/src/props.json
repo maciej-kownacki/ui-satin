@@ -7301,7 +7301,7 @@
       ]
     },
     "ProductQuickView": {
-      "description": "Quick view: Free's Dialog with the product's title, a larger image and the same ColorSwatches, SizePicker, price and Add to cart as the card, beside the image when the dialog is 448px or wider, under it when narrower. Bind `selected` / `onSelect` (and `quantity`) to the card's state and both show the same choice; ProductCard does that for `quickView`. It traps focus and gives it back to the trigger on close. The price has its own live region inside the dialog. `className` goes to the dialog panel.",
+      "description": "Quick view: Free's Dialog parts, a larger image and, beside it when the dialog is 448px or wider (under it when narrower), the title over the price, the same ColorSwatches and SizePicker as the card, and Add to cart at the foot of the column, level with the image's bottom edge. Bind `selected` / `onSelect` (and `quantity`) to the card's state and both show the same choice; ProductCard does that for `quickView`. It traps focus and gives it back to the trigger on close. The price has its own live region inside the dialog. `className` goes to the dialog panel.",
       "type": "ProductQuickViewProps",
       "extends": [
         "SelectionProps"

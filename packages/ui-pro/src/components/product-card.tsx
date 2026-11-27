@@ -5,7 +5,7 @@ import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 import { ActionButton } from '@uisatin/ui/action-button'
 import { Badge } from '@uisatin/ui/badge'
 import { Button } from '@uisatin/ui/button'
-import { Dialog } from '@uisatin/ui/dialog'
+import { DialogBody, DialogContent, DialogRoot, DialogTitle, DialogTrigger } from '@uisatin/ui/dialog'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { NumberInput } from '@uisatin/ui/number-input'
@@ -82,7 +82,7 @@ export const productCardLabels = {
   productChooseColour: 'Choose a colour',
   /** Shown in a polite status when `onAdd` rejects. */
   productAddError: "Couldn't add to cart",
-  /** The image's alt: "Hoodie, Black". */
+  /** The image's alt: "Straight-leg jeans, Indigo". */
   productImageAlt: (title: string, colour?: string) => (colour ? `${title}, ${colour}` : title),
   productQuantity: 'Quantity',
   /** Read after the title while the card loads. */
@@ -655,7 +655,7 @@ function ProductImage({ src, alt, className }: { src: string; alt: string; class
   return (
     <div
       data-slot="product-card-image"
-      className={cn('relative grid aspect-[4/5] w-full overflow-hidden rounded-xl bg-bg-muted *:col-start-1 *:row-start-1', className)}
+      className={cn('relative grid aspect-[4/3] w-full overflow-hidden rounded-xl bg-bg-muted *:col-start-1 *:row-start-1', className)}
     >
       {layers.prev && <img aria-hidden alt="" src={layers.prev} className="size-full object-cover" />}
       <img
@@ -681,12 +681,15 @@ function AddToCart({
   onAdd,
   quantity,
   disabled,
+  reasonAbove = false,
   className,
 }: {
   state: ProductState
   onAdd?: (variant: ProductVariant, quantity: number) => void | Promise<void>
   quantity: number
   disabled: boolean
+  /** Put the reason line over the button (Quick view), not under it (the card). */
+  reasonAbove?: boolean
   className?: string
 }) {
   const labels = useLabels()
@@ -701,7 +704,7 @@ function AddToCart({
     setFailed(false)
   }
   return (
-    <div data-slot="product-card-add" className={cn('flex min-w-0 flex-col gap-1.5', className)}>
+    <div data-slot="product-card-add" className={cn('flex min-w-0 gap-1.5', reasonAbove ? 'flex-col-reverse' : 'flex-col', className)}>
       <ActionButton
         className="w-full"
         disabled={disabled}
@@ -716,14 +719,17 @@ function AddToCart({
       >
         {labels.productAddToCart}
       </ActionButton>
-      {blocked && !disabled && (
-        <p id={reasonId} data-slot="product-card-reason" className="text-sm leading-(--text-sm--line-height) text-text-muted">
-          {labels[blocked]}
+      {/* One line, always there, so the card never changes height: the reason Add is off, or the failed add. */}
+      <div className="relative h-[1lh] text-sm leading-(--text-sm--line-height)">
+        {blocked && !disabled && (
+          <p id={reasonId} data-slot="product-card-reason" className="truncate text-text-muted">
+            {labels[blocked]}
+          </p>
+        )}
+        <p role="status" data-slot="product-card-status" className={cn('truncate text-text-destructive', failed ? 'absolute inset-0 bg-bg-card' : 'sr-only')}>
+          {failed ? labels.productAddError : ''}
         </p>
-      )}
-      <p role="status" data-slot="product-card-status" className={cn('text-sm leading-(--text-sm--line-height) text-text-destructive', !failed && 'sr-only')}>
-        {failed ? labels.productAddError : ''}
-      </p>
+      </div>
     </div>
   )
 }
@@ -748,9 +754,10 @@ export interface ProductQuickViewProps extends SelectionProps {
 }
 
 /**
- * Quick view: Free's Dialog with the product's title, a larger image and the same ColorSwatches,
- * SizePicker, price and Add to cart as the card, beside the image when the dialog is 448px or
- * wider, under it when narrower. Bind `selected` / `onSelect` (and `quantity`) to the card's
+ * Quick view: Free's Dialog parts, a larger image and, beside it when the dialog is 448px or
+ * wider (under it when narrower), the title over the price, the same ColorSwatches and
+ * SizePicker as the card, and Add to cart at the foot of the column, level with the image's
+ * bottom edge. Bind `selected` / `onSelect` (and `quantity`) to the card's
  * state and both show the same choice; ProductCard does that for `quickView`. It traps focus and
  * gives it back to the trigger on close. The price has its own live region inside the dialog.
  * `className` goes to the dialog panel.
@@ -771,18 +778,14 @@ function QuickViewDialog({
   ...rest
 }: ProductQuickViewProps & { onCloseAutoFocus?: (event: Event) => void }) {
   return (
-    <Dialog
-      trigger={trigger}
-      open={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange}
-      onCloseAutoFocus={onCloseAutoFocus}
-      container={container}
-      title={rest.product.title}
-      className={cn('w-[560px]', className)}
-    >
-      <QuickViewBody {...rest} />
-    </Dialog>
+    <DialogRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
+      <DialogContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus} container={container} className={cn('w-[560px]', className)}>
+        <DialogBody className="py-4">
+          <QuickViewBody {...rest} />
+        </DialogBody>
+      </DialogContent>
+    </DialogRoot>
   )
 }
 
@@ -805,9 +808,13 @@ function QuickViewBody({
   return (
     <div data-slot="product-quick-view" className="@container">
       <div className="grid gap-4 @md:grid-cols-2">
-        <ProductImage src={state.image} alt={labels.productImageAlt(product.title, state.color?.label)} />
+        <ProductImage src={state.image} alt={labels.productImageAlt(product.title, state.color?.label)} className="@md:min-h-full" />
+        {/* The title over the price, and Add to cart at the column's foot, level with the image's. */}
         <div className="flex min-w-0 flex-col gap-3">
-          {state.preview && <PriceRow state={state} product={product} />}
+          <div className="flex min-w-0 flex-col gap-1">
+            <DialogTitle className="pe-8 text-base leading-(--text-base--line-height)">{product.title}</DialogTitle>
+            {state.preview && <PriceRow state={state} product={product} />}
+          </div>
           {product.colors?.length ? <ColorSwatches colors={product.colors} disabled={disabled} {...state.colorProps} /> : null}
           {product.sizes?.length ? <SizePicker sizes={product.sizes} disabled={disabled} {...state.sizeProps} /> : null}
           {showQuantity && (
@@ -824,7 +831,8 @@ function QuickViewBody({
               wrapperClassName="w-28"
             />
           )}
-          <AddToCart state={state} onAdd={onAdd} quantity={quantity} disabled={disabled} />
+          {/* The reason line goes over the button here, so the button sits on the column's foot. */}
+          <AddToCart state={state} onAdd={onAdd} quantity={quantity} disabled={disabled} reasonAbove className="mt-auto" />
         </div>
       </div>
       <LivePrice text={priceSummary(labels, product.currency, state.variant ?? state.preview)} />
@@ -836,7 +844,7 @@ function PriceRow({ state, product, compact }: { state: ProductState; product: P
   const labels = useLabels()
   const p = state.preview!
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+    <div className="flex h-6 min-w-0 items-center gap-2 overflow-hidden">
       <ProductPrice price={p.price} compareAtPrice={p.compareAtPrice} currency={product.currency} />
       {state.low != null && (
         <Badge tone="amber" size="sm">
@@ -977,12 +985,16 @@ export function ProductCard({
           <span id={loadingId} className="sr-only">
             {labels.productLoading}
           </span>
-          <Skeleton animated shape="rect" className="aspect-[4/5] h-auto w-full rounded-xl" />
-          <div aria-hidden className="flex h-5 items-center">
-            <Skeleton animated width="70%" />
-          </div>
-          <div aria-hidden className="flex h-6 items-center">
-            <Skeleton animated width={64} height={16} />
+          <Skeleton animated shape="rect" className="aspect-[4/3] h-auto w-full rounded-xl" />
+          {/* The title and the price, 4px apart as when loaded. */}
+          <div aria-hidden className="flex flex-col gap-1">
+            <div className={cn('flex flex-col justify-center gap-2 text-base leading-(--text-base--line-height)', compact ? 'h-[2lh]' : 'h-[1lh]')}>
+              <Skeleton animated width="70%" />
+              {compact && <Skeleton animated width="45%" />}
+            </div>
+            <div className="flex h-6 items-center">
+              <Skeleton animated width={64} height={16} />
+            </div>
           </div>
           {product.colors?.length ? (
             <div aria-hidden className={cn('flex items-center', compact ? 'h-7' : 'h-8')}>
@@ -990,7 +1002,13 @@ export function ProductCard({
             </div>
           ) : null}
           {!compact && sizes && <Skeleton animated width="80%" height={28} className="rounded-md" />}
-          {!compact && <Skeleton animated height={32} className="w-full rounded-lg" />}
+          {!compact && (
+            <div aria-hidden className="flex flex-col gap-1.5">
+              <Skeleton animated className="h-control-height w-full rounded-lg" />
+              {/* The reason line under Add, empty. */}
+              <div className="h-[1lh] text-sm leading-(--text-sm--line-height)" />
+            </div>
+          )}
           {compact && sizes && <Skeleton animated height={24} className="w-full rounded-md" />}
         </>
       ) : (
@@ -999,10 +1017,12 @@ export function ProductCard({
           <div className="flex min-w-0 flex-col gap-1">
             <p
               id={titleId}
+              title={product.title}
               data-slot="product-card-title"
               className={cn(
-                'min-w-0 text-base leading-(--text-base--line-height) font-medium break-words text-text-default',
-                compact && 'line-clamp-2',
+                'min-w-0 text-base leading-(--text-base--line-height) font-medium text-text-default',
+                // A fixed height: one line on the card, two on the compact one, cut with an ellipsis.
+                compact ? 'line-clamp-2 h-[2lh] break-words' : 'truncate',
               )}
             >
               {title}
