@@ -8,7 +8,8 @@
  *   --duration-slower; it leaves at once (data-cut: no transition back to the card look).
  * - The edge is drawn on top (::after), inside the box, so the window is exactly its width.
  * - data-enter: opened from the launcher, it fades and rises 8px from its corner.
- * - The resize edge shows a 2px line on hover (border/strong) and focus (the focus ring colour).
+ * - The resize edge lights up on hover and while dragged (a faded hairline with a glow), and
+ *   shows a 2px focus-ring line on keyboard focus.
  * Satin's reduced-motion rule (motion.css) cuts all of it.
  */
 [data-slot='chat-widget-window'] {
@@ -69,21 +70,41 @@
 [data-slot='chat-widget-resize'] {
   cursor: ew-resize;
 }
+/*
+ * The lit edge, from the floating agent panel in sature-lab (pipeline/Floating.tsx): a 1.5px
+ * hairline on the window's edge, faded at both ends to 15% of text/default in the middle, with a
+ * 6px blurred copy under it for the glow. On hover and all through a drag (data-resizing).
+ * Keyboard focus draws the focus ring line instead.
+ */
+[data-slot='chat-widget-resize']::before,
 [data-slot='chat-widget-resize']::after {
+  --chat-widget-glow: color-mix(in srgb, var(--text-default) 15%, transparent);
   content: '';
   position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1.5px;
+  background: linear-gradient(to bottom, transparent, var(--chat-widget-glow) 50%, transparent);
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+  pointer-events: none;
+}
+[data-slot='chat-widget-resize']::after {
+  width: 6px;
+  filter: blur(3px);
+}
+[data-slot='chat-widget-resize']:hover::before,
+[data-slot='chat-widget-resize']:hover::after,
+[data-slot='chat-widget-resize'][data-resizing]::before,
+[data-slot='chat-widget-resize'][data-resizing]::after {
+  opacity: 1;
+}
+[data-slot='chat-widget-resize']:focus-visible::before {
   inset-block: 16px;
-  inset-inline-start: 2px;
   width: 2px;
   border-radius: 1px;
-  background-color: transparent;
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-[data-slot='chat-widget-resize']:hover::after {
-  background-color: var(--border-strong);
-}
-[data-slot='chat-widget-resize']:focus-visible::after {
-  background-color: var(--action-focus-ring);
+  background: var(--action-focus-ring);
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

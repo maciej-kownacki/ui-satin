@@ -712,7 +712,7 @@ export function ChatWidget({
   const startersView = (
     <div data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto', fullscreen && 'px-4')}>
       <div data-slot="chat-widget-welcome" className={cn('flex flex-col gap-1', centred)}>
-        <p className="text-xl font-semibold text-text-default">{labels.chatWelcomeTitle}</p>
+        <p className="text-lg font-semibold text-text-default">{labels.chatWelcomeTitle}</p>
         <p className="text-base text-text-muted">{labels.chatWelcomeDescription}</p>
       </div>
       {starters.length > 0 && (
@@ -837,6 +837,8 @@ export function ChatWidget({
           onPointerDown={(e) => {
             if (e.button !== 0) return
             e.currentTarget.setPointerCapture(e.pointerId)
+            // The lit edge stays on all through the drag, wherever the pointer goes.
+            e.currentTarget.dataset.resizing = ''
             resizeDrag.current = { id: e.pointerId, x: e.clientX, w: width, moved: false }
           }}
           onPointerMove={(e) => {
@@ -848,11 +850,13 @@ export function ChatWidget({
             if (d.moved) setWidth(d.w + by)
           }}
           onPointerUp={(e) => {
+            delete e.currentTarget.dataset.resizing
             const d = resizeDrag.current
             resizeDrag.current = null
             if (d && d.id === e.pointerId && !d.moved) stepWidth()
           }}
-          onPointerCancel={() => {
+          onPointerCancel={(e) => {
+            delete e.currentTarget.dataset.resizing
             resizeDrag.current = null
           }}
           onKeyDown={(e) => {
