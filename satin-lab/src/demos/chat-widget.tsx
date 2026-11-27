@@ -121,7 +121,8 @@ export function useScriptedChat(scripts: Record<string, ChatScript> = SCRIPTS) {
     setMessages((list) => list.map((m) => (m.id === id ? { ...m, ...(typeof change === 'function' ? change(m) : change) } : m)))
 
   const send = (text: string, starterId?: string) => {
-    clear()
+    // A reply still running ends first, as Stop would end it.
+    stop()
     // A typed question that is a starter's label gets that starter's script.
     const typed = starters.find((s) => s.label.toLowerCase() === text.trim().toLowerCase())?.id
     const script = scripts[starterId ?? typed ?? ''] ?? scripts.fallback
@@ -153,7 +154,7 @@ export function useScriptedChat(scripts: Record<string, ChatScript> = SCRIPTS) {
     })
   }
 
-  const stop = () => {
+  function stop() {
     clear()
     const run = running.current
     running.current = null

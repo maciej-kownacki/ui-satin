@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { GraphUp, Mail } from 'iconoir-react'
 import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { ChatWidget, type ChatWidgetMessage, type ChatWidgetProps, type ChatWidgetStarter } from '../components/chat-widget'
@@ -47,7 +47,50 @@ const windowEl = () => document.querySelector<HTMLElement>('[data-slot="chat-wid
 
 afterEach(() => {
   setReducedMotion(false)
+  vi.useRealTimers()
 })
+
+/** Timers, the clock and animation frames under the test's control, so StreamingText writes on cue. */
+const fakeFrames = () =>
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame'],
+  })
+/** Lets `ms` pass a frame at a time. */
+const play = async (ms: number) => {
+  for (let t = 0; t < ms; t += 16) await act(async () => void vi.advanceTimersByTime(16))
+}
+
+/**
+ * An app answering as an agent does: the question and a working reply on send, then the reply
+ * streaming in a few words at a time, then done right after the last chunk, long before
+ * StreamingText has written it all out.
+ */
+function Agent({ reply, onStop }: { reply: string; onStop?: () => void }) {
+  const [messages, setMessages] = React.useState<ChatWidgetMessage[]>([])
+  const timers = React.useRef<ReturnType<typeof setTimeout>[]>([])
+  const patch = (change: (m: ChatWidgetMessage) => Partial<ChatWidgetMessage>) =>
+    setMessages((list) => list.map((m) => (m.id === 'a1' ? { ...m, ...change(m) } : m)))
+  const send = (text: string) => {
+    setMessages([
+      { id: 'u1', role: 'user', text },
+      { id: 'a1', role: 'assistant', text: '', status: 'working', startedAt: Date.now() },
+    ])
+    let t = 1000
+    const at = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms))
+    at(t, () => patch(() => ({ status: 'streaming' })))
+    for (const word of reply.split(/(?<=\s)/)) {
+      t += 30
+      at(t, () => patch((m) => ({ text: m.text + word })))
+    }
+    at(t + 60, () => patch(() => ({ status: 'done', timestamp: 'Just now' })))
+  }
+  const stop = () => {
+    timers.current.forEach(clearTimeout)
+    patch(() => ({ status: 'done', timestamp: 'Just now' }))
+    onStop?.()
+  }
+  return <ChatWidget defaultOpen starters={starters} messages={messages} onSend={send} onStop={stop} />
+}
 
 describe('ChatWidget', () => {
   it('opens and closes from the launcher, which says so with aria-expanded', async () => {
@@ -168,6 +211,86 @@ describe('ChatWidget', () => {
     expect(document.activeElement).toBe(field())
     expect(field().getAttribute('placeholder')).toBe('Ask anything')
     expect((screen.getByRole('button', { name: 'Start a new chat' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('moves focus to the field when a starter is sent, as the list goes', async () => {
+    const { user } = renderWithSatin(<Agent reply={answer} />)
+    await user.click(screen.getByRole('button', { name: 'Review my pipeline' }))
+    expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull()
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('does not replay the open animation after minimise and restore, or full screen and back', async () => {
+    const { user } = renderWithSatin(<Chat />)
+    await user.click(launcher())
+    expect(windowEl().hasAttribute('data-enter')).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Minimise' }))
+    await user.click(within(screen.getByRole('group', { name: 'New chat' })).getByRole('button', { name: 'New chat' }))
+    expect(windowEl().hasAttribute('data-enter')).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(launcher())
+    expect(windowEl().hasAttribute('data-enter')).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Full screen' }))
+    await user.click(screen.getByRole('button', { name: 'Exit full screen' }))
+    expect(windowEl().hasAttribute('data-enter')).toBe(false)
+  })
+
+  it('ends the open animation when it is cancelled', async () => {
+    const { user } = renderWithSatin(<Chat />)
+    await user.click(launcher())
+    expect(windowEl().hasAttribute('data-enter')).toBe(true)
+    act(() => {
+      windowEl().dispatchEvent(new Event('animationcancel'))
+    })
+    expect(windowEl().hasAttribute('data-enter')).toBe(false)
+  })
+
+  it('leaves full screen as a cut: no transitions for that frame', async () => {
+    fakeFrames()
+    renderWithSatin(<Chat defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }))
+    expect(windowEl().hasAttribute('data-cut')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Exit full screen' }))
+    expect(windowEl().getAttribute('data-view')).toBe('default')
+    expect(windowEl().hasAttribute('data-cut')).toBe(true)
+    await play(32)
+    expect(windowEl().hasAttribute('data-cut')).toBe(false)
+  })
+
+  it('moves focus only for the change it asked for, when a parent controls it and refuses', async () => {
+    const Stubborn = ({ messages }: { messages: ChatWidgetMessage[] }) => (
+      <ChatWidget open onOpenChange={() => {}} starters={starters} messages={messages} />
+    )
+    const { user, rerender } = renderWithSatin(<Stubborn messages={[]} />)
+    await user.click(within(dialog()).getByRole('button', { name: 'Close' }))
+    expect(dialog()).toBeTruthy()
+    // A later render for another reason (a message arrives) leaves focus where the reader put it.
+    field().focus()
+    rerender(<Stubborn messages={thread} />)
+    expect(document.activeElement).toBe(field())
+  })
+
+  it('keeps the reader’s place in the thread across minimise and restore', async () => {
+    const { user } = renderWithSatin(<Chat initial={thread} defaultOpen />)
+    const thread0 = screen.getByRole('group', { name: 'Conversation' })
+    Object.defineProperty(thread0, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(thread0, 'clientHeight', { configurable: true, value: 200 })
+    thread0.scrollTop = 300
+    fireEvent.scroll(thread0)
+    await user.click(screen.getByRole('button', { name: 'Minimise' }))
+    // display: none resets it in a browser.
+    thread0.scrollTop = 0
+    await user.click(within(screen.getByRole('group', { name: 'New chat' })).getByRole('button', { name: 'New chat' }))
+    expect(thread0.scrollTop).toBe(300)
+
+    // Following the newest words when it was put away: back at the bottom.
+    thread0.scrollTop = 800
+    fireEvent.scroll(thread0)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    thread0.scrollTop = 0
+    await user.click(launcher())
+    expect(thread0.scrollTop).toBe(1000)
   })
 
   it('sends a starter’s prompt with its id, and the field’s text', async () => {
@@ -292,6 +415,63 @@ describe('ChatWidget', () => {
     const user2: ChatWidgetMessage = { id: 'u2', role: 'user', text: 'Thanks' }
     rerender(<ChatWidget defaultOpen messages={[user1, { id: 'a1', role: 'assistant', status: 'done', text: answer }, user2]} />)
     expect(live().textContent).toBe(answer)
+  })
+
+  it('says the whole answer once it is written out, with motion on', async () => {
+    fakeFrames()
+    renderWithSatin(<Agent reply={answer} />)
+    const changes: string[] = []
+    new MutationObserver(() => changes.push(live().textContent ?? '')).observe(live(), { childList: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Review my pipeline' }))
+    await play(100)
+    expect(live().textContent).toBe('Replying…')
+    // Done arrives while most of the answer is still to be written out: Stop stays, nothing said yet.
+    await play(1000 + 30 * 13 + 100)
+    expect(document.querySelector('[data-slot="streaming-text"]')?.getAttribute('aria-busy')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy()
+    expect(live().textContent).toBe('Replying…')
+
+    await play(1500)
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy()
+    expect(live().textContent).toBe(answer)
+    // Each announcement is a node of its own, added to the region.
+    expect(changes).toEqual(['Replying…', answer])
+  })
+
+  it('shows the rest at once when Stop is pressed while the answer is still writing out', async () => {
+    fakeFrames()
+    const onStop = vi.fn()
+    renderWithSatin(<Agent reply={answer} onStop={onStop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Review my pipeline' }))
+    await play(1000 + 30 * 13 + 100)
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    await play(16)
+    // The app had finished: nothing to stop there, the answer is whole.
+    expect(onStop).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-slot="streaming-text"]')).toBeNull()
+    expect(document.querySelector('[data-slot="chat-widget-answer"]')?.textContent).toContain(answer)
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy()
+    expect(live().textContent).toBe(answer)
+  })
+
+  it('stops a streaming answer: onStop, "Answer stopped", what arrived shown at once', async () => {
+    fakeFrames()
+    const onStop = vi.fn()
+    renderWithSatin(<Agent reply={answer} onStop={onStop} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Review my pipeline' }))
+    await play(1000 + 30 * 4)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+    await play(16)
+    expect(onStop).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[data-slot="streaming-text"]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy()
+    await play(500)
+    expect(live().textContent).toBe('Answer stopped')
   })
 
   it('turns Send into Stop while an answer works; Stop calls onStop and says so', async () => {

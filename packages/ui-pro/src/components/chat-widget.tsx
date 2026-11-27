@@ -53,9 +53,12 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  *   (Tab wraps) and is modal; Escape or Exit full screen leaves it, at once.
  * - Escape closes the window in the default view (focus back to the launcher) and leaves full
  *   screen there, unless something inside (a menu) used it first.
+ * - Stop stays in the field until the answer is written out, not only until the app marks it done.
+ *   Pressed while the app still answers, it calls `onStop` and shows what arrived at once; pressed
+ *   while only the writing out is left, it shows the rest at once.
  * - Screen readers: the window is a dialog named by its title, modal only in full screen; the
  *   minimised pill a group. One polite live region says "Replying…" when an answer starts, the
- *   whole answer once it is written, and "Answer stopped" after Stop.
+ *   whole answer once it is written, and "Answer stopped" after a Stop that called `onStop`.
  *
  * Other props, `ref` included, go to the root: the element that holds the launcher and places
  * the window.
@@ -253,6 +256,9 @@ function RestoreIcon() {
   )
 }
 
+/** A state update adding `ids` to a set, keeping the same set when they are all in it. */
+const addTo = (ids: string[]) => (prev: ReadonlySet<string>) => (ids.every((id) => prev.has(id)) ? prev : new Set([...prev, ...ids]))
+
 const isWorking = (m: ChatWidgetMessage) => m.role === 'assistant' && (m.status === 'working' || m.status === 'streaming')
 
 export function ChatWidget({
@@ -313,7 +319,6 @@ export function ChatWidget({
   const minimized = view === 'minimized'
   const fullscreen = view === 'fullscreen'
   const empty = messages.length === 0
-  const working = messages.some(isWorking)
 
   /* ---------- geometry ---------- */
 
@@ -365,12 +370,17 @@ export function ChatWidget({
 
   /* ---------- focus after a change ---------- */
 
-  // Set by the user's own actions; moved in a passive effect, after FocusScope lets go of a trap.
-  const pendingFocus = React.useRef<'field' | 'launcher' | 'restore' | 'minimize' | null>(null)
+  // Set by the user's own actions with the open and view they ask for; moved in a passive effect,
+  // after FocusScope lets go of a trap, and only once the widget shows that: a parent controlling
+  // `open` or `view` may refuse the change, and focus must not move on a later, unrelated render.
+  const pendingFocus = React.useRef<{ target: 'field' | 'launcher' | 'restore' | 'minimize'; open: boolean; view: ChatWidgetView } | null>(null)
   const focusField = () => panelRef.current?.querySelector('textarea')?.focus({ preventScroll: true })
   React.useEffect(() => {
-    const target = pendingFocus.current
+    const pending = pendingFocus.current
+    if (!pending) return
     pendingFocus.current = null
+    if (pending.open !== open || pending.view !== view) return
+    const { target } = pending
     if (target === 'field') focusField()
     else if (target === 'launcher') launcherRef.current?.focus({ preventScroll: true })
     else if (target === 'restore') restoreRef.current?.focus({ preventScroll: true })
@@ -391,6 +401,8 @@ export function ChatWidget({
     const win = windowRef.current
     const frame = frameRef.current
     sizeFrom.current = win && frame ? { width: measure(win).width, height: measure(frame).height } : null
+    // The open animation is over once the window changes view; it never plays again on the way back.
+    setEntering(false)
     setSwapFade(true)
     setViewState(next)
   }
@@ -411,6 +423,48 @@ export function ChatWidget({
     ]
   }, [view])
 
+  // Leaving full screen is a cut: data-cut drops the window's transitions for the commit that
+  // leaves, and goes on the next frame. Set on the element, so a controlled `view` gets it too.
+  const prevView = React.useRef(view)
+  React.useLayoutEffect(() => {
+    const was = prevView.current
+    prevView.current = view
+    const win = windowRef.current
+    if (was !== 'fullscreen' || view === 'fullscreen' || !win) return
+    win.setAttribute('data-cut', '')
+    // Style the new look now, while the transitions are off; the next frame's style would come
+    // after the attribute is gone.
+    void getComputedStyle(win).backgroundColor
+    const frame = requestAnimationFrame(() => win.removeAttribute('data-cut'))
+    return () => {
+      cancelAnimationFrame(frame)
+      win.removeAttribute('data-cut')
+    }
+  }, [view])
+
+  // The window's own open animation, ended or cut short (hidden, minimised): it is over.
+  React.useEffect(() => {
+    const win = windowRef.current
+    if (!win) return
+    const over = (e: AnimationEvent) => {
+      if (e.target === win) setEntering(false)
+    }
+    win.addEventListener('animationcancel', over)
+    return () => win.removeEventListener('animationcancel', over)
+  }, [mounted])
+
+  const threadRef = React.useRef<HTMLDivElement>(null)
+  const turnsRef = React.useRef<HTMLDivElement>(null)
+  // The reader is at the bottom of the thread, following the newest words.
+  const stick = React.useRef(true)
+  // The thread's scroll position while it is hidden (display: none resets it), and whether the
+  // reader was following the newest words.
+  const savedScroll = React.useRef<{ top: number; stick: boolean } | null>(null)
+  const keepScroll = () => {
+    const thread = threadRef.current
+    if (thread && open && !minimized) savedScroll.current = { top: thread.scrollTop, stick: stick.current }
+  }
+
   const openWindow = () => {
     if (!open) {
       setEntering(true)
@@ -418,59 +472,83 @@ export function ChatWidget({
       setOpenState(true)
       if (view !== 'default') setViewState('default')
     } else if (minimized) morph('default')
-    pendingFocus.current = 'field'
+    pendingFocus.current = { target: 'field', open: true, view: 'default' }
   }
   const closeWindow = () => {
+    keepScroll()
     setEntering(false)
     setOpenState(false)
-    pendingFocus.current = 'launcher'
+    pendingFocus.current = { target: 'launcher', open: false, view }
   }
   const minimize = () => {
+    keepScroll()
     morph('minimized')
-    pendingFocus.current = 'restore'
+    pendingFocus.current = { target: 'restore', open: true, view: 'minimized' }
   }
   const restore = () => {
     morph('default')
-    pendingFocus.current = 'minimize'
+    pendingFocus.current = { target: 'minimize', open: true, view: 'default' }
+  }
+  const setFullscreen = (on: boolean) => {
+    setEntering(false)
+    setViewState(on ? 'fullscreen' : 'default')
   }
 
   /* ---------- the conversation ---------- */
 
-  const [live, setLive] = React.useState('')
+  // What the live region says. Each announcement is a new node (keyed by `n`), so it is an
+  // addition to the region, never an edit of the text already in it.
+  const [live, setLive] = React.useState({ text: '', n: 0 })
+  const say = React.useCallback((text: string) => setLive((prev) => ({ text, n: prev.n + 1 })), [])
   // Answers seen working or streaming in this mount: these write themselves out; the rest show at once.
   const liveIds = React.useRef(new Set<string>())
-  const announced = React.useRef(new Set<string>())
+  // Answers whose start ("Replying…") and whose end (the whole answer) were announced.
+  const saidStart = React.useRef(new Set<string>())
+  const saidEnd = React.useRef(new Set<string>())
+  // Answers stopped while the app was still on them: "Answer stopped" said instead of the answer.
   const stopped = React.useRef(new Set<string>())
+  // Answers written out in full, and those Stop showed at once.
   const [written, setWritten] = React.useState<ReadonlySet<string>>(() => new Set())
+  const [flushed, setFlushed] = React.useState<ReadonlySet<string>>(() => new Set())
   for (const m of messages) if (isWorking(m)) liveIds.current.add(m.id)
+  const writing = (m: ChatWidgetMessage) => m.role === 'assistant' && liveIds.current.has(m.id) && !written.has(m.id)
+  // Stop shows while the app answers and until the answer is written out.
+  const answering = messages.some((m) => isWorking(m) || writing(m))
 
   // "Replying…" once, when an answer starts.
   const replying = messages.filter(isWorking).map((m) => m.id).join(' ')
   React.useEffect(() => {
     if (!replying) return
-    const fresh = replying.split(' ').filter((mid) => !announced.current.has(`start:${mid}`))
+    const fresh = replying.split(' ').filter((mid) => !saidStart.current.has(mid))
     if (!fresh.length) return
-    fresh.forEach((mid) => announced.current.add(`start:${mid}`))
-    setLive(labels.chatReplying)
-  }, [replying, labels.chatReplying])
+    fresh.forEach((mid) => saidStart.current.add(mid))
+    say(labels.chatReplying)
+  }, [replying, labels.chatReplying, say])
 
-  const markWritten = React.useCallback((message: ChatWidgetMessage) => {
-    setWritten((prev) => {
-      if (prev.has(message.id)) return prev
-      const next = new Set(prev)
-      next.add(message.id)
-      return next
-    })
-    if (!announced.current.has(message.id) && !stopped.current.has(message.id)) {
-      announced.current.add(message.id)
-      setLive(message.text)
+  // The whole answer once it is written, read from the messages as they are now.
+  React.useEffect(() => {
+    for (const m of messages) {
+      if (m.role !== 'assistant' || !written.has(m.id) || saidEnd.current.has(m.id) || stopped.current.has(m.id)) continue
+      saidEnd.current.add(m.id)
+      say(m.text)
     }
-  }, [])
+  }, [written, messages, say])
+
+  const markWritten = React.useCallback((message: ChatWidgetMessage) => setWritten(addTo([message.id])), [])
 
   const stop = () => {
-    messages.filter(isWorking).forEach((m) => stopped.current.add(m.id))
-    setLive(labels.chatStopped)
-    onStop?.()
+    // The app still on it: stop it and say so. Either way what has arrived shows at once.
+    const running = messages.filter(isWorking)
+    const ids = messages.filter((m) => isWorking(m) || writing(m)).map((m) => m.id)
+    running.forEach((m) => stopped.current.add(m.id))
+    if (ids.length) {
+      setFlushed(addTo(ids))
+      setWritten(addTo(ids))
+    }
+    if (running.length) {
+      say(labels.chatStopped)
+      onStop?.()
+    }
   }
 
   // Elapsed time beside AgentLoading, ticking each second while an answer works.
@@ -484,14 +562,24 @@ export function ChatWidget({
   }, [ticking])
 
   // The thread follows the newest words while the reader is at the bottom; scrolled up, it stays.
-  const threadRef = React.useRef<HTMLDivElement>(null)
-  const turnsRef = React.useRef<HTMLDivElement>(null)
-  const stick = React.useRef(true)
+  // Back from minimised or closed: the reader's place, or the newest words if they were following.
+  const shown = open && !minimized
+  React.useLayoutEffect(() => {
+    const saved = savedScroll.current
+    if (!shown || !saved) return
+    savedScroll.current = null
+    const thread = threadRef.current
+    if (!thread) return
+    stick.current = saved.stick
+    if (saved.stick) return
+    thread.scrollTop = saved.top
+    stick.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 4
+  }, [shown])
   const toBottom = React.useCallback(() => {
     const thread = threadRef.current
     if (thread && stick.current) thread.scrollTop = thread.scrollHeight
   }, [])
-  React.useLayoutEffect(toBottom, [messages, view, width, toBottom])
+  React.useLayoutEffect(toBottom, [messages, open, view, width, toBottom])
   React.useEffect(() => {
     const turns = turnsRef.current
     if (!turns || typeof ResizeObserver === 'undefined') return
@@ -503,7 +591,7 @@ export function ChatWidget({
   const newChat = () => {
     // Focus first: the pencil disables once the chat is empty.
     focusField()
-    if (working) stop()
+    if (answering) stop()
     onNewChat?.()
   }
 
@@ -590,7 +678,7 @@ export function ChatWidget({
             size="md"
             iconOnly
             aria-label={fullscreen ? labels.chatRestore : labels.chatMaximize}
-            onClick={() => setViewState(fullscreen ? 'default' : 'fullscreen')}
+            onClick={() => setFullscreen(!fullscreen)}
           >
             {fullscreen ? <RestoreIcon /> : <Maximize />}
           </Button>
@@ -619,7 +707,11 @@ export function ChatWidget({
               <button
                 type="button"
                 data-slot="chat-widget-starter"
-                onClick={() => onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })}
+                onClick={() => {
+                  // The list goes once the question is sent; focus would drop to <body> with it.
+                  focusField()
+                  onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })
+                }}
                 className={cn(
                   'flex w-full cursor-pointer items-center gap-3 rounded-md py-3 text-start text-sm font-medium text-text-default outline-none',
                   'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-action-focus-ring',
@@ -663,6 +755,7 @@ export function ChatWidget({
               <AssistantTurn
                 message={m}
                 live={liveIds.current.has(m.id)}
+                flush={flushed.has(m.id)}
                 written={!liveIds.current.has(m.id) || written.has(m.id)}
                 onWritten={markWritten}
                 elapsed={m.startedAt != null ? labels.chatElapsed(Math.max(0, Math.floor((now - m.startedAt) / 1000))) : undefined}
@@ -698,7 +791,7 @@ export function ChatWidget({
           {...promptBarProps}
           shape="default"
           placeholder={promptBarProps?.placeholder ?? (empty ? labels.chatPlaceholder : labels.chatFollowUpPlaceholder)}
-          working={working}
+          working={answering}
           onStop={stop}
           onSubmit={(text) => onSend?.(text, {})}
         />
@@ -766,7 +859,7 @@ export function ChatWidget({
         onClick={restore}
         className="flex h-full cursor-pointer items-center gap-2 rounded-s-full ps-3 outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--action-focus-ring)]"
       >
-        {working ? <TetrisMark /> : <TetrisStill />}
+        {answering ? <TetrisMark /> : <TetrisStill />}
         <span id={pillTitleId} className="text-sm leading-[18px] font-medium whitespace-nowrap text-text-default">
           {title ?? labels.chatTitle}
         </span>
@@ -842,7 +935,7 @@ export function ChatWidget({
               if (e.key !== 'Escape' || e.defaultPrevented) return
               if (fullscreen) {
                 e.preventDefault()
-                setViewState('default')
+                setFullscreen(false)
               } else if (view === 'default') {
                 e.preventDefault()
                 closeWindow()
@@ -864,7 +957,7 @@ export function ChatWidget({
               {pill}
             </div>
             <div data-slot="chat-widget-live" role="status" aria-live="polite" className="sr-only">
-              {live}
+              <span key={live.n}>{live.text}</span>
             </div>
           </section>
         </FocusScope.Root>
@@ -877,6 +970,8 @@ interface AssistantTurnProps {
   message: ChatWidgetMessage
   /** Seen working or streaming in this mount: it writes itself out. */
   live: boolean
+  /** Stop pressed before it was written out: everything received shows at once. */
+  flush: boolean
   /** Its words are all written: the actions show. */
   written: boolean
   onWritten: (message: ChatWidgetMessage) => void
@@ -884,7 +979,7 @@ interface AssistantTurnProps {
   actionsProps?: MessageActionsProps
 }
 
-function AssistantTurn({ message, live, written, onWritten, elapsed, actionsProps }: AssistantTurnProps) {
+function AssistantTurn({ message, live, flush, written, onWritten, elapsed, actionsProps }: AssistantTurnProps) {
   const status = message.status ?? 'done'
   const done = React.useRef(onWritten)
   done.current = onWritten
@@ -901,7 +996,7 @@ function AssistantTurn({ message, live, written, onWritten, elapsed, actionsProp
   const body =
     status === 'done' && message.content != null ? (
       message.content
-    ) : live ? (
+    ) : live && !flush ? (
       <StreamingText text={message.text} streaming={status === 'streaming'} onDone={() => done.current(message)} />
     ) : (
       <div className="whitespace-pre-wrap">{message.text}</div>
