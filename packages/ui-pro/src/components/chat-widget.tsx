@@ -732,7 +732,7 @@ export function ChatWidget({
                   onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })
                 }}
                 className={cn(
-                  'group/starter -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-md px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
+                  'group/starter -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
                   'transition-colors duration-(--duration-fast) hover:bg-bg-hover',
                   'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-action-focus-ring',
                   '[&_svg]:size-icon-size [&_svg]:shrink-0 [&_svg]:text-text-muted [&_svg]:[stroke-width:1.875] [&_svg]:transition-colors [&_svg]:duration-(--duration-fast)',
@@ -805,7 +805,7 @@ export function ChatWidget({
       className={cn(
         'relative shrink-0 flex-col',
         minimized ? 'hidden' : 'flex',
-        fullscreen ? 'min-h-0 w-full flex-1 gap-2 p-2' : 'gap-3 px-3 pt-2 pb-3',
+        fullscreen ? 'min-h-0 w-full flex-1 gap-2 p-2' : 'gap-3 px-4 pt-2 pb-4',
         fade,
       )}
     >
