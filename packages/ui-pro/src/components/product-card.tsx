@@ -5,7 +5,7 @@ import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 import { ActionButton } from '@uisatin/ui/action-button'
 import { Badge } from '@uisatin/ui/badge'
 import { Button } from '@uisatin/ui/button'
-import { DialogBody, DialogContent, DialogRoot, DialogTitle, DialogTrigger } from '@uisatin/ui/dialog'
+import { CloseIcon, DialogBody, DialogClose, DialogContent, DialogRoot, DialogTitle, DialogTrigger } from '@uisatin/ui/dialog'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { NumberInput } from '@uisatin/ui/number-input'
@@ -17,7 +17,7 @@ import { useReducedMotion } from './rolling-number'
  * image, the title (a link with `href`), the price, colour swatches, size chips and Add to cart.
  *
  * - The shell is Stat card's (bg/card, a border-default edge, radius-2xl, 12px in). The image
- *   box keeps a 4:5 ratio, so nothing jumps while it loads or changes.
+ *   box keeps a 4:3 ratio, so nothing jumps while it loads or changes.
  * - Colour and Size are each a radio group (Radix, the primitive Free's Radio uses): one tab
  *   stop each, the arrow keys move and select. A swatch's fill is the product's own colour
  *   (`color.value`), the only raw colour the card draws; the selected one has a ring with a gap,
@@ -624,7 +624,7 @@ type Blocked = 'productChooseColour' | 'productSoldOut' | 'productChooseSize' | 
 /* ---------- image ---------- */
 
 /**
- * The image box, 4:5. On a colour change the image shown so far stays until the new one has
+ * The image box, 4:3. On a colour change the image shown so far stays until the new one has
  * loaded, then the new one fades in over it (opacity, --duration-base, --ease-out) and the old
  * one goes. A cached image fades in at once; one that fails, and reduced motion, swap at once.
  */
@@ -777,13 +777,28 @@ function QuickViewDialog({
   onCloseAutoFocus,
   ...rest
 }: ProductQuickViewProps & { onCloseAutoFocus?: (event: Event) => void }) {
+  const labels = useSatinLabels()
   return (
     <DialogRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus} container={container} className={cn('w-[560px]', className)}>
-        <DialogBody className="py-4">
+      <DialogContent
+        aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
+        container={container}
+        closeButton={false}
+        className={cn('w-[560px]', className)}
+      >
+        <DialogBody className="p-6">
           <QuickViewBody {...rest} />
         </DialogBody>
+        {/* Dialog's own close sits 7px in; with 24px in here the X glyph lines up with the
+            content's end edge instead: 24px less the button's 10px around the 16px icon, and
+            centred on the title's first line (24px + 21px / 2 - 36px / 2). */}
+        <DialogClose asChild>
+          <Button variant="tertiary" size="xl" iconOnly aria-label={labels.close} className="absolute end-3.5 top-[16.5px] rounded-lg">
+            <CloseIcon />
+          </Button>
+        </DialogClose>
       </DialogContent>
     </DialogRoot>
   )
@@ -812,7 +827,7 @@ function QuickViewBody({
         {/* The title over the price, and Add to cart at the column's foot, level with the image's. */}
         <div className="flex min-w-0 flex-col gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <DialogTitle className="pe-8 text-base leading-(--text-base--line-height)">{product.title}</DialogTitle>
+            <DialogTitle className="pe-9 text-base leading-(--text-base--line-height)">{product.title}</DialogTitle>
             {state.preview && <PriceRow state={state} product={product} />}
           </div>
           {product.colors?.length ? <ColorSwatches colors={product.colors} disabled={disabled} {...state.colorProps} /> : null}
