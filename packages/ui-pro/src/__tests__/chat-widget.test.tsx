@@ -425,6 +425,30 @@ describe('ChatWidget', () => {
     expect(thread0.scrollTop).toBe(1000)
   })
 
+  it('holds the thread still while the reader opens the thinking steps, and follows again on a new question', async () => {
+    const { user, rerender } = renderWithSatin(<ChatWidget defaultOpen messages={thread} />)
+    const thread0 = screen.getByRole('group', { name: 'Conversation' })
+    Object.defineProperty(thread0, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(thread0, 'clientHeight', { configurable: true, value: 200 })
+    thread0.scrollTop = 800
+    fireEvent.scroll(thread0)
+    await user.click(screen.getByRole('button', { name: /Thought for 12s/ }))
+    // The list grows below; the thread does not chase the bottom.
+    thread0.scrollTop = 500
+    rerender(<ChatWidget defaultOpen messages={[...thread, { id: 'a2', role: 'assistant', text: 'One more thing.' }]} />)
+    expect(thread0.scrollTop).toBe(500)
+    expect(document.querySelector<HTMLElement>('[data-slot="chat-widget-turns"]')!.style.minHeight).not.toBe('')
+
+    rerender(
+      <ChatWidget
+        defaultOpen
+        messages={[...thread, { id: 'a2', role: 'assistant', text: 'One more thing.' }, { id: 'u2', role: 'user', text: 'And Acme?' }]}
+      />,
+    )
+    expect(thread0.scrollTop).toBe(1000)
+    expect(document.querySelector<HTMLElement>('[data-slot="chat-widget-turns"]')!.style.minHeight).toBe('')
+  })
+
   it('sends a starter’s prompt with its id, and the field’s text', async () => {
     const onSend = vi.fn()
     const { user } = renderWithSatin(<Chat onSend={onSend} defaultOpen />)

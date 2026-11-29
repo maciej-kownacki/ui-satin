@@ -698,6 +698,34 @@ export function ChatWidget({
     const thread = threadRef.current
     if (thread && stick.current) thread.scrollTop = thread.scrollHeight
   }, [])
+  // Opening or folding something in the thread (the thinking steps, a disclosure) is the reader's
+  // own move: what is above it stays put and only what is below moves. So the thread stops
+  // following the newest words, and the turns keep their height as slack, or a fold at the
+  // bottom would pull everything down as the scroll range shrank. The slack goes as the reader
+  // scrolls up past it, and when they send something.
+  const holdStill = (e: React.MouseEvent) => {
+    const turns = turnsRef.current
+    const toggle = (e.target as Element).closest('[aria-expanded]')
+    if (!turns || !toggle || !turns.contains(toggle)) return
+    stick.current = false
+    turns.style.minHeight = `${turns.offsetHeight}px`
+  }
+  const trimSlack = (thread: HTMLElement) => {
+    const turns = turnsRef.current
+    if (!turns?.style.minHeight) return
+    const top = turns.getBoundingClientRect().top - thread.getBoundingClientRect().top + thread.scrollTop
+    const seen = thread.scrollTop + thread.clientHeight - top - parseFloat(getComputedStyle(thread).paddingBottom || '0')
+    if (seen < parseFloat(turns.style.minHeight)) turns.style.minHeight = `${Math.max(0, seen)}px`
+  }
+  const asked = messages.filter((m) => m.role === 'user').length
+  const askedBefore = React.useRef(asked)
+  React.useLayoutEffect(() => {
+    if (asked === askedBefore.current) return
+    askedBefore.current = asked
+    // A new question: follow the answer again, from the bottom.
+    if (turnsRef.current) turnsRef.current.style.minHeight = ''
+    stick.current = true
+  }, [asked])
   React.useLayoutEffect(toBottom, [messages, open, view, width, toBottom])
   React.useEffect(() => {
     const turns = turnsRef.current
@@ -869,8 +897,10 @@ export function ChatWidget({
       role="group"
       aria-label={labels.chatConversation}
       tabIndex={0}
+      onClickCapture={holdStill}
       onScroll={(e) => {
         const t = e.currentTarget
+        trimSlack(t)
         stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 4
       }}
       className={cn(
