@@ -35,9 +35,12 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  *   `onEdit(item, values)` and closes it, Cancel closes it. Either way you are back on the same
  *   item with focus where it was. Without `renderEditor`, Edit calls `onEdit(item)` for an editor
  *   of your own, and the queue stays put.
- * - Keys, while focus is in the queue and not in a field or on a control of its own: ← and → for
- *   the previous and next item (mirrored right to left), Enter to approve. Skip and Edit have no
- *   key. `shortcuts={false}` turns them off. They show as Kbd, except on touch screens.
+ * - Keys, while focus is in the queue: ← and → for the previous and next item (mirrored right to
+ *   left), Enter on the item or the queue itself to approve, but not while typing in a field;
+ *   Enter on a button presses that button. Controls that take the arrows themselves (radios,
+ *   tabs, a slider, a menu) keep them. Skip and Edit have no key. While the editor is open the
+ *   queue stays on its item, keys and clicks alike. `shortcuts={false}` turns the keys off. They
+ *   show as Kbd, except on touch screens.
  * - The item is a group named after it and its place ("Anna Kowalska, 4 of 12"), read out from a
  *   polite live region as it changes, with the decision before it ("Approved. Jonas Weber, 5 of 12").
  *
@@ -117,13 +120,12 @@ const isPromise = (value: unknown): value is PromiseLike<unknown> =>
 const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 
-/** Focus on one of these: Enter is its own (a button presses, a link opens), not Approve. */
-const OWN_ENTER =
-  'button, a[href], input, select, textarea, summary, [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [role="combobox"], [role="textbox"], [role="slider"], [role="spinbutton"]'
-
-/** Focus on one of these: the arrows are its own (a caret, radios, a menu), not the queue's. */
+/**
+ * Focus on one of these, or inside one (a toolbar, a tab list, a grid): the arrows are its own (a
+ * caret, radios, a menu), not the queue's.
+ */
 const OWN_ARROWS =
-  'input, select, textarea, [role="radio"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="gridcell"], [role="treeitem"]'
+  'input, select, textarea, [role="radio"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="textbox"], [role="gridcell"], [role="treeitem"], [role="toolbar"], [role="tablist"], [role="radiogroup"], [role="menubar"], [role="listbox"], [role="grid"], [role="tree"]'
 
 /** The step the summary is; an item's step is its key after `item:`, so no key can name it. */
 const SUMMARY_STEP = 'summary'
@@ -344,6 +346,9 @@ export function ReviewQueueRoot<T>({
 
   /** Shows item `i`, says so, and keeps focus that was on the old item on the new one. */
   const show = (i: number, said?: string) => {
+    // The leaving copy and the box start from how the item looks now, even if it reflowed
+    // without a render (a resized window, an image that came late).
+    capture()
     const focusOnItem = focusIn(itemRef)
     if (focusOnItem) pending.current = 'item'
     setIndex(i)
@@ -351,19 +356,23 @@ export function ReviewQueueRoot<T>({
     setMessage(focusOnItem ? (said ?? '') : said ? `${said}. ${where(i)}` : where(i))
   }
 
+  // While the editor is open nothing moves on (stepTo, canApprove, skip, edit): with a non-modal
+  // Sheet a key or a click on the queue would leave the Sheet open on the next item.
   /** The item one step away (1 next, -1 previous), or null when there is no moving now. */
   const stepTo = (dir: 1 | -1) => {
     const i = index + dir
-    return busy || done || i < 0 || i >= count ? null : i
+    return busy || done || editing || i < 0 || i >= count ? null : i
   }
   const go = (dir: 1 | -1) => {
     const i = stepTo(dir)
     if (i !== null) show(i)
   }
-  const canApprove = item !== undefined && !busy && !done && decision !== 'approved'
+  const canApprove = item !== undefined && !busy && !done && !editing && decision !== 'approved'
 
   /** Records the decision and moves on to the next undecided item, or to the summary. */
   const decide = (at: number, atKey: string, verdict: ReviewQueueDecision) => {
+    // As in show(), and for the summary's slide too.
+    capture()
     const { items: list, keyOf: keyFor } = latest.current
     const next = { ...latest.current.decisions, [atKey]: verdict }
     setDecisions(next)
@@ -397,13 +406,13 @@ export function ReviewQueueRoot<T>({
   }
 
   const skip = () => {
-    if (item === undefined || key === undefined || busy || done || decision === 'approved') return
+    if (item === undefined || key === undefined || busy || done || editing || decision === 'approved') return
     onSkip?.(item as T)
     decide(index, key, 'skipped')
   }
 
   const edit = () => {
-    if (item === undefined || busy || done || decision === 'approved' || !canEdit) return
+    if (item === undefined || busy || done || editing || decision === 'approved' || !canEdit) return
     if (!renderEditor) {
       onEdit?.(item as T)
       return
@@ -431,6 +440,7 @@ export function ReviewQueueRoot<T>({
   const reviewSkipped = () => {
     const first = items.findIndex((it, i) => decisions[keyOf(it, i)] === 'skipped')
     if (first < 0) return
+    capture()
     setDecisions(Object.fromEntries(Object.entries(decisions).filter(([, d]) => d !== 'skipped')))
     pending.current = 'item'
     setIndex(first)
@@ -448,23 +458,36 @@ export function ReviewQueueRoot<T>({
 
   // The next item, or the summary, slides in as DecisionCard's questions do. After the focus
   // effect above, so the new item takes focus where it comes to rest, not where it starts.
-  useStepSlide(done ? SUMMARY_STEP : 'item:' + (key ?? ''), done ? count : index, rootRef, () => [stageRef.current])
+  // show(), decide() and reviewSkipped() call capture(); they run after render, once it is set.
+  const capture = useStepSlide(done ? SUMMARY_STEP : 'item:' + (key ?? ''), done ? count : index, rootRef, () => [stageRef.current])
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(e)
     if (!keys || e.defaultPrevented || e.nativeEvent.isComposing) return
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+    const root = e.currentTarget
     const target = e.target
-    // Not from the editor Sheet (a portal, but still a React child), and not while typing.
-    if (!(target instanceof Element) || !e.currentTarget.contains(target) || isEditable(target)) return
+    // Not from a portal opened inside renderItem (a Dropdown, a Popover, a Select): React sends
+    // its keys up through the queue, but it sits outside it in the page. And not while typing.
+    if (!(target instanceof Element) || !root.contains(target) || isEditable(target)) return
+    // Held down on Approve or Skip, Enter would press it for one item after another. Fields have
+    // returned above, so a textarea keeps its repeat.
+    if (e.key === 'Enter' && e.repeat) {
+      e.preventDefault()
+      return
+    }
     if (e.key === 'Enter') {
-      // Held down, it would approve one item after another.
-      if (e.repeat || target.matches(OWN_ENTER) || !canApprove) return
+      // Only from the item or the queue itself: anywhere else Enter is the focused control's own.
+      if ((target !== root && target !== itemRef.current) || !canApprove) return
       e.preventDefault()
       void approve()
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      if (target.matches(OWN_ARROWS)) return
-      const forward = (e.key === 'ArrowRight') !== (getComputedStyle(e.currentTarget).direction === 'rtl')
+      const owner = target.closest(OWN_ARROWS)
+      if (owner && owner !== root && root.contains(owner)) return
+      // A focused element that scrolls sideways (a wide table, a code block) takes the arrows.
+      if (target.scrollWidth > target.clientWidth) return
+      // The same direction as the tooltips' glyphs and aria-keyshortcuts.
+      const forward = (e.key === 'ArrowRight') !== rtl
       const i = stepTo(forward ? 1 : -1)
       if (i === null) return
       e.preventDefault()
@@ -708,7 +731,8 @@ export function ReviewQueueActions({ className, ...props }: ReviewQueueActionsPr
     <div data-slot="review-queue-actions" className={cn('flex flex-wrap items-center justify-end gap-2', className)} {...props}>
       {keys && (
         <KbdHint
-          keys={[<KbdArrowLeft key="l" />, <KbdArrowRight key="r" />]}
+          // Right to left the row runs from the right, so → goes first: on screen it reads ← → either way.
+          keys={q.rtl ? [<KbdArrowRight key="r" />, <KbdArrowLeft key="l" />] : [<KbdArrowLeft key="l" />, <KbdArrowRight key="r" />]}
           label={labels.navigate}
           aria-hidden
           className="me-auto pointer-coarse:hidden"

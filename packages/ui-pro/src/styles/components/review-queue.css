@@ -1,7 +1,18 @@
 /*
  * Review queue (components/review-queue.tsx). The slide from item to item and into the summary
- * is the step slide (useStepSlide, in script), so only the key on Approve is styled here.
+ * is the step slide (useStepSlide, in script). Here: how far its clip reaches, and the key on
+ * Approve.
  */
+
+/* The slide clips the stage (overflow: clip) and holds the item or the summary with
+   `contain: paint` (freeze), so without a margin a focus ring and the card's shadow are cut off
+   while it moves. 4px is the ring's reach (2px offset + 2px) and shadow-sm's below the card (1px +
+   3px blur). At rest nothing clips, so it does nothing; Safari ignores it and clips as before. */
+[data-slot='review-queue-stage'],
+[data-slot='review-queue-item'],
+[data-slot='review-queue-summary'] {
+  overflow-clip-margin: 4px;
+}
 
 /* The key on Approve takes the primary button's own colours (its pressed fill and its edge), so
    it reads on the fill instead of sitting on it as a white chip. */

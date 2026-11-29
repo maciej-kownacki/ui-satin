@@ -73,12 +73,12 @@ The tokens live in `src/styles/motion.css`.
      out over 150 ms.
    - Progress: the bar slides to a new value over 300 ms on `--ease-out`. It follows work, not a click; nobody waits
      for it.
-   - The step slide (`step-slide.tsx`: Decision card's questions, Satin Pro's Command pages): the old and new content
-     cross on one track a whole frame wide while their box eases to the new height, 360 ms on
-     `cubic-bezier(0.22, 1, 0.36, 1)`, since the content trades places across the full width rather than settling a
-     few pixels. It moves in whole device pixels (keyframes held at each one, from and to exact layout values) and
-     holds the moving parts at their measured size, so only the box's height is laid out on the way and no icon is
-     resampled or snaps when it lands.
+   - The step slide (`step-slide.tsx`: Decision card's questions; in Satin Pro, Command pages, CSV import's steps and
+     Review queue's items): the old and new content cross on one track a whole frame wide while their box eases to the
+     new height, 360 ms on `cubic-bezier(0.22, 1, 0.36, 1)`, since the content trades places across the full width
+     rather than settling a few pixels. It moves in whole device pixels (keyframes held at each one, from and to exact
+     layout values) and holds the moving parts at their measured size, so only the box's height is laid out on the way
+     and no icon is resampled or snaps when it lands.
    - Toast and Notification stacks: whole cards move over 500 ms on `--ease-out` as they come, go and re-stack, and
      the toast viewport's height follows. A card travels its own height or more; `--ease-out` covers more than four
      fifths of it in the first 150 ms, so the stack answers at once and the rest only settles it.

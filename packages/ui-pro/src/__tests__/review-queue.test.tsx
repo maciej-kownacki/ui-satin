@@ -1,8 +1,10 @@
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { Input } from '@uisatin/ui/input'
+import { KbdArrowLeft, KbdArrowRight } from '@uisatin/ui/kbd'
 import { ReviewQueue, type ReviewQueueDecisions, type ReviewQueueProps } from '../components/review-queue'
 
 type Email = { id: string; to: string; subject: string }
@@ -39,6 +41,10 @@ const bar = () => screen.getByRole('progressbar', { name: 'Reviewed' })
 const button = (name: string) => screen.getByRole('button', { name })
 /** The names in the summary's list, top to bottom. */
 const listed = (list: HTMLElement) => within(list).getAllByRole('listitem').map((li) => li.querySelector('[data-slot="item-title"]')?.textContent)
+/** A glyph's path, to tell the arrows apart. */
+const pathOf = (glyph: React.ReactElement) => render(glyph).container.querySelector('path')?.getAttribute('d')
+/** The paths of the ← → hint's keys, in the order they are in the page. */
+const hintPaths = () => [...document.querySelectorAll('[data-slot="kbd-hint"] [data-slot="kbd"] path')].map((p) => p.getAttribute('d'))
 
 afterEach(() => {
   setReducedMotion(false)
@@ -86,9 +92,13 @@ describe('ReviewQueue', () => {
   })
 
   it('mirrors the arrows right to left', async () => {
+    const left = pathOf(<KbdArrowLeft />)
+    const right = pathOf(<KbdArrowRight />)
     const { user } = renderWithSatin(<Queue style={{ direction: 'rtl' }} />)
     expect(button('Previous item').getAttribute('aria-keyshortcuts')).toBe('ArrowRight')
     expect(button('Next item').getAttribute('aria-keyshortcuts')).toBe('ArrowLeft')
+    // The hint's row runs from the right, so → comes first in the page and it reads ← → on screen.
+    expect(hintPaths()).toEqual([right, left])
     item().focus()
     await user.keyboard('{ArrowLeft}')
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
@@ -134,6 +144,23 @@ describe('ReviewQueue', () => {
     expect(calls).toHaveLength(before)
   })
 
+  it('keeps the left arrow first in the hint left to right', () => {
+    const left = pathOf(<KbdArrowLeft />)
+    const right = pathOf(<KbdArrowRight />)
+    renderWithSatin(<Queue />)
+    expect(hintPaths()).toEqual([left, right])
+  })
+
+  it('keeps the stage box from item to item, so a slide cut short carries on', async () => {
+    const { user } = renderWithSatin(<Queue />)
+    const box = item().parentElement
+    expect(box?.getAttribute('data-slot')).toBe('review-queue-stage')
+    item().focus()
+    await user.keyboard('{ArrowRight}')
+    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    expect(item().parentElement).toBe(box)
+  })
+
   it('approves with Enter from the item, moving on and saying what happened', async () => {
     const onApprove = vi.fn()
     const onSkip = vi.fn()
@@ -164,6 +191,91 @@ describe('ReviewQueue', () => {
     await user.keyboard('{Enter}')
     expect(onApprove).toHaveBeenCalledTimes(1)
     expect(onApprove).toHaveBeenCalledWith(emails[1])
+  })
+
+  it('approves once when Enter is held, on the item or on Approve', async () => {
+    const onApprove = vi.fn()
+    const { user } = renderWithSatin(<Queue onApprove={onApprove} />)
+    item().focus()
+    await user.keyboard('{Enter>3/}')
+    expect(onApprove).toHaveBeenCalledTimes(1)
+    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    button('Approve').focus()
+    await user.keyboard('{Enter>3/}')
+    expect(onApprove).toHaveBeenCalledTimes(2)
+    expect(onApprove).toHaveBeenLastCalledWith(emails[1])
+    expect(item().getAttribute('aria-label')).toBe('Léa Martin, 3 of 3')
+  })
+
+  it('leaves Shift+Enter alone', async () => {
+    const onApprove = vi.fn()
+    const { user } = renderWithSatin(<Queue onApprove={onApprove} />)
+    item().focus()
+    await user.keyboard('{Shift>}{Enter}{/Shift}')
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+  })
+
+  it('approves with Enter only from the item or the queue, not from something focusable inside the item', async () => {
+    const onApprove = vi.fn()
+    const { user } = renderWithSatin(
+      <Queue
+        onApprove={onApprove}
+        renderItem={(e) => (
+          <div tabIndex={0} data-testid="card">
+            {e.subject}
+          </div>
+        )}
+      />,
+    )
+    screen.getByTestId('card').focus()
+    await user.keyboard('{Enter}')
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+    screen.getByRole('region', { name: 'Trade fair follow-ups' }).focus()
+    await user.keyboard('{Enter}')
+    expect(onApprove).toHaveBeenCalledWith(emails[0])
+  })
+
+  it('leaves the keys alone in a portal opened from inside the item (a menu, a popover)', async () => {
+    const onApprove = vi.fn()
+    const onDecisionsChange = vi.fn()
+    const { user } = renderWithSatin(
+      <Queue
+        onApprove={onApprove}
+        onDecisionsChange={onDecisionsChange}
+        renderItem={(e) => (
+          <article>
+            <p>{e.subject}</p>
+            {createPortal(<button type="button">More</button>, document.body)}
+          </article>
+        )}
+      />,
+    )
+    // In the page it sits outside the queue; React still sends its keys up through it.
+    expect(screen.getByRole('region', { name: 'Trade fair follow-ups' }).contains(button('More'))).toBe(false)
+    button('More').focus()
+    await user.keyboard('{ArrowRight}{Enter}')
+    expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(onDecisionsChange).not.toHaveBeenCalled()
+    expect(bar().getAttribute('aria-valuetext')).toBe('0 of 3 reviewed')
+  })
+
+  it('stays on the item while the editor is open, even when the Sheet is not modal', async () => {
+    const onApprove = vi.fn()
+    const onSkip = vi.fn()
+    const { user } = renderWithSatin(<Queue editing onApprove={onApprove} onSkip={onSkip} sheetProps={{ modal: false }} />)
+    expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy()
+    item().focus()
+    await user.keyboard('{ArrowRight}{Enter}')
+    await user.click(button('Next item'))
+    await user.click(button('Skip'))
+    await user.click(button('Approve'))
+    expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(onSkip).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy()
   })
 
   it('leaves the keys alone in a field', async () => {
@@ -271,16 +383,13 @@ describe('ReviewQueue', () => {
     expect(document.activeElement).toBe(button('Edit'))
   })
 
-  it('closes the editor with Escape, back on the same item, and keeps the arrows inside it its own', async () => {
+  it('closes the editor with Escape, back on the same item', async () => {
     const { user } = renderWithSatin(<Queue />)
     item().focus()
     await user.keyboard('{ArrowRight}')
     button('Edit').focus()
     await user.keyboard('{Enter}')
-    const sheet = screen.getByRole('dialog')
-    // An arrow inside the Sheet (a portal, but a React child of the queue) is not the queue's.
-    within(sheet).getByRole('button', { name: 'Save' }).focus()
-    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('dialog')).toBeTruthy()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
