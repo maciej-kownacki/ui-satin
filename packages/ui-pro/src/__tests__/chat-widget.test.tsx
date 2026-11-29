@@ -94,6 +94,19 @@ function Agent({ reply, onStop }: { reply: string; onStop?: () => void }) {
   return <ChatWidget defaultOpen starters={starters} messages={messages} onSend={send} onStop={stop} />
 }
 
+/** Element.prototype.animate, recorded; `finish` settles a run's `finished`. */
+function recordAnimate() {
+  const runs: { el: Element; frames: Keyframe[]; options: KeyframeAnimationOptions; finish: () => void }[] = []
+  const was = Element.prototype.animate
+  Element.prototype.animate = vi.fn(function (this: Element, frames: Keyframe[], options: KeyframeAnimationOptions) {
+    let done!: () => void
+    const finished = new Promise<void>((resolve) => (done = resolve))
+    runs.push({ el: this, frames, options, finish: () => done() })
+    return { playState: 'running', finished, cancel: () => {} } as unknown as Animation
+  }) as unknown as typeof Element.prototype.animate
+  return { runs, restore: () => (Element.prototype.animate = was) }
+}
+
 describe('ChatWidget', () => {
   it('opens and closes from the launcher, which says so with aria-expanded', async () => {
     const { user } = renderWithSatin(<Chat />)
@@ -292,7 +305,7 @@ describe('ChatWidget', () => {
       expect(runs.every((r) => r.options.duration === 200)).toBe(true)
       expect(runs[0].options.easing).toBe('cubic-bezier(0.23, 1, 0.32, 1)')
       // It never reads as a small window: a slight shrink, and gone before half the time.
-      expect(runs[0].frames.at(-1)!.transform).toBe('scale(0.94)')
+      expect(runs[0].frames.at(-1)!.transform).toBe('scale(0.96)')
       expect(runs[1].frames[1]).toMatchObject({ opacity: 0, offset: 0.45 })
       // Scaled about the pill's centre, never resized.
       expect(runs.flatMap((r) => r.frames).some((f) => 'width' in f || 'height' in f)).toBe(false)
@@ -304,6 +317,112 @@ describe('ChatWidget', () => {
     } finally {
       Element.prototype.animate = was
       sizes.mockRestore()
+    }
+  })
+
+  it('grows back out of the pill from scale(0.96) on restore, fading in over 150 ms', async () => {
+    const rec = recordAnimate()
+    const sizes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.slot === 'chat-widget-panel' ? new DOMRect(0, 0, 480, 600) : new DOMRect(280, 560, 200, 40)
+    })
+    try {
+      renderWithSatin(<Chat defaultOpen />)
+      fireEvent.click(screen.getByRole('button', { name: 'Minimise' }))
+      await act(async () => {
+        rec.runs.forEach((r) => r.finish())
+        await Promise.resolve()
+      })
+      rec.runs.length = 0
+      fireEvent.click(within(screen.getByRole('group', { name: named })).getByRole('button', { name: named }))
+      const panel = document.querySelector('[data-slot="chat-widget-panel"]')
+      const [grow, fade] = rec.runs.filter((r) => r.el === panel)
+      expect(grow.frames[0].transform).toBe('scale(0.96)')
+      expect(grow.frames.at(-1)!.transform).toBe('scale(1)')
+      expect(grow.options.duration).toBe(250)
+      expect(fade.options.duration).toBe(150)
+      // The starters were on screen before: they don't rise again.
+      expect(rec.runs.some((r) => r.el.closest('[data-slot="chat-widget-starters"]'))).toBe(false)
+    } finally {
+      rec.restore()
+      sizes.mockRestore()
+    }
+  })
+
+  it('brings the starters in one after another when they come back after New chat, and when the window opens on them', async () => {
+    const rec = recordAnimate()
+    try {
+      const { user } = renderWithSatin(<Chat initial={thread} />)
+      await user.click(launcher())
+      rec.runs.length = 0
+      await user.click(screen.getByRole('button', { name: 'Start a new chat' }))
+      const delays = () => {
+        const welcome = document.querySelector('[data-slot="chat-widget-welcome"]')
+        const rows = [...document.querySelectorAll('[data-slot="chat-widget-starter-list"] > li')]
+        return [welcome, ...rows].map((el) => rec.runs.filter((r) => r.el === el).map((r) => r.options.delay))
+      }
+      // Each gets its fade and its rise, at the same delay.
+      expect(delays()).toEqual([
+        [0, 0],
+        [35, 35],
+        [70, 70],
+      ])
+      // The glide's highlight is not part of it.
+      expect(rec.runs.some((r) => (r.el as HTMLElement).dataset?.slot === 'chat-widget-starter-glide')).toBe(false)
+
+      // Closed and opened again from the launcher, the same.
+      await user.click(screen.getByRole('button', { name: 'Close' }))
+      rec.runs.length = 0
+      await user.click(launcher())
+      expect(delays()).toEqual([
+        [0, 0],
+        [35, 35],
+        [70, 70],
+      ])
+    } finally {
+      rec.restore()
+    }
+  })
+
+  it('staggers turns that arrive together, 35 ms apart, and leaves the ones already there', () => {
+    const rec = recordAnimate()
+    try {
+      const { rerender } = renderWithSatin(<ChatWidget defaultOpen messages={thread} />)
+      const turns = () => [...document.querySelectorAll('[data-slot="chat-widget-turn"]')]
+      expect(rec.runs.filter((r) => turns().includes(r.el))).toHaveLength(0)
+      rerender(
+        <ChatWidget
+          defaultOpen
+          messages={[...thread, { id: 'u2', role: 'user', text: 'And Acme?' }, { id: 'a2', role: 'assistant', text: '', status: 'working' }]}
+        />,
+      )
+      const [, , u2, a2] = turns()
+      const of = (el: Element) => rec.runs.filter((r) => r.el === el)
+      expect(of(u2).map((r) => r.options.delay)).toEqual([0, 0])
+      expect(of(a2).map((r) => r.options.delay)).toEqual([35, 35])
+      // A fade with blur over 150 ms, a 4px rise over 250 ms.
+      expect(of(u2).map((r) => r.options.duration)).toEqual([150, 250])
+      expect(of(u2)[0].frames[0]).toEqual({ opacity: 0, filter: 'blur(2px)' })
+      expect(of(u2)[1].frames[0]).toEqual({ transform: 'translateY(4px)' })
+      expect(rec.runs.filter((r) => turns().slice(0, 2).includes(r.el))).toHaveLength(0)
+    } finally {
+      rec.restore()
+    }
+  })
+
+  it('brings a new title in when it changes, keeping the window’s name', () => {
+    const rec = recordAnimate()
+    try {
+      const { rerender } = renderWithSatin(<ChatWidget defaultOpen />)
+      const heading = () => screen.getByRole('heading', { level: 2 })
+      expect(rec.runs.some((r) => r.el === heading())).toBe(false)
+      rerender(<ChatWidget defaultOpen messages={[{ id: 'u1', role: 'user', text: 'Review my pipeline' }]} />)
+      expect(screen.getByRole('dialog', { name: named }).getAttribute('aria-labelledby')).toBe(heading().id)
+      expect(heading().textContent).toBe('Review my pipeline')
+      const own = rec.runs.filter((r) => r.el === heading())
+      expect(own.map((r) => r.frames[0])).toEqual([{ opacity: 0 }, { transform: 'translateY(4px)' }])
+      expect(own.map((r) => r.options.duration)).toEqual([150, 250])
+    } finally {
+      rec.restore()
     }
   })
 

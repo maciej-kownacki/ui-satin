@@ -222,31 +222,38 @@ const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 const FOLD_MS = 200
 const OPEN_MS = 250
 /** How far the panel shrinks towards the pill while it folds: a hint of the direction, no more. */
-const FOLD_SCALE = 0.94
+const FOLD_SCALE = 0.96
 /** --duration-fast (motion.css), ms: the leaving layer's fade on the way back. */
 const FADE_MS = 150
 /**
- * Something new arriving in the view (a turn, the answer, its artifact and actions, the starters
- * after New chat): it fades up from 4px below and 2px of blur over --duration-slow, on --ease-out.
- * The actions under an artifact follow 60ms later. Transform, opacity and filter only, so nothing
- * around it moves. A script, not a CSS animation:
- * the panel hides with display: none while minimised, and a CSS animation would play again on
- * every restore.
+ * Something new arriving in the view (a turn, the answer, its artifact and actions, the starters,
+ * a title that changed): it is there at once and settles after. Its opacity comes up from 0 with
+ * 2px of blur clearing over --duration-fast, while it rises the last 4px over --duration-slow,
+ * both on --ease-out. Transform, opacity and filter only, so nothing around it moves. A script,
+ * not a CSS animation: the panel hides with display: none while minimised, and a CSS animation
+ * would play again on every restore. `blur: false` for a single line of text (a title), which
+ * only fades and rises.
  */
 const RISE_MS = 250
-function rise(el: HTMLElement | null, delay = 0) {
-  if (!el || !canAnimate(el)) return
+/** Things arriving together (the starters, a question and its working line) follow each other this far apart, ms. */
+const STAGGER_MS = 35
+function rise(el: Element | null, delay = 0, { blur = true }: { blur?: boolean } = {}) {
+  if (!el || !canAnimate(el as HTMLElement)) return
+  const timing = { delay, easing: EASE_OUT, fill: 'backwards' } as const
   el.animate(
-    [
-      { opacity: 0, transform: 'translateY(4px)', filter: 'blur(2px)' },
-      { opacity: 1, transform: 'none', filter: 'blur(0)' },
-    ],
-    { duration: RISE_MS, delay, easing: EASE_OUT, fill: 'backwards' },
+    blur
+      ? [
+          { opacity: 0, filter: 'blur(2px)' },
+          { opacity: 1, filter: 'blur(0)' },
+        ]
+      : [{ opacity: 0 }, { opacity: 1 }],
+    { ...timing, duration: FADE_MS },
   )
+  el.animate([{ transform: 'translateY(4px)' }, { transform: 'none' }], { ...timing, duration: RISE_MS })
 }
 /**
- * A div that rises (`rise`): when it mounts with `enter` (read once, at mount), or when `play`
- * turns on.
+ * A div that rises (`rise`): when it mounts with `enter` (read once, at mount, with `delay`), or
+ * when `play` turns on.
  */
 function Rise({
   enter = false,
@@ -268,6 +275,19 @@ function Rise({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [play])
   return <div ref={ref} {...props} />
+}
+/**
+ * The window's title (the header's heading, the pill's label), keyed on its text by the caller: a
+ * new text mounts a new element, which rises in (no blur) when `enter`, read once at mount. Its
+ * id stays, so the window keeps its name.
+ */
+function TitleText({ as: Tag, enter, ...props }: React.HTMLAttributes<HTMLElement> & { as: 'h2' | 'span'; enter: boolean }) {
+  const ref = React.useRef<HTMLElement>(null)
+  const entering = React.useRef(enter)
+  React.useLayoutEffect(() => {
+    if (entering.current) rise(ref.current, 0, { blur: false })
+  }, [])
+  return <Tag ref={ref as React.Ref<HTMLHeadingElement & HTMLSpanElement>} {...props} />
 }
 
 /** Window to launcher, px. */
@@ -384,6 +404,8 @@ export function ChatWidget({
   const firstAsk = messages.find((m) => m.role === 'user')
   const heading = title ?? (firstAsk?.text || labels.chatTitle)
   const titleId = `${id}-title`
+  // A new title text is a new element, which rises in (TitleText); a title that is not text keeps its element.
+  const titleKey = typeof heading === 'string' || typeof heading === 'number' ? `t:${heading}` : 'node'
   const pillTitleId = `${id}-pill-title`
   const hintId = `${id}-move-hint`
 
@@ -486,9 +508,9 @@ export function ChatWidget({
 
   // Minimise and restore. The layer that goes (the panel folding, the pill on the way back) stays
   // over the other while it goes, absolutely at the window's bottom-end corner, where the pill
-  // sits. Folding (200 ms), the panel eases a little towards the pill's centre (to 0.94, never
+  // sits. Folding (200 ms), the panel eases a little towards the pill's centre (to 0.96, never
   // down to a small window) and is gone by 90 ms, while the pill fades up in its place; opening
-  // (250 ms), it grows back from 0.94 and fades in over 150 ms, the pill fading out. Transform and
+  // (250 ms), it grows back from 0.96 and fades in over 150 ms, the pill fading out. Transform and
   // opacity only, on --ease-out; none under reduced motion.
   // Whoever changes the view (a click, a controlled `view`), it moves the same way.
   const [leaving, setLeaving] = React.useState<'panel' | 'pill' | null>(null)
@@ -598,6 +620,14 @@ export function ChatWidget({
     const thread = threadRef.current
     if (thread && open && !minimized) savedScroll.current = { top: thread.scrollTop, stick: stick.current }
   }
+
+  // Opened by anyone, the launcher or an app's controlled `open`: it arrives the same way, before
+  // the first paint.
+  const wasOpen = React.useRef(open)
+  React.useLayoutEffect(() => {
+    if (open && !wasOpen.current) setEntering(true)
+    wasOpen.current = open
+  }, [open])
 
   const openWindow = () => {
     if (!open) {
@@ -746,9 +776,35 @@ export function ChatWidget({
   // The window was on screen at the last commit: what mounts now is new to the reader and rises.
   // What is there when the window opens arrives with the window.
   const seen = React.useRef(false)
+  // The same for the pill: a title that changes while it is on screen rises in.
+  const pillSeen = React.useRef(false)
   React.useEffect(() => {
     seen.current = shown
+    pillSeen.current = open && minimized
   })
+  // The turns rendered at the last commit: the rest mount now, and arriving together they follow
+  // each other in order.
+  const renderedTurns = React.useRef<ReadonlySet<string>>(new Set())
+  React.useLayoutEffect(() => {
+    renderedTurns.current = new Set(messages.map((m) => m.id))
+  })
+  const freshTurns = messages.filter((m) => !renderedTurns.current.has(m.id)).map((m) => m.id)
+  // The starters rise, the welcome first and each row a beat after the one above: when they come
+  // back to a window on screen (New chat), and when the window opens on them from the launcher.
+  // Not on a restore from the pill, and not while they are already there.
+  const startersViewRef = React.useRef<HTMLDivElement>(null)
+  const wasEmpty = React.useRef(empty)
+  const wasEntering = React.useRef(entering)
+  React.useLayoutEffect(() => {
+    const arrived = empty && !wasEmpty.current && seen.current
+    const opened = empty && entering && !wasEntering.current
+    wasEmpty.current = empty
+    wasEntering.current = entering
+    const starters = startersViewRef.current
+    if (!starters || !(arrived || opened)) return
+    rise(starters.querySelector('[data-slot="chat-widget-welcome"]'))
+    starters.querySelectorAll('[data-slot="chat-widget-starter-list"] > li').forEach((li, i) => rise(li, (i + 1) * STAGGER_MS))
+  }, [empty, entering])
   React.useLayoutEffect(() => {
     const saved = savedScroll.current
     if (!shown || !saved) return
@@ -831,9 +887,15 @@ export function ChatWidget({
       className={cn('flex w-full shrink-0 items-center justify-between gap-2 py-1 ps-4 pe-5')}
     >
       <div data-slot="chat-widget-heading" className="relative flex min-w-0 flex-1 items-center self-stretch">
-        <h2 id={titleId} className="truncate text-base leading-[14px] font-medium tracking-normal text-text-default">
+        <TitleText
+          key={titleKey}
+          as="h2"
+          enter={seen.current}
+          id={titleId}
+          className="truncate text-base leading-[14px] font-medium tracking-normal text-text-default"
+        >
           {heading}
-        </h2>
+        </TitleText>
         {!fullscreen && canMove && (
           <>
             <button
@@ -912,7 +974,7 @@ export function ChatWidget({
   const centred = fullscreen && 'mx-auto w-full max-w-[640px]'
 
   const startersView = (
-    <Rise enter={seen.current} data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto px-4')}>
+    <div ref={startersViewRef} data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto px-4')}>
       <div data-slot="chat-widget-welcome" className={cn('flex flex-col gap-1', centred)}>
         <p className="text-lg font-semibold text-text-default">{labels.chatWelcomeTitle}</p>
         <p className="text-base text-text-muted">{labels.chatWelcomeDescription}</p>
@@ -972,7 +1034,7 @@ export function ChatWidget({
           </ul>
         </div>
       )}
-    </Rise>
+    </div>
   )
 
   const threadView = (
@@ -996,7 +1058,11 @@ export function ChatWidget({
     >
       <div ref={turnsRef} data-slot="chat-widget-turns" className="flex flex-col gap-6 py-2">
         {messages.map((m) => (
-          <Rise key={m.id} enter={seen.current} data-slot="chat-widget-turn" data-role={m.role} className={cn('w-full', centred)}>
+          <Rise
+            key={m.id}
+            enter={seen.current}
+            delay={Math.max(0, freshTurns.indexOf(m.id)) * STAGGER_MS}
+            data-slot="chat-widget-turn" data-role={m.role} className={cn('w-full', centred)}>
             {m.role === 'user' ? (
               <Message role="user">{m.content ?? m.text}</Message>
             ) : (
@@ -1128,9 +1194,15 @@ export function ChatWidget({
         className="flex h-full cursor-pointer items-center gap-2 rounded-s-full ps-3 outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--action-focus-ring)]"
       >
         {answering ? <TetrisMark /> : <TetrisStill />}
-        <span id={pillTitleId} className="text-sm leading-[18px] font-medium whitespace-nowrap text-text-default">
+        <TitleText
+          key={titleKey}
+          as="span"
+          enter={pillSeen.current}
+          id={pillTitleId}
+          className="text-sm leading-[18px] font-medium whitespace-nowrap text-text-default"
+        >
           {heading}
-        </span>
+        </TitleText>
       </button>
       <HeaderTooltip hush={hush} still={leaving == null} label={labels.chatClose}>
         <Button variant="tertiary" size="xs" iconOnly aria-label={labels.chatClose} onClick={closeWindow}>
@@ -1207,7 +1279,8 @@ export function ChatWidget({
             inert={!open}
             style={windowStyle}
             onAnimationEnd={(e) => {
-              if (e.target === e.currentTarget) setEntering(false)
+              // The open is over with its transform; the fade beside it ends sooner.
+              if (e.target === e.currentTarget && e.animationName === 'satin-chat-widget-in') setEntering(false)
             }}
             onKeyDown={(e) => {
               if (e.key !== 'Escape' || e.defaultPrevented) return
@@ -1304,8 +1377,8 @@ function AssistantTurn({ message, live, flush, written, onWritten, elapsed, acti
       {/* The row is there from the start, so nothing moves when the actions fade in. */}
       <Rise
         play={written && live}
-        // A beat after the artifact above it, so the two don't land as one block.
-        delay={message.artifact != null ? 60 : 0}
+        // A beat (STAGGER_MS) after the artifact above it, so the two don't land as one block.
+        delay={message.artifact != null ? STAGGER_MS : 0}
         data-slot="chat-widget-message-actions"
         aria-hidden={!written || undefined}
         inert={!written}

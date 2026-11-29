@@ -7,7 +7,10 @@
  *   sm shadow, round: half its 37.5px). Minimise and restore scale and fade the two in script
  *   (WAAPI, transform and opacity only).
  * - The edge is drawn on top (::after), inside the box, so the panel is exactly its width.
- * - data-enter: opened from the launcher, it fades and rises 8px from its corner.
+ * - data-enter: opened from the launcher, it rises 6px and grows from 0.97 about its corner over
+ *   --duration-slow while it fades in over --duration-fast, both on --ease-out: it is there at once
+ *   and settles after. Two animations, so the fade can end first; the component ends the open on
+ *   the transform's (satin-chat-widget-in).
  * - The resize edge lights up on hover and while dragged (a faded hairline with a glow), and
  *   shows a 2px focus-ring line on keyboard focus.
  * Satin's reduced-motion rule (motion.css) cuts all of it.
@@ -40,15 +43,21 @@
 }
 [data-slot='chat-widget-window'][data-enter] {
   transform-origin: 100% 100%;
-  animation: satin-chat-widget-in var(--duration-slow) var(--ease-out);
+  animation:
+    satin-chat-widget-in var(--duration-slow) var(--ease-out),
+    satin-chat-widget-fade-in var(--duration-fast) var(--ease-out);
 }
 [data-slot='chat-widget-window'][data-enter]:dir(rtl) {
   transform-origin: 0 100%;
 }
 @keyframes satin-chat-widget-in {
   from {
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@keyframes satin-chat-widget-fade-in {
+  from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
   }
 }
 
