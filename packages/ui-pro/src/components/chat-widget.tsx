@@ -9,6 +9,7 @@ import { Button } from '@uisatin/ui/button'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Message } from '@uisatin/ui/message'
+import { useHoverGlide } from '@uisatin/ui/hover-glide'
 import { MessageActions, type MessageActionsProps } from '@uisatin/ui/message-actions'
 import { measure } from '@uisatin/ui/pixel-motion'
 import { PromptBar, type PromptBarProps } from '@uisatin/ui/prompt-bar'
@@ -583,6 +584,9 @@ export function ChatWidget({
     return () => win.removeEventListener('animationcancel', over)
   }, [mounted])
 
+  // One hover highlight for the starters, sliding from row to row.
+  const startersRef = React.useRef<HTMLDivElement>(null)
+  const starterGlide = useHoverGlide(startersRef, '[data-slot="chat-widget-starter"]')
   const threadRef = React.useRef<HTMLDivElement>(null)
   const turnsRef = React.useRef<HTMLDivElement>(null)
   // The reader is at the bottom of the thread, following the newest words.
@@ -914,40 +918,59 @@ export function ChatWidget({
         <p className="text-base text-text-muted">{labels.chatWelcomeDescription}</p>
       </div>
       {starters.length > 0 && (
-        <ul data-slot="chat-widget-starter-list" aria-label={labels.chatStarters} className={cn('flex flex-col', centred)}>
-          {starters.map((starter) => (
-            <li
-              key={starter.id}
-              // The hovered row and the one above it drop their line, so the highlight stands alone.
-              className="border-b border-border-subtle transition-colors duration-(--duration-fast) last:border-b-transparent has-[+li:hover]:border-b-transparent hover:border-b-transparent"
-            >
-              <button
-                type="button"
-                data-slot="chat-widget-starter"
-                onClick={() => {
-                  // The list goes once the question is sent; focus would drop to <body> with it.
-                  focusField()
-                  onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })
-                }}
+        // The glide's box reaches 4px past the rows on each side (they hang 8px into the 16px
+        // padding), so the highlight has room to lean towards the pointer.
+        <div ref={startersRef} data-slot="chat-widget-starter-glide-area" className="relative isolate -mx-3 px-3">
+          <span
+            ref={starterGlide.ref}
+            aria-hidden="true"
+            data-slot="chat-widget-starter-glide"
+            className="pointer-events-none absolute top-0 left-0 rounded-lg bg-bg-hover"
+          />
+          <ul data-slot="chat-widget-starter-list" aria-label={labels.chatStarters} className={cn('flex flex-col', centred)}>
+            {starters.map((starter) => (
+              <li
+                key={starter.id}
+                // The highlighted row and the one above it drop their line, so the highlight stands
+                // alone: the row the glide is on (data-glide-current) once it runs, the hovered one
+                // until then.
                 className={cn(
-                  'group/starter -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
-                  'transition-colors duration-(--duration-fast) hover:bg-bg-hover',
-                  'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-action-focus-ring',
-                  '[&_svg]:size-icon-size [&_svg]:shrink-0 [&_svg]:text-text-muted [&_svg]:[stroke-width:1.875] [&_svg]:transition-colors [&_svg]:duration-(--duration-fast)',
-                  'hover:[&_svg]:text-text-default',
+                  'relative border-b border-border-subtle transition-colors duration-(--duration-fast) last:border-b-transparent',
+                  starterGlide.ready
+                    ? 'has-[[data-glide-current]]:border-b-transparent has-[+li_[data-glide-current]]:border-b-transparent'
+                    : 'has-[+li:hover]:border-b-transparent hover:border-b-transparent',
                 )}
               >
-                {starter.icon}
-                <span className="min-w-0 flex-1 truncate">{starter.label}</span>
-                <ArrowRight
-                  aria-hidden
-                  data-slot="chat-widget-starter-arrow"
-                  className="opacity-0 transition-opacity duration-(--duration-fast) group-hover/starter:opacity-100 group-focus-visible/starter:opacity-100 rtl:-scale-x-100"
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
+                <button
+                  type="button"
+                  data-slot="chat-widget-starter"
+                  onClick={() => {
+                    // The list goes once the question is sent; focus would drop to <body> with it.
+                    focusField()
+                    onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })
+                  }}
+                  className={cn(
+                    'group/starter -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
+                    'transition-colors duration-(--duration-fast)',
+                    // The row's own fill until the glide runs (the server render, before it mounts).
+                    !starterGlide.ready && 'hover:bg-bg-hover',
+                    'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-action-focus-ring',
+                    '[&_svg]:size-icon-size [&_svg]:shrink-0 [&_svg]:text-text-muted [&_svg]:[stroke-width:1.875] [&_svg]:transition-colors [&_svg]:duration-(--duration-fast)',
+                    'hover:[&_svg]:text-text-default',
+                  )}
+                >
+                  {starter.icon}
+                  <span className="min-w-0 flex-1 truncate">{starter.label}</span>
+                  <ArrowRight
+                    aria-hidden
+                    data-slot="chat-widget-starter-arrow"
+                    className="opacity-0 transition-opacity duration-(--duration-fast) group-hover/starter:opacity-100 group-focus-visible/starter:opacity-100 rtl:-scale-x-100"
+                  />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Rise>
   )

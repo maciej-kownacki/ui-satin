@@ -167,7 +167,7 @@
     "limit": "6 kB"
   },
   {
-    "name": "Chat widget (Satin Pro, with Radix FocusScope and Slot, which an app shares with Free; PromptBar, Message, Thinking, StreamingText, AgentLoading, Button and Tooltip come from @uisatin/ui, the peer, left out)",
+    "name": "Chat widget (Satin Pro, with Radix FocusScope and Slot, which an app shares with Free; PromptBar, Message, Thinking, StreamingText, AgentLoading, Button, Tooltip and the hover glide come from @uisatin/ui, the peer, left out)",
     "path": "packages/ui-pro/dist/components/chat-widget.js",
     "import": "{ ChatWidget }",
     "ignore": [
@@ -176,7 +176,7 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "12 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "CSV import (Satin Pro, with Radix Tabs, which an app shares with Free; @uisatin/ui left out, it is the peer)",

@@ -449,6 +449,18 @@ describe('ChatWidget', () => {
     expect(document.querySelector<HTMLElement>('[data-slot="chat-widget-turns"]')!.style.minHeight).toBe('')
   })
 
+  it('puts one sliding highlight under the starters, which take over from their own hover fill', () => {
+    renderWithSatin(<ChatWidget defaultOpen starters={starters} />)
+    const area = document.querySelector('[data-slot="chat-widget-starter-glide-area"]')!
+    expect(area).not.toBeNull()
+    expect(area.querySelector('[data-slot="chat-widget-starter-glide"]')?.getAttribute('aria-hidden')).toBe('true')
+    // The glide is ready once mounted: the rows drop their own fill and follow it for their lines.
+    const starter = screen.getByRole('button', { name: 'Review my pipeline' })
+    expect(starter.className).not.toContain('hover:bg-bg-hover')
+    expect(starter.closest('li')!.className).toContain('has-[[data-glide-current]]:border-b-transparent')
+    expect(starter.closest('li')!.className).not.toContain('hover:border-b-transparent')
+  })
+
   it('sends a starter’s prompt with its id, and the field’s text', async () => {
     const onSend = vi.fn()
     const { user } = renderWithSatin(<Chat onSend={onSend} defaultOpen />)
