@@ -57,7 +57,7 @@ import { Tooltip, type TooltipProps } from '@uisatin/ui/tooltip'
  *   reduced motion. The pill restores on a click.
  * - `placement="center"` stands the window in the middle of its box instead of above the
  *   launcher; `trigger={false}` shows no launcher (the app opens the window with `open`).
- * - Full screen fills the box (8px in) in the maximised look (bg/card, radius 20), the
+ * - Full screen fills the box (8px in) in the maximised look (bg/card, radius 20), inset 8 / 16 / 16 / 16 as the window, the
  *   conversation 640 wide and the field 672, centred. The panel grows into it from where it
  *   was (FLIP: translate and scale, 250 ms, --ease-out, the content fading in after the first
  *   40%) and shrinks back the same way (200 ms), wherever the window was moved and however wide;
@@ -734,7 +734,7 @@ export function ChatWidget({
   const header = (
     <div
       data-slot="chat-widget-header"
-      className={cn('flex w-full shrink-0 items-center justify-between gap-2 py-1 ps-4', fullscreen ? 'pe-1' : 'pe-5')}
+      className={cn('flex w-full shrink-0 items-center justify-between gap-2 py-1 ps-4 pe-5')}
     >
       <div data-slot="chat-widget-heading" className="relative flex min-w-0 flex-1 items-center self-stretch">
         <h2 id={titleId} className="truncate text-base leading-[14px] font-medium tracking-normal text-text-default">
@@ -919,12 +919,14 @@ export function ChatWidget({
         'shrink-0 flex-col',
         minimized && !panelLeaving ? 'hidden' : 'flex',
         panelLeaving ? 'pointer-events-none absolute end-0 bottom-0' : 'relative',
-        fullscreen ? 'min-h-0 w-full flex-1 gap-2 p-2' : 'gap-3 pt-2 pb-4',
+        // The same 8 / 16 / 16 / 16 inset in every view: 16 at the sides lives in the parts.
+        'gap-3 pt-2 pb-4',
+        fullscreen && 'min-h-0 w-full flex-1',
       )}
     >
       {header}
       {empty ? startersView : threadView}
-      <div data-slot="chat-widget-composer" className={cn('w-full shrink-0', fullscreen ? 'mx-auto max-w-[672px]' : 'px-4')}>
+      <div data-slot="chat-widget-composer" className={cn('w-full shrink-0 px-4', fullscreen && 'mx-auto max-w-[704px]')}>
         <PromptBar
           {...promptBarProps}
           shape="default"
