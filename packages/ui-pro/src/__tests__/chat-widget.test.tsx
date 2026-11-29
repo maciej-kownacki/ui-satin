@@ -278,7 +278,10 @@ describe('ChatWidget', () => {
     })
     const was = Element.prototype.animate
     Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
-    const sizes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 480, 600))
+    // The panel 480 × 600, the pill 200 × 40.
+    const sizes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.slot === 'chat-widget-panel' ? new DOMRect(0, 0, 480, 600) : new DOMRect(280, 560, 200, 40)
+    })
     try {
       renderWithSatin(<Chat defaultOpen />)
       fireEvent.click(screen.getByRole('button', { name: 'Minimise' }))
@@ -288,6 +291,9 @@ describe('ChatWidget', () => {
       expect(runs.map((r) => Object.keys(r.frames.at(-1)!).join())).toEqual(['transform', 'opacity', 'opacity'])
       expect(runs.every((r) => r.options.duration === 200)).toBe(true)
       expect(runs[0].options.easing).toBe('cubic-bezier(0.23, 1, 0.32, 1)')
+      // It never reads as a small window: a slight shrink, and gone before half the time.
+      expect(runs[0].frames.at(-1)!.transform).toBe('scale(0.94)')
+      expect(runs[1].frames[1]).toMatchObject({ opacity: 0, offset: 0.45 })
       // Scaled about the pill's centre, never resized.
       expect(runs.flatMap((r) => r.frames).some((f) => 'width' in f || 'height' in f)).toBe(false)
       await act(async () => {

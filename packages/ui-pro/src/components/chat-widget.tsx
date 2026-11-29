@@ -220,6 +220,8 @@ const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 /** --duration-base and --duration-slow (motion.css), ms: folding, and opening. */
 const FOLD_MS = 200
 const OPEN_MS = 250
+/** How far the panel shrinks towards the pill while it folds: a hint of the direction, no more. */
+const FOLD_SCALE = 0.94
 /** --duration-fast (motion.css), ms: the leaving layer's fade on the way back. */
 const FADE_MS = 150
 /**
@@ -483,9 +485,10 @@ export function ChatWidget({
 
   // Minimise and restore. The layer that goes (the panel folding, the pill on the way back) stays
   // over the other while it goes, absolutely at the window's bottom-end corner, where the pill
-  // sits. Both scale about the pill's centre: folding, the panel shrinks to the pill's width
-  // (200 ms) and, solid for the first 80 ms, crossfades into the pill over the rest; opening, it grows from there (250 ms) and fades in, the
-  // pill fading out (150 ms). Transform and opacity only, on --ease-out; none under reduced motion.
+  // sits. Folding (200 ms), the panel eases a little towards the pill's centre (to 0.94, never
+  // down to a small window) and is gone by 90 ms, while the pill fades up in its place; opening
+  // (250 ms), it grows back from 0.94 and fades in over 150 ms, the pill fading out. Transform and
+  // opacity only, on --ease-out; none under reduced motion.
   // Whoever changes the view (a click, a controlled `view`), it moves the same way.
   const [leaving, setLeaving] = React.useState<'panel' | 'pill' | null>(null)
   const pillRef = React.useRef<HTMLDivElement>(null)
@@ -532,18 +535,19 @@ export function ChatWidget({
     const origin = `${g.rtl ? lw / 2 : pw - lw / 2}px ${ph - lh / 2}px`
     panel.style.transformOrigin = origin
     pill.style.transformOrigin = 'center'
-    const small = `scale(${Math.min(1, lw / pw)})`
+    const small = `scale(${Math.max(FOLD_SCALE, Math.min(1, lw / pw))})`
     const run = (el: HTMLElement, frames: Keyframe[], duration: number, easing = EASE_OUT) =>
       el.animate(frames, { duration, easing, fill: 'both' })
-    // Folding, the panel stays solid while it shrinks (the first 40% of the time) and only then
-    // hands over to the pill, so the box is seen going into it.
-    const late = (a: number | string, b: number) => [{ opacity: a }, { opacity: a, offset: 0.4 }, { opacity: b }]
+    // Folding, the panel is gone in the first 45% of the time, before it has shrunk enough to read
+    // as a small window; the pill comes up across the same stretch and settles in the rest.
+    // Linear overall, --ease-out within the fade itself.
+    const early = (a: number | string, b: number, by: number) => [{ opacity: a, easing: EASE_OUT }, { opacity: b, offset: by }, { opacity: b }]
     const folding = leaving === 'panel'
     runs.current = folding
       ? [
           run(panel, [{ transform: at?.panel.transform ?? 'scale(1)' }, { transform: small }], FOLD_MS),
-          run(panel, late(at?.panel.opacity ?? 1, 0), FOLD_MS, 'linear'),
-          run(pill, late(at?.pill.opacity ?? 0, 1), FOLD_MS, 'linear'),
+          run(panel, early(at?.panel.opacity ?? 1, 0, 0.45), FOLD_MS, 'linear'),
+          run(pill, early(at?.pill.opacity ?? 0, 1, 0.6), FOLD_MS, 'linear'),
         ]
       : [
           run(panel, [{ transform: at?.panel.transform ?? small }, { transform: 'scale(1)' }], OPEN_MS),
