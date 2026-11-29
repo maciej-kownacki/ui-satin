@@ -102,6 +102,10 @@ The tokens live in `src/styles/motion.css`.
    timeline (Satin Pro) a run's entries and "Reverted by you" open and close in height, so the rows
    below glide instead of jumping: grid rows go 0fr ↔ 1fr over 300 ms on the sliding pill's curve,
    and the content fades in once the move has started.
+   A list that opens step by step (Thinking's steps) staggers its rows 35 ms apart: each fades up from 0 over 150 ms
+   and settles 2px down over 250 ms, on `--ease-out`, transform and opacity only, on top of the expander's height and
+   fade. WAAPI, started by the opening, so it never replays when an ancestor is hidden and shown; not on the first
+   render, not under reduced motion, and folding has none.
 6. **Leave frequent, keyboard-driven actions alone.** Anything people do hundreds of times a day (typing, arrow keys,
    shortcuts) gets no motion.
 7. **Respect reduced motion.** `prefers-reduced-motion: reduce` turns transitions and animations off.

@@ -18,6 +18,10 @@ import { useSatinLabels } from './labels'
  *
  * The header is a button (click, Enter, Space) that opens and folds the body with the
  * Accordion's motion; the folded body stays mounted but leaves tab order and screen readers.
+ * Opening, the steps follow one another in, 35 ms apart: each fades up from 0 over 150 ms while it
+ * settles 2px down from above over 250 ms, on --ease-out (transform and opacity, WAAPI, started
+ * by the opening itself, so it never replays when an ancestor is hidden and shown). Not on the
+ * first render, not under reduced motion; folding stays as it is.
  * `state` sets the starting state and follows later changes, `onToggle` reports them.
  */
 export type ThinkingStep =
@@ -41,6 +45,11 @@ export type ThinkingStep =
   | { type: 'more'; label: React.ReactNode }
 
 export type ThinkingState = 'collapsed' | 'expanded'
+
+/** --ease-out (motion.css), for WAAPI. */
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
+/** How far apart the steps come in as the list opens, ms. */
+const STEP_STAGGER_MS = 35
 /** The mark beside the summary, matching the AgentLoading that ran before it. */
 export type ThinkingIndicator = AgentLoadingIndicator
 
@@ -69,6 +78,21 @@ export function Thinking({
   const [open, setOpen] = React.useState(state === 'expanded')
   React.useEffect(() => setOpen(state === 'expanded'), [state])
   const bodyId = `${React.useId()}-steps`
+  // Opened after the first render: the steps follow one another in.
+  const listRef = React.useRef<HTMLOListElement>(null)
+  const wasOpen = React.useRef(open)
+  React.useLayoutEffect(() => {
+    const opening = open && !wasOpen.current
+    wasOpen.current = open
+    const list = listRef.current
+    if (!opening || !list || typeof list.animate !== 'function') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    Array.from(list.children).forEach((row, i) => {
+      const timing = { delay: i * STEP_STAGGER_MS, easing: EASE_OUT, fill: 'backwards' } as const
+      row.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, duration: 150 })
+      row.animate([{ transform: 'translateY(-2px)' }, { transform: 'none' }], { ...timing, duration: 250 })
+    })
+  }, [open])
 
   return (
     <div data-slot="thinking" data-state={open ? 'expanded' : 'collapsed'} className={cn('w-full', className)} {...props}>
@@ -93,14 +117,14 @@ export function Thinking({
         />
       </button>
       {/* The Accordion's motion (satin-expand): the body grows down from under the header, which
-          never moves, and its steps settle in from the top edge; closing is quicker. */}
+          never moves, and its steps follow one another in (above); closing is quicker. */}
       <div id={bodyId} data-state={open ? 'open' : 'closed'} className="satin-expand">
         <div>
           <div className="flex gap-3 ps-1 pt-2">
             <div aria-hidden className="relative w-4 shrink-0 self-stretch">
               <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-linear-to-b from-component-rail-edge via-component-rail-center to-component-rail-edge" />
             </div>
-            <ol className="flex min-w-0 flex-1 flex-col gap-2">
+            <ol ref={listRef} className="flex min-w-0 flex-1 flex-col gap-2">
               {steps.map((step, i) => (
                 <li key={i} className="min-w-0">
                   <Step step={step} />
