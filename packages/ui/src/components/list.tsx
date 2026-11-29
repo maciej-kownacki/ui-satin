@@ -99,6 +99,8 @@ export function Item({
         variant === 'outline' && !list && 'border border-border-default bg-bg-card [box-shadow:0_1px_2px_0_var(--effect-shadow-xs)]',
         'transition-colors duration-(--duration-fast) ease-(--ease-out)',
         interactive && 'hover:bg-bg-hover',
+        // The icon tile is bg-muted, the same as the hover: one step up so it stays visible.
+        interactive && !(flush && list?.variant === 'divided') && !selected && '[&:hover>[data-slot=item-icon]]:bg-bg-pressed',
         interactive && flush && list?.variant === 'divided' && 'hover:bg-transparent [&:hover_[data-slot=item-title]]:underline',
         selected && 'bg-bg-selected hover:bg-bg-selected',
         // The focus ring of the stretched link, drawn on the row.
@@ -113,8 +115,9 @@ export function Item({
       ) : icon ? (
         <span
           aria-hidden
+          data-slot="item-icon"
           className={cn(
-            'grid shrink-0 place-items-center rounded-lg bg-bg-muted text-text-muted [&_svg]:size-icon-size [&_svg]:[stroke-width:1.875]',
+            'grid shrink-0 place-items-center rounded-lg bg-bg-muted transition-colors duration-(--duration-fast) ease-(--ease-out) text-text-muted [&_svg]:size-icon-size [&_svg]:[stroke-width:1.875]',
             sm ? 'size-7' : 'size-8',
           )}
         >
