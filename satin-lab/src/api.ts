@@ -984,7 +984,7 @@ export const api: Record<string, Api> = {
     ],
   },
   toast: {
-    description: 'The `Toast` component wraps the Radix toast in an `li` element rendered by the `toast()` function. Mount `Toaster` once; then call `toast()`, `toast.info()`, `toast.success()`, `toast.warning()` or `toast.error()` with a title and these options. An action\'s `label` and `altText` can be functions of the labels, `(labels) => labels.undo`, so code outside React still uses the words SatinLabels sets. `countdown` draws a bar along the bottom that drains over `duration` and pauses with the timer. `onClose(reason)` is called once as the toast leaves: `"action"` (its action), `"close"` (the close button, Escape, a swipe, `toast.dismiss`, or a new toast under the same `id`) or `"expire"` (its time ran out). It\'s how to commit something when an Undo window ends: hide the item at once and delete it unless the reason is `"action"`. Without a mounted `Toaster` it warns and calls back with `"expire"`. `toast.promise(work, { loading, success, error }, options)` follows a promise, or a function that returns one, on one toast and returns it: loading (neutral, a Spinner in the tile, no timer), then success (`success` gets the value) or error (`error` gets the reason; no timer unless it sets a `duration`), changed in place. Each state is a title or `{ title, …options }`; `options` (id, description, details, closeButton, icon, onClose) go under every state. Given a function, the error offers Retry, which runs it again on the same toast. Dismissed while it runs, it stays closed.',
+    description: 'The `Toast` component wraps the Radix toast in an `li` element rendered by the `toast()` function. Mount `Toaster` once; then call `toast()`, `toast.info()`, `toast.success()`, `toast.warning()` or `toast.error()` with a title and these options. An action\'s `label` and `altText` can be functions of the labels, `(labels) => labels.undo`, so code outside React still uses the words SatinLabels sets. `onClose(reason)` is called once as the toast leaves: `"action"` (its action), `"close"` (the close button, Escape, a swipe, `toast.dismiss`, or a new toast under the same `id`) or `"expire"` (its time ran out). Without a mounted `Toaster` it warns and calls back with `"expire"`. For an Undo that counts down, see Undo countdown; for work followed to the end, Promise.',
     props: [
       { name: 'intent', type: ['"neutral"', '"info"', '"success"', '"warning"', '"error"'], default: '"neutral"' },
       { name: 'icon', type: ['boolean'], default: 'true' },
@@ -993,12 +993,31 @@ export const api: Record<string, Api> = {
       { name: 'action', type: ['{ label, onClick, altText }', 'label: string | (labels) => string'] },
       { name: 'closeButton', type: ['boolean'], default: 'true' },
       { name: 'duration', type: ['number'], default: '5000' },
-      { name: 'countdown', type: ['boolean'], default: 'false' },
       { name: 'onClose', type: ['(reason: "action" | "close" | "expire") => void'] },
       { name: 'title', type: ['string'] },
       { name: 'id', type: ['string'] },
     ],
   },
+  'toast-countdown': {
+    description: 'The countdown is the `countdown` option on `toast()`: a 2px bar along the card\'s bottom drains over `duration` and stops with the timer while the toasts are hovered or focused, or the window is in the background. Updating the toast (same `id`) to `duration: Infinity` stops it for good; a new duration starts it over. `onClose(reason)` is how to commit when the Undo window ends: hide the item at once and delete it unless the reason is `"action"`.',
+    props: [
+      { name: 'countdown', type: ['boolean'], default: 'false' },
+      { name: 'duration', type: ['number'], default: '5000' },
+      { name: 'action', type: ['{ label, onClick, altText }'] },
+      { name: 'onClose', type: ['(reason: "action" | "close" | "expire") => void'] },
+    ],
+  },
+  'toast-promise': {
+    description: '`toast.promise(work, { loading, success, error }, options)` follows a promise, or a function that returns one, on one toast and returns it: loading (neutral, a Spinner in the tile, no timer), then success (`success` gets the value) or error (`error` gets the reason; no timer unless it sets a `duration`), changed in place. Each state is a title or `{ title, …options }`; `options` (id, description, details, closeButton, icon, onClose) go under every state, and a state\'s own options win. Given a function, the error offers Retry, which runs it again on the same toast. `onClose` is called once, when the toast leaves. Dismissed while it runs, it stays closed.',
+    props: [
+      { name: 'work', type: ['Promise<T>', '() => Promise<T>'] },
+      { name: 'loading', type: ['ReactNode', '{ title, …ToastOptions }'] },
+      { name: 'success', type: ['ReactNode', '{ title, …ToastOptions }', '(value: T) => …'] },
+      { name: 'error', type: ['ReactNode', '{ title, …ToastOptions }', '(reason: unknown) => …'] },
+      { name: 'options', type: ['ToastOptions'] },
+    ],
+  },
+
   toggle: {
     description: 'The `Toggle` component is a wrapper around the `button` element with aria-pressed.',
     props: [

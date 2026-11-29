@@ -36,7 +36,7 @@ const INTERNAL = {
   'csv-import-parse': 'the plain functions under CSV import (Satin Pro): parseCsv, matchColumns, validateCsv, toCsv',
 }
 // Pages whose component lives in another file (as in registry/build.mjs).
-const ALIASES = { 'area-chart': 'line-chart', 'prompt-bar-notice': 'prompt-bar' }
+const ALIASES = { 'area-chart': 'line-chart', 'prompt-bar-notice': 'prompt-bar', 'toast-countdown': 'toast', 'toast-promise': 'toast' }
 const SHARED_ITEMS = ['satin-styles', 'satin-pro-styles', 'utils', 'registry']
 
 const componentFiles = (dir) =>

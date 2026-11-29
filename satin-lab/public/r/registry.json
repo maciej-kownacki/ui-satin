@@ -2345,6 +2345,60 @@
       ]
     },
     {
+      "name": "toast-countdown",
+      "type": "registry:ui",
+      "title": "Undo countdown",
+      "description": "A toast whose Undo lasts as long as a bar along its bottom takes to drain.",
+      "dependencies": [
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/spinner.json"
+      ],
+      "docs": "Undo countdown docs: https://uisatin.dev/components/toast-countdown",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "free"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/toast.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "toast-promise",
+      "type": "registry:ui",
+      "title": "Promise",
+      "description": "One toast that follows work through loading to success or error, with Retry on the same toast.",
+      "dependencies": [
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/spinner.json"
+      ],
+      "docs": "Promise docs: https://uisatin.dev/components/toast-promise",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "free"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/toast.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "satin-pro-styles",
       "type": "registry:item",
       "title": "Satin Pro styles",
@@ -4698,6 +4752,36 @@
       "files": [
         {
           "path": "registry/satin/examples/prompt-bar-notice-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "toast-countdown-demo",
+      "type": "registry:example",
+      "title": "Undo countdown example",
+      "description": "The shortest use of Undo countdown, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/toast-countdown.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/toast-countdown-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "toast-promise-demo",
+      "type": "registry:example",
+      "title": "Promise example",
+      "description": "The shortest use of Promise, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/toast-promise.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/toast-promise-demo.tsx",
           "type": "registry:example"
         }
       ]

@@ -499,13 +499,32 @@ export const a11y: Record<string, A11y> = {
   },
   toast: {
     summary:
-      'Radix toasts in a `region` named "Notifications (F8)". Each toast is read out when it appears: errors and warnings at once (`aria-live="assertive"`), the others politely. Give an action `altText` that says how to do the same without the toast ("Undo with Ctrl+Z"): Radix reads it instead of the button, which a screen reader user may not reach in time; without it the label is used. The close button is named "Close". Hovering or focusing the stack pauses the timers; a swipe to the right dismisses. The `countdown` bar is `aria-hidden` and hidden under reduced motion, so give the action an `altText` with the keyboard way to undo. A `toast.promise` toast is read out when it appears (its loading title; the spinner is hidden), and again when it lands, from a live region of its own: the new title and description, at once for an error. Its Retry is a plain button, since the error toast stays until dismissed; while the work runs again, focus that was on Retry moves to the toast.',
+      'Radix toasts in a `region` named "Notifications (F8)". Each toast is read out when it appears: errors and warnings at once (`aria-live="assertive"`), the others politely. Give an action `altText` that says how to do the same without the toast ("Undo with Ctrl+Z"): Radix reads it instead of the button, which a screen reader user may not reach in time; without it the label is used. The close button is named "Close". Hovering or focusing the stack pauses the timers; a swipe to the right dismisses.',
     keyboard: [
       { keys: ['F8'], action: 'Moves focus to the toasts.' },
       { keys: ['Tab', 'Shift+Tab'], action: 'Moves through the toasts and their buttons.' },
       { keys: ['Esc'], action: 'Closes the focused toast.' },
     ],
   },
+  'toast-countdown': {
+    summary:
+      'Read out like any toast. The bar is `aria-hidden` and hidden under reduced motion, so give the action an `altText` with the keyboard way to undo ("Undo with Ctrl+Z"), and make that shortcut work. Hovering or focusing the toasts, or leaving the window, stops the time.',
+    keyboard: [
+      { keys: ['F8'], action: 'Moves focus to the toasts, which stops the countdown.' },
+      { keys: ['Tab', 'Shift+Tab'], action: 'Moves to Undo and the close button.' },
+      { keys: ['Esc'], action: 'Closes the focused toast.' },
+    ],
+  },
+  'toast-promise': {
+    summary:
+      'Read out when it appears (its loading title; the spinner is hidden), and again when it lands, from a live region of its own, since Radix reads a toast only once: the new title and description, at once for an error. Retry is a plain button, named "Retry" (`retry` in SatinLabels); the error toast stays until dismissed, so it can be reached. While the work runs again, focus that was on Retry moves to the toast.',
+    keyboard: [
+      { keys: ['F8'], action: 'Moves focus to the toasts, to reach Retry.' },
+      { keys: ['Enter', 'Space'], action: 'On Retry: runs the work again on the same toast.' },
+      { keys: ['Esc'], action: 'Closes the focused toast; work still running settles without it.' },
+    ],
+  },
+
   toggle: {
     summary:
       'A Radix toggle: a `button` with `aria-pressed`. An `iconOnly` toggle needs an `aria-label`; keep the label the same whether it is on or off, since `aria-pressed` carries the state.',

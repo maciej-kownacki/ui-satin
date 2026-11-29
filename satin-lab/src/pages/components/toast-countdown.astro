@@ -1,0 +1,26 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import Chip from '../../components/Chip.astro'
+import ToastCountdownDemo, { options } from '../../demos/toast-countdown'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="toast-countdown">
+  <DocSection item={page('toast-countdown')} api={api['toast-countdown']}>
+    <ToastCountdownDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="undo-countdown-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="undo-countdown-title" class="text-lg font-medium text-text-default">When to count down</h2>
+      <p class="text-base leading-6 text-text-muted">
+        When the action only lasts as long as the toast, like Undo, set <Chip>countdown</Chip>: a thin bar along the bottom drains over
+        <Chip>duration</Chip> and stops with the timer while the toasts are hovered or focused. It's hidden from screen readers and under
+        reduced motion, so the action's <Chip>altText</Chip> still says how to undo without the toast.
+      </p>
+    </section>
+  </DocSection>
+</Docs>

@@ -1,0 +1,29 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import Chip from '../../components/Chip.astro'
+import ToastPromiseDemo, { options } from '../../demos/toast-promise'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="toast-promise">
+  <DocSection item={page('toast-promise')} api={api['toast-promise']}>
+    <ToastPromiseDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="promise-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="promise-title" class="text-lg font-medium text-text-default">One toast, from start to end</h2>
+      <p class="text-base leading-6 text-text-muted">
+        For work that takes a moment, <Chip>toast.promise</Chip> shows one toast that follows it: a spinner in the tile while it runs, with no
+        timer, then the success or error look on the same card, which stays in its place. <Chip>success</Chip> gets the resolved value and
+        <Chip>error</Chip> the reason, either as a title or as a whole state with its own description and action. An error stays until it's
+        dismissed. Pass a function rather than a promise and the error offers Retry, which runs it again on the same toast. Put a Progress in
+        the loading state's <Chip>details</Chip>; for a known amount, render one that reads your upload's progress. <Chip>onClose</Chip> is
+        called once, when the toast leaves, never between states.
+      </p>
+    </section>
+  </DocSection>
+</Docs>

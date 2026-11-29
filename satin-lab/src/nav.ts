@@ -385,7 +385,27 @@ export const allNav: NavGroup[] = [
       },
       { id: 'tabs', title: 'Tabs', href: '/components/tabs', description: 'Switches between two to six views of the same page or panel.' },
       { id: 'textarea', title: 'Textarea', href: '/components/textarea', description: 'Multi-line text input for notes, requests and longer answers.' },
-      { id: 'toast', title: 'Toast', href: '/components/toast', description: 'A short, passing message about something that just happened.' },
+      {
+        id: 'toast-group',
+        title: 'Toast',
+        href: '/components/toast',
+        description: 'A short, passing message about something that just happened, an Undo that counts down, and work followed to the end.',
+        children: [
+          { id: 'toast', title: 'Toast', href: '/components/toast', description: 'A short, passing message about something that just happened.' },
+          {
+            id: 'toast-countdown',
+            title: 'Undo countdown',
+            href: '/components/toast-countdown',
+            description: 'A toast whose Undo lasts as long as a bar along its bottom takes to drain.',
+          },
+          {
+            id: 'toast-promise',
+            title: 'Promise',
+            href: '/components/toast-promise',
+            description: 'One toast that follows work through loading to success or error, with Retry on the same toast.',
+          },
+        ],
+      },
       { id: 'toggle', title: 'Toggle', href: '/components/toggle', description: 'A button that stays pressed to switch an option on or off.' },
       { id: 'toolbar', title: 'Toolbar', href: '/components/toolbar', description: 'A row of buttons and toggles that is one tab stop, moved through with the arrow keys.' },
       { id: 'tooltip', title: 'Tooltip', href: '/components/tooltip', description: 'Names an icon-only control and shows the shortcut that runs it.' },
