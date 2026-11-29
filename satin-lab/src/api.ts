@@ -1049,7 +1049,7 @@ export const api: Record<string, Api> = {
       { name: 'shape', type: ['"default"', '"rounded"'], default: '"default"' },
       { name: 'side', type: ['"top"', '"right"', '"bottom"', '"left"'], default: '"top"' },
       { name: 'label', type: ['string'] },
-      { name: 'shortcut', type: ['string'] },
+      { name: 'shortcut', type: ['string', 'ReactNode[]'] },
       { name: 'closeDelay', type: ['number'], default: '0' },
       { name: 'delay', type: ['number'], default: '300' },
       { name: 'open', type: ['boolean'] },

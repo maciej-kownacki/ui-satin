@@ -25,8 +25,8 @@ import { KbdGroup } from './kbd'
 export interface TooltipProps extends Omit<React.ComponentProps<'div'>, 'children'> {
   /** The action, in one or two words. */
   label: React.ReactNode
-  /** Keys that run the action, e.g. "⌘K" or "⌃⇧V". */
-  shortcut?: string
+  /** Keys that run the action, e.g. "⌘K", or the keys as nodes ([<KbdArrowRight />]). */
+  shortcut?: string | React.ReactNode[]
   shape?: 'default' | 'rounded'
   side?: 'top' | 'right' | 'bottom' | 'left'
   /** Hover delay in ms before it opens. */
@@ -50,6 +50,7 @@ export function TooltipBubble({
   className,
   ...props
 }: Pick<TooltipProps, 'label' | 'shortcut' | 'shape' | 'className'> & React.ComponentProps<'div'>) {
+  const keys = !!shortcut && shortcut.length > 0
   return (
     <div
       {...props}
@@ -58,12 +59,12 @@ export function TooltipBubble({
         'flex items-center gap-2 bg-text-default py-1 ps-2.5 text-sm leading-(--text-sm--line-height) font-medium whitespace-nowrap text-bg-canvas',
         '[box-shadow:0_8px_12px_0_var(--effect-shadow-md),0_1px_1.5px_0_var(--effect-shadow-ambient),inset_0_1px_0_0_var(--effect-highlight-top)]',
         shape === 'rounded' ? 'rounded-pill' : 'rounded-lg',
-        shortcut ? 'pe-1.5' : 'pe-2.5',
+        keys ? 'pe-1.5' : 'pe-2.5',
         className,
       )}
     >
       <span>{label}</span>
-      {shortcut && <KbdGroup keys={shortcut} tone="inverse" />}
+      {keys && <KbdGroup keys={shortcut} tone="inverse" />}
     </div>
   )
 }

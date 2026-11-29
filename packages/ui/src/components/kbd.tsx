@@ -97,6 +97,17 @@ export const KbdArrowDown = () => (
     <path d="M4.99982 1.82037L4.99982 8.17963M1.99684 5.17665L4.99982 8.17963L8.0028 5.17665" />
   </svg>
 )
+/** Physical keys: the left arrow points left in right-to-left too. */
+export const KbdArrowLeft = () => (
+  <svg {...glyph}>
+    <path d="M8.17963 4.99982L1.82037 4.99982M4.82335 1.99684L1.82037 4.99982L4.82335 8.0028" />
+  </svg>
+)
+export const KbdArrowRight = () => (
+  <svg {...glyph}>
+    <path d="M1.82037 5.00018L8.17963 5.00018M5.17665 8.00316L8.17963 5.00018L5.17665 1.9972" />
+  </svg>
+)
 export const KbdReturn = () => (
   <svg {...glyph}>
     <path d="M4.27083 8.02083L2.8125 6.5625L4.27083 5.10417" />

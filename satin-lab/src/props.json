@@ -11115,9 +11115,9 @@
         },
         {
           "name": "shortcut",
-          "type": "string",
+          "type": "string | React.ReactNode[]",
           "required": false,
-          "description": "Keys that run the action, e.g. \"⌘K\" or \"⌃⇧V\"."
+          "description": "Keys that run the action, e.g. \"⌘K\", or the keys as nodes ([<KbdArrowRight />])."
         },
         {
           "name": "shape",
