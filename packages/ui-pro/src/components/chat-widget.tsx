@@ -558,8 +558,9 @@ export function ChatWidget({
     Promise.all(these.map((a) => a.finished))
       .then(() => {
         if (runs.current !== these) return
-        these.forEach((a) => a.cancel())
-        runs.current = []
+        // Left to fill until the render that hides the leaving layer: the effect cancels them in
+        // that same commit, before paint. Cancelled here, the panel came back at full opacity for
+        // a frame before it went.
         setLeaving(null)
       })
       .catch(() => {})
