@@ -1,10 +1,12 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { Toast as ToastPrimitive } from 'radix-ui'
 import { cn } from '../lib/utils'
 import { Button } from './button'
 import { useSatinLabels, type SatinLabelSet } from './labels'
+import { Spinner } from './spinner'
 
 /**
  * Toast, 1:1 with the uiKit `Toast` set (3650:17696): intent neutral, info, success, warning or
@@ -36,6 +38,12 @@ import { useSatinLabels, type SatinLabelSet } from './labels'
  * it's absolutely placed, so the card keeps its size. Hidden under reduced motion; the toast says
  * the same without it:
  *   toast('Candidate rejected', { action: { label: 'Undo', altText: 'Undo with Ctrl+Z' }, countdown: true })
+ *
+ * `toast.promise` follows a promise on one toast: a Spinner in the tile while it runs, then the
+ * success or error look, changed in place (the card stays where it is, `onClose` waits for it
+ * to leave). Given a function instead of a promise, the error toast offers Retry, which runs it
+ * again on the same toast:
+ *   toast.promise(() => upload(file), { loading: 'Uploading…', success: 'Uploaded', error: 'Upload failed' })
  */
 export type ToastIntent = 'neutral' | 'info' | 'success' | 'warning' | 'error'
 
@@ -92,7 +100,15 @@ export interface ToastOptions {
 /** Why a toast left: its action, its close button or Escape or a swipe or a dismiss, or its time ran out. */
 export type ToastCloseReason = 'action' | 'close' | 'expire'
 type ExitReason = ToastCloseReason
-type ToastRecord = ToastOptions & { id: string; title: React.ReactNode; open: boolean; exit?: ExitReason }
+/** Where a toast from toast.promise is: its work runs, or it settled one way or the other. */
+type ToastPhase = 'loading' | 'success' | 'error'
+/** What only toast.promise sets on a record: its phase, which run it shows, and how to run it again. */
+interface PromiseFields {
+  phase?: ToastPhase
+  run?: object
+  retry?: () => void
+}
+type ToastRecord = ToastOptions & PromiseFields & { id: string; title: React.ReactNode; open: boolean; exit?: ExitReason }
 
 /** Enter, exit and re-stack, ms. A closed toast stays this long to play out. */
 const MOTION_MS = 500
@@ -114,11 +130,11 @@ function snapshot() {
   return records
 }
 
-function show(title: React.ReactNode, options: ToastOptions = {}) {
+function show(title: React.ReactNode, options: ToastOptions = {}, extra: PromiseFields = {}) {
   const id = options.id ?? `toast-${++counter}`
   const alone = listeners.size === 0
   // With no Toaster it's answered below, once; a Toaster mounted later shows it without calling back.
-  const next: ToastRecord = { ...options, id, title, open: true, onClose: alone ? undefined : options.onClose }
+  const next: ToastRecord = { ...options, ...extra, id, title, open: true, onClose: alone ? undefined : options.onClose }
   const replaced = records.find((r) => r.id === id)
   records = replaced ? records.map((r) => (r.id === id ? next : r)) : [...records, next]
   emit()
@@ -133,8 +149,22 @@ function show(title: React.ReactNode, options: ToastOptions = {}) {
   return id
 }
 
-function remove(id: string) {
-  records = records.filter((r) => r.id !== id)
+/**
+ * Changes a toast from toast.promise in place: same id, same place in the stack, same onClose,
+ * and nothing is told it closed. Only while it's open and still shows the run `expect`: a toast
+ * dismissed, or replaced under its id, stays that way.
+ */
+function update(id: string, expect: object, title: React.ReactNode, options: ToastOptions, extra: PromiseFields) {
+  const current = records.find((r) => r.id === id)
+  if (!current || !current.open || current.run !== expect) return
+  const next: ToastRecord = { ...options, ...extra, id, title, open: true, onClose: current.onClose }
+  records = records.map((r) => (r.id === id ? next : r))
+  emit()
+}
+
+/** Drops a toast that played out; one shown again under its id meanwhile stays. */
+function remove(id: string, closed?: ToastRecord) {
+  records = records.filter((r) => r.id !== id || (closed !== undefined && r !== closed))
   emit()
 }
 
@@ -142,13 +172,96 @@ function remove(id: string) {
 function close(id: string, reason: ExitReason = 'close') {
   const r = records.find((r) => r.id === id)
   if (!r || !r.open) return
-  records = records.map((r) => (r.id === id ? { ...r, open: false, exit: reason } : r))
+  const closed: ToastRecord = { ...r, open: false, exit: reason }
+  records = records.map((r) => (r.id === id ? closed : r))
   emit()
-  setTimeout(() => remove(id), MOTION_MS)
+  setTimeout(() => remove(id, closed), MOTION_MS)
   r.onClose?.(reason)
 }
 
 type Shortcut = (title: React.ReactNode, options?: Omit<ToastOptions, 'intent'>) => string
+
+/** One state of a toast.promise toast as a whole: its title and the options it shows with. */
+export type ToastPromiseState = Omit<ToastOptions, 'id' | 'onClose'> & { title: React.ReactNode }
+
+/** A state's title, or the whole state; success and error may work it out from the value or the reason. */
+type ToastPromiseMessage<A> = React.ReactNode | ToastPromiseState | ((value: A) => React.ReactNode | ToastPromiseState)
+
+export interface ToastPromiseMessages<T> {
+  /** While it runs. Intent neutral (or yours), no timer; `details` can hold a Progress. */
+  loading: React.ReactNode | ToastPromiseState
+  /** Gets the resolved value. The `toast.success` look and its time, 5 s by default. */
+  success: ToastPromiseMessage<T>
+  /** Gets the rejection. The `toast.error` look; stays until dismissed unless it sets a `duration`. */
+  error: ToastPromiseMessage<unknown>
+}
+
+const isState = (m: unknown): m is ToastPromiseState =>
+  typeof m === 'object' && m !== null && !React.isValidElement(m) && !Array.isArray(m) && 'title' in m
+
+function stateOf<A>(message: ToastPromiseMessage<A>, value: A): ToastPromiseState {
+  const m = typeof message === 'function' ? message(value) : message
+  return isState(m) ? m : { title: m }
+}
+
+/** A state from the caller's function, or `fallback` when the function throws (it's reported, not lost). */
+function safeStateOf<A>(message: ToastPromiseMessage<A>, value: A, fallback: () => ToastPromiseState): ToastPromiseState {
+  try {
+    return stateOf(message, value)
+  } catch (error) {
+    console.error('toast.promise(): a message function threw.', error)
+    return fallback()
+  }
+}
+
+function promise<T>(work: Promise<T> | (() => Promise<T>), messages: ToastPromiseMessages<T>, options: ToastOptions = {}): Promise<T> {
+  const { id: given, onClose, ...shared } = options
+  const id = given ?? `toast-${++counter}`
+  let shown: object | undefined
+
+  const start = (): Promise<T> => {
+    const before = shown
+    const run = {}
+    shown = run
+    let pending: Promise<T>
+    try {
+      pending = Promise.resolve(typeof work === 'function' ? work() : work)
+    } catch (error) {
+      pending = Promise.reject(error)
+    }
+    // The error state, or the loading title marked as failed when the error function throws.
+    const failed = (reason: unknown): ToastPromiseState =>
+      safeStateOf(messages.error, reason, () => ({ ...stateOf(messages.loading, undefined), intent: 'error' }))
+    const { title, ...loading } = stateOf(messages.loading, undefined)
+    // No timer and no countdown while it runs; the intent stays neutral unless it's given one.
+    const state: ToastOptions = { ...shared, ...loading, duration: Infinity, countdown: false }
+    if (before) update(id, before, title, state, { phase: 'loading', run })
+    else show(title, { ...state, id, onClose }, { phase: 'loading', run })
+
+    const fail = (reason: unknown) => {
+      const { title, ...failure } = failed(reason)
+      // Work it can start again gets Retry, on this same toast, unless the error brings its own action.
+      // Only while this run is the one shown, so a second click can't start it twice.
+      const retry =
+        typeof work === 'function' && !failure.action ? () => void (shown === run && start().catch(() => {})) : undefined
+      update(id, run, title, { ...shared, intent: 'error', duration: Infinity, ...failure }, { phase: 'error', run, retry })
+    }
+    pending.then((value) => {
+      let settled: ToastPromiseState
+      try {
+        settled = stateOf(messages.success, value)
+      } catch (error) {
+        // A success function that throws shows the error state instead of spinning on.
+        console.error('toast.promise(): the success function threw.', error)
+        return fail(error)
+      }
+      const { title, ...success } = settled
+      update(id, run, title, { ...shared, intent: 'success', ...success }, { phase: 'success', run })
+    }, fail)
+    return pending
+  }
+  return start()
+}
 
 /** Show a toast. Returns its id, which `toast.dismiss(id)` takes. */
 export const toast = Object.assign((title: React.ReactNode, options?: ToastOptions) => show(title, options), {
@@ -156,6 +269,13 @@ export const toast = Object.assign((title: React.ReactNode, options?: ToastOptio
   success: ((title, options) => show(title, { ...options, intent: 'success' })) as Shortcut,
   warning: ((title, options) => show(title, { ...options, intent: 'warning' })) as Shortcut,
   error: ((title, options) => show(title, { ...options, intent: 'error' })) as Shortcut,
+  /**
+   * One toast that follows a promise (or a function that returns one): loading, then success or
+   * error, changed in place. `options` go to every state (id, description, details, closeButton,
+   * icon, onClose); a state's own options win. Returns the promise, which settles as the work
+   * does. Dismissed while it runs, the toast stays closed when the work settles.
+   */
+  promise,
   /** Close one toast, or all of them. */
   dismiss: (id?: string) => {
     for (const r of id === undefined ? records : records.filter((r) => r.id === id)) close(r.id)
@@ -244,6 +364,52 @@ function ToastDetails({ icon, children }: { icon?: boolean; children: React.Reac
 }
 
 /** What sits on the card: the icon tile, title and description, the action and the close. */
+/**
+ * The tile of a toast.promise toast: the Spinner and the intent's glyph on one cell, crossfading
+ * (200 ms, opacity only) as the phase changes, while the tile's colours follow the intent. Going
+ * back to loading (Retry), the error glyph fades out as it was and the spinner fades in; the
+ * spinner is only mounted while it shows or fades.
+ */
+function PhaseTile({ intent, phase }: { intent: ToastIntent; phase: ToastPhase }) {
+  const loading = phase === 'loading'
+  const [glyph, setGlyph] = React.useState<ToastIntent>(intent)
+  if (!loading && glyph !== intent) setGlyph(intent)
+  const [spinning, setSpinning] = React.useState(loading)
+  if (loading && !spinning) setSpinning(true)
+  // Unmounted once its fade is over. A timer, not transitionend: work that settles before the
+  // first style pass never runs the transition, and the spinner would turn unseen for good.
+  React.useEffect(() => {
+    if (loading || !spinning) return
+    const timer = setTimeout(() => setSpinning(false), 250)
+    return () => clearTimeout(timer)
+  }, [loading, spinning])
+  const layer = 'grid place-items-center transition-opacity duration-(--duration-base) ease-(--ease-out)'
+  return (
+    <div
+      data-slot="toast-icon"
+      data-phase={phase}
+      className={cn(
+        'grid size-9 shrink-0 place-items-center rounded-md *:col-start-1 *:row-start-1',
+        'transition-colors duration-(--duration-base) ease-(--ease-out)',
+        tile[intent],
+      )}
+    >
+      {spinning && (
+        <span
+          // Fades in as it mounts too (@starting-style): on Retry it crosses the error glyph going out.
+          className={cn(layer, 'starting:opacity-0', !loading && 'opacity-0')}
+        >
+          <Spinner label={null} />
+        </span>
+      )}
+      <span aria-hidden className={cn(layer, loading && 'opacity-0')}>
+        <IntentIcon intent={glyph} />
+      </span>
+    </div>
+  )
+}
+
+/** What sits on the card: the icon tile, title and description, the action and the close. */
 function ToastContent({
   title,
   description,
@@ -251,28 +417,46 @@ function ToastContent({
   action,
   closeButton,
   icon,
+  phase,
   onAction,
+  onRetry,
 }: Pick<ToastProps, 'title' | 'description' | 'action' | 'closeButton' | 'icon'> & {
   intent: ToastIntent
+  phase?: ToastPhase
   onAction?: () => void
+  /** toast.promise's error: Retry in the action's place, which runs the work again and keeps the toast. */
+  onRetry?: () => void
 }) {
   const labels = useSatinLabels()
   const text = (t: ToastText) => (typeof t === 'function' ? t(labels) : t)
   return (
     <>
-      {icon && (
-        <div className={cn('grid size-9 shrink-0 place-items-center rounded-md', tile[intent])}>
-          <IntentIcon intent={intent} />
-        </div>
-      )}
+      {icon &&
+        (phase ? (
+          <PhaseTile intent={intent} phase={phase} />
+        ) : (
+          <div className={cn('grid size-9 shrink-0 place-items-center rounded-md', tile[intent])}>
+            <IntentIcon intent={intent} />
+          </div>
+        ))}
       <div className="flex min-w-0 flex-1 flex-col text-sm">
-        <ToastPrimitive.Title className="leading-5 font-medium text-text-default">{title}</ToastPrimitive.Title>
+        <ToastPrimitive.Title data-slot="toast-title" className="leading-5 font-medium text-text-default">
+          {title}
+        </ToastPrimitive.Title>
         {description ? (
-          <ToastPrimitive.Description className="mt-0.5 leading-[18px] text-text-muted">{description}</ToastPrimitive.Description>
+          <ToastPrimitive.Description data-slot="toast-description" className="mt-0.5 leading-[18px] text-text-muted">
+            {description}
+          </ToastPrimitive.Description>
         ) : null}
       </div>
-      {(action || closeButton) && (
+      {(action || onRetry || closeButton) && (
         <div className="flex shrink-0 items-center gap-1">
+          {/* Not a Radix action: that one closes the toast, and Retry keeps it. The toast stays, so it can be reached. */}
+          {onRetry && !action && (
+            <Button variant="secondary" onClick={onRetry}>
+              {labels.retry}
+            </Button>
+          )}
           {action && (
             <ToastPrimitive.Action asChild altText={text(action.altText ?? action.label)}>
               <Button
@@ -433,7 +617,23 @@ interface StackedToastProps {
  * the `li` (the Radix root) takes its place in the stack, the card inside slides in and out.
  */
 function StackedToast({ record, index, paused, y, scale, height, beyond, contentVisible, onMeasure, onForget }: StackedToastProps) {
-  const { id, title, open, duration: given, exit, intent = 'neutral', icon = true, closeButton = true, details, countdown, onClose: _onClose, ...options } = record
+  const {
+    id,
+    title,
+    open,
+    duration: given,
+    exit,
+    intent = 'neutral',
+    icon = true,
+    closeButton = true,
+    details,
+    countdown,
+    phase,
+    retry,
+    run: _run,
+    onClose: _onClose,
+    ...options
+  } = record
   const duration = given || DEFAULT_DURATION
   const running = open && !paused
 
@@ -486,6 +686,16 @@ function StackedToast({ record, index, paused, y, scale, height, beyond, content
 
   const inPlace = entered && open
 
+  // Retry takes its button away while the work runs again, so focus it had goes to the toast.
+  const onRetry = retry
+    ? () => {
+        const root = rootRef.current
+        const inside = !!root?.contains(document.activeElement)
+        retry()
+        if (inside) root?.focus()
+      }
+    : undefined
+
   return (
     <ToastPrimitive.Root
       ref={rootRef}
@@ -533,7 +743,16 @@ function StackedToast({ record, index, paused, y, scale, height, beyond, content
         >
           {/* Always this shape, so details coming or going never remount (and blur) the row. */}
           <div className="flex w-full min-w-0 items-center gap-2.5">
-            <ToastContent title={title} intent={intent} icon={icon} closeButton={closeButton} onAction={() => close(id, 'action')} {...options} />
+            <ToastContent
+              title={title}
+              intent={intent}
+              icon={icon}
+              closeButton={closeButton}
+              phase={phase}
+              onAction={() => close(id, 'action')}
+              onRetry={onRetry}
+              {...options}
+            />
           </div>
           {details ? <ToastDetails icon={icon}>{details}</ToastDetails> : null}
           {/* Placed against the card, so it sits on its bottom edge; it fades with the content behind the front toast. */}
@@ -542,7 +761,41 @@ function StackedToast({ record, index, paused, y, scale, height, beyond, content
           ) : null}
         </div>
       </div>
+      {phase ? <PhaseAnnounce phase={phase} root={rootRef} /> : null}
     </ToastPrimitive.Root>
+  )
+}
+
+/**
+ * Radix reads a toast out once, when it appears; a toast.promise toast changes after that. So
+ * each change of phase after the first is read from a live region of its own (outside the toast,
+ * so it isn't read again from inside it): the new title and description, at once for an error,
+ * politely otherwise. Placed in the body, as Radix places its own.
+ */
+function PhaseAnnounce({ phase, root }: { phase: ToastPhase; root: React.RefObject<HTMLLIElement | null> }) {
+  const [text, setText] = React.useState('')
+  const [first] = React.useState(phase)
+  const [changed, setChanged] = React.useState(false)
+  if (phase !== first && !changed) setChanged(true)
+  // The region exists, empty, from the toast's first phase on (on the client only), so screen
+  // readers already watch it when the words come.
+  const [mounted, setMounted] = React.useState(false)
+  React.useEffect(() => setMounted(true), [])
+  React.useEffect(() => {
+    if (!changed) return
+    const card = root.current
+    const read = (slot: string) => card?.querySelector(`[data-slot="${slot}"]`)?.textContent ?? ''
+    // Emptied, then a frame later the words: the same words twice (two failures) are read again.
+    setText('')
+    const frame = requestAnimationFrame(() => setText([read('toast-title'), read('toast-description')].filter(Boolean).join(' ')))
+    return () => cancelAnimationFrame(frame)
+  }, [phase, changed, root])
+  if (!mounted) return null
+  return createPortal(
+    <div data-slot="toast-announce" role="status" aria-live={phase === 'error' ? 'assertive' : 'polite'} aria-atomic className="sr-only">
+      {text}
+    </div>,
+    document.body,
   )
 }
 

@@ -352,3 +352,283 @@ describe('Toast onClose', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 })
+
+/* ---------- toast.promise: one toast that follows the work ---------- */
+
+/** A promise the test settles by hand. */
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+const settle = (fn: () => void) =>
+  act(async () => {
+    fn()
+    await Promise.resolve()
+  })
+const tile = () => document.querySelector<HTMLElement>('[data-slot="toast-icon"]')
+const card = () => document.querySelector<HTMLElement>('[data-slot="toast"]')
+/** Text on the card, not the live region that reads it out. */
+const onCard = { selector: '[data-slot="toast-title"], [data-slot="toast-description"]' }
+
+describe('toast.promise', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    act(() => toast.dismiss())
+    tick(600)
+    vi.useRealTimers()
+  })
+
+  it('shows a spinner while it runs, then success on the same toast, and closes once', async () => {
+    const onClose = vi.fn()
+    const work = deferred<{ name: string }>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(work.promise, { loading: 'Uploading…', success: (file) => `${file.name} uploaded`, error: 'Upload failed' }, { onClose })
+    })
+    const li = card()
+    expect(screen.getByText('Uploading…', onCard)).toBeTruthy()
+    expect(li?.dataset.intent).toBe('neutral')
+    expect(tile()?.dataset.phase).toBe('loading')
+    expect(tile()?.querySelector('[data-slot="spinner"]')).toBeTruthy()
+    // No timer while it runs.
+    tick(60_000)
+    expect(screen.getByText('Uploading…', onCard)).toBeTruthy()
+
+    await settle(() => work.resolve({ name: 'brief.pdf' }))
+    expect(screen.getByText('brief.pdf uploaded', onCard)).toBeTruthy()
+    expect(card()).toBe(li)
+    expect(li?.dataset.intent).toBe('success')
+    expect(tile()?.dataset.phase).toBe('success')
+    expect(onClose).not.toHaveBeenCalled()
+
+    // Then a success toast's time, 5 s.
+    tick(4999)
+    expect(onClose).not.toHaveBeenCalled()
+    tick(1)
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('expire')
+    tick(600)
+    expect(screen.queryByText('brief.pdf uploaded', onCard)).toBeNull()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('stays on an error, and Retry runs the work again on the same toast', async () => {
+    const onClose = vi.fn()
+    const runs = [deferred<string>(), deferred<string>()]
+    const work = vi.fn(() => runs[work.mock.calls.length - 1].promise)
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(work, { loading: 'Exporting…', success: 'Exported', error: (e) => `Export failed: ${(e as Error).message}` }, { onClose }).catch(() => {})
+    })
+    const li = card()
+    await settle(() => runs[0].reject(new Error('timeout')))
+    expect(screen.getByText('Export failed: timeout', onCard)).toBeTruthy()
+    expect(li?.dataset.intent).toBe('error')
+    tick(60_000)
+    expect(screen.getByText('Export failed: timeout', onCard)).toBeTruthy()
+
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    act(() => retry.focus())
+    act(() => void fireEvent.click(retry))
+    expect(work).toHaveBeenCalledTimes(2)
+    expect(card()).toBe(li)
+    expect(screen.getByText('Exporting…', onCard)).toBeTruthy()
+    expect(tile()?.dataset.phase).toBe('loading')
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    // Its button went away, so focus is on the toast.
+    expect(document.activeElement).toBe(li)
+
+    await settle(() => runs[1].resolve('ok'))
+    expect(screen.getByText('Exported', onCard)).toBeTruthy()
+    expect(card()).toBe(li)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('offers no Retry for a promise it can’t start again, or when the error brings its own action', async () => {
+    const onReport = vi.fn()
+    const first = deferred<void>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(first.promise, { loading: 'Saving…', success: 'Saved', error: 'Not saved' }, { id: 'a' }).catch(() => {})
+    })
+    await settle(() => first.reject(new Error('x')))
+    expect(screen.getByText('Not saved', onCard)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    act(() => toast.dismiss())
+    tick(600)
+
+    const second = deferred<void>()
+    act(() => {
+      void toast
+        .promise(() => second.promise, {
+          loading: 'Saving…',
+          success: 'Saved',
+          error: { title: 'Not saved', description: 'The server is down.', action: { label: 'Report', onClick: onReport } },
+        })
+        .catch(() => {})
+    })
+    await settle(() => second.reject(new Error('x')))
+    expect(screen.getByText('The server is down.', onCard)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    act(() => void fireEvent.click(screen.getByRole('button', { name: 'Report' })))
+    expect(onReport).toHaveBeenCalledOnce()
+  })
+
+  it('takes whole states, with the shared options under them', async () => {
+    const work = deferred<number>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(
+        work.promise,
+        {
+          loading: { title: 'Importing contacts', details: <div role="progressbar" aria-label="Import" /> },
+          success: (count) => ({ title: `${count} contacts imported`, action: { label: 'View' }, countdown: true }),
+          error: 'Import failed',
+        },
+        { description: 'From people.csv', closeButton: false },
+      )
+    })
+    expect(screen.getByRole('progressbar', { name: 'Import' })).toBeTruthy()
+    expect(screen.getByText('From people.csv', onCard)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+    expect(bar()).toBeNull()
+
+    await settle(() => work.resolve(42))
+    expect(screen.getByText('42 contacts imported', onCard)).toBeTruthy()
+    expect(screen.getByText('From people.csv', onCard)).toBeTruthy()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.getByRole('button', { name: 'View' })).toBeTruthy()
+    expect(bar()).toBeTruthy()
+  })
+
+  it('stays closed when it was dismissed while the work ran', async () => {
+    const onClose = vi.fn()
+    const work = deferred<void>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(work.promise, { loading: 'Syncing…', success: 'Synced', error: 'Sync failed' }, { id: 'sync', onClose })
+    })
+    act(() => toast.dismiss('sync'))
+    expect(onClose).toHaveBeenCalledExactlyOnceWith('close')
+    tick(600)
+    await settle(() => work.resolve())
+    expect(screen.queryByText('Synced', onCard)).toBeNull()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('leaves a toast shown again under its id alone', async () => {
+    const work = deferred<void>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(work.promise, { loading: 'Syncing…', success: 'Synced', error: 'Sync failed' }, { id: 'sync' })
+    })
+    act(() => {
+      toast('Sync cancelled', { id: 'sync', duration: Infinity })
+    })
+    await settle(() => work.resolve())
+    expect(screen.getByText('Sync cancelled', onCard)).toBeTruthy()
+    expect(screen.queryByText('Synced', onCard)).toBeNull()
+  })
+
+  it('returns the work’s promise, and takes work that throws at once', async () => {
+    renderWithSatin(<Toaster />)
+    let result: Promise<string> | undefined
+    act(() => {
+      result = toast.promise(Promise.resolve('done'), { loading: 'Working…', success: 'Done', error: 'Failed' })
+    })
+    await expect(result).resolves.toBe('done')
+
+    let thrown: Promise<never> | undefined
+    act(() => {
+      thrown = toast.promise(
+        () => {
+          throw new Error('bad input')
+        },
+        { loading: 'Working…', success: 'Done', error: (e) => (e as Error).message },
+        { id: 'throws' },
+      )
+    })
+    await expect(thrown).rejects.toThrow('bad input')
+    await act(async () => {})
+    expect(screen.getByText('bad input', onCard)).toBeTruthy()
+  })
+
+  it('shows the error when the success function throws, instead of spinning on', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const work = deferred<{ name: string } | undefined>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(work.promise, { loading: 'Saving…', success: (u) => `Saved ${u!.name}`, error: 'Not saved' })
+    })
+    await settle(() => work.resolve(undefined))
+    expect(screen.getByText('Not saved', onCard)).toBeTruthy()
+    expect(card()?.dataset.intent).toBe('error')
+    expect(error).toHaveBeenCalled()
+    error.mockRestore()
+  })
+
+  it('keeps a toast shown again under its id while the dismissed one plays out', async () => {
+    const onClose = vi.fn()
+    const first = deferred<void>()
+    renderWithSatin(<Toaster />)
+    act(() => {
+      void toast.promise(first.promise, { loading: 'Uploading…', success: 'Uploaded', error: 'Failed' }, { id: 'upload' })
+    })
+    act(() => toast.dismiss('upload'))
+    tick(100)
+    const second = deferred<void>()
+    act(() => {
+      void toast.promise(second.promise, { loading: 'Uploading again…', success: 'Uploaded', error: 'Failed' }, { id: 'upload', onClose })
+    })
+    tick(600)
+    expect(screen.getByText('Uploading again…', onCard)).toBeTruthy()
+    await settle(() => second.resolve())
+    expect(screen.getByText('Uploaded', onCard)).toBeTruthy()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('takes the spinner away once it has faded, even when the work settled at once', async () => {
+    renderWithSatin(<Toaster />)
+    await act(async () => {
+      void toast.promise(Promise.resolve(1), { loading: 'Working…', success: 'Done', error: 'Failed' })
+    })
+    expect(tile()?.dataset.phase).toBe('success')
+    tick(250)
+    expect(tile()?.querySelector('[data-slot="spinner"]')).toBeNull()
+  })
+
+  it('reads out where it landed, and says Retry in the app’s words', async () => {
+    const work = deferred<void>()
+    renderWithSatin(<Toaster />, { labels: { retry: 'Ponów' } })
+    act(() => {
+      void toast.promise(() => work.promise, { loading: 'Wysyłanie…', success: 'Wysłano', error: { title: 'Nie wysłano', description: 'Brak sieci.' } }).catch(() => {})
+    })
+    await settle(() => work.reject(new Error('offline')))
+    tick(16)
+    const region = document.querySelector<HTMLElement>('[data-slot="toast-announce"]')
+    expect(region?.getAttribute('aria-live')).toBe('assertive')
+    expect(region?.textContent).toBe('Nie wysłano Brak sieci.')
+    expect(screen.getByRole('button', { name: 'Ponów' })).toBeTruthy()
+  })
+})
+
+describe('toast.promise, accessibility', () => {
+  it.each(['light', 'dark'] as const)('has no axe violations while loading and after an error in %s', async (theme) => {
+    renderWithSatin(<Toaster />, { theme })
+    let fail!: (e: unknown) => void
+    act(() => {
+      void toast
+        .promise(() => new Promise((_, reject) => (fail = reject)), { loading: 'Uploading…', success: 'Uploaded', error: 'Upload failed' })
+        .catch(() => {})
+    })
+    await expectNoAxeViolations()
+    await act(async () => fail(new Error('x')))
+    await expectNoAxeViolations()
+  })
+})

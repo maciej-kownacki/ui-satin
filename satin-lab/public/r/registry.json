@@ -2167,7 +2167,8 @@
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/button.json",
-        "https://uisatin.dev/r/labels.json"
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/spinner.json"
       ],
       "docs": "Toast docs: https://uisatin.dev/components/toast",
       "meta": {

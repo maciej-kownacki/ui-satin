@@ -33,3 +33,22 @@ export function ToastTypes() {
     </Toaster>
   )
 }
+
+// toast.promise: a promise or a function, titles or whole states, the value typed through.
+declare function upload(): Promise<{ name: string; size: number }>
+export const uploaded: Promise<{ name: string }> = toast.promise(upload, {
+  loading: 'Uploading…',
+  success: (file) => `${file.name} uploaded`,
+  error: (reason) => ({ title: 'Upload failed', description: String(reason), duration: 8000 }),
+})
+toast.promise(upload(), {
+  loading: { title: 'Uploading…', details: <span /> },
+  success: { title: 'Uploaded', action: { label: 'Open' }, countdown: true },
+  error: <b>Failed</b>,
+}, { id: 'upload', closeButton: false, onClose: (reason: ToastCloseReason) => void reason })
+// @ts-expect-error the value is a file, which has no `count`
+toast.promise(upload, { loading: 'Uploading…', success: (file) => `${file.count}`, error: 'Failed' })
+// @ts-expect-error a state has no id of its own; it goes in the shared options
+toast.promise(upload, { loading: { title: 'Uploading…', id: 'x' }, success: 'Done', error: 'Failed' })
+// @ts-expect-error loading has no value to work from
+toast.promise(upload, { loading: () => 'Uploading…', success: 'Done', error: 'Failed' })

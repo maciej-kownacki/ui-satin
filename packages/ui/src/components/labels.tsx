@@ -90,6 +90,7 @@ export const defaultLabels = {
   loading: 'Loading',
   submit: 'Submit',
   done: 'Done',
+  retry: 'Retry',
   opensInNewTab: '(opens in a new tab)',
   showPassword: 'Show password',
   hidePassword: 'Hide password',
