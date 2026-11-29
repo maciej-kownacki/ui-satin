@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Slot } from 'radix-ui'
 import { FocusScope } from 'radix-ui/internal'
-import { ArrowRight, Edit, Maximize, Minus, SquareCursor, Xmark } from 'iconoir-react'
+import { Edit, Maximize, Minus, SquareCursor, Xmark } from 'iconoir-react'
 import { AgentLoading, TetrisMark, TetrisStill } from '@uisatin/ui/agent-loading'
 import { Button } from '@uisatin/ui/button'
 import { useSatinLabels } from '@uisatin/ui/labels'
@@ -34,8 +34,8 @@ import { Tooltip, type TooltipProps } from '@uisatin/ui/tooltip'
  *   between `minWidth` and `maxWidth` and never wider than its box; 600 high or the room above
  *   the launcher.
  * - Starters: "Where should we start?" over a list of `starters`; a click sends the starter's
- *   `prompt` (or label) with its id. A row lights up on hover (bg/hover), its lines go and an
- *   arrow shows at its end. Start a new chat stops a running answer, calls `onNewChat`
+ *   `prompt` (or label) with its id. One highlight (bg/hover) glides to the hovered row and its
+ *   lines go. Start a new chat stops a running answer, calls `onNewChat`
  *   (the app clears `messages`) and moves focus to the field.
  * - Messages are the app's (`messages`). An assistant message while `status` is `working` shows
  *   AgentLoading with `workingLabel` and the time since `startedAt`; while `streaming` its text
@@ -1012,7 +1012,7 @@ export function ChatWidget({
                     onSend?.(starter.prompt ?? starter.label, { starterId: starter.id })
                   }}
                   className={cn(
-                    'group/starter -mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
+                    '-mx-2 flex w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-lg px-2 py-3 text-start text-sm font-medium text-text-default outline-none',
                     'transition-colors duration-(--duration-fast)',
                     // The row's own fill until the glide runs (the server render, before it mounts).
                     !starterGlide.ready && 'hover:bg-bg-hover',
@@ -1023,11 +1023,6 @@ export function ChatWidget({
                 >
                   {starter.icon}
                   <span className="min-w-0 flex-1 truncate">{starter.label}</span>
-                  <ArrowRight
-                    aria-hidden
-                    data-slot="chat-widget-starter-arrow"
-                    className="opacity-0 transition-opacity duration-(--duration-fast) group-hover/starter:opacity-100 group-focus-visible/starter:opacity-100 rtl:-scale-x-100"
-                  />
                 </button>
               </li>
             ))}
