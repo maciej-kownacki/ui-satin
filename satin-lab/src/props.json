@@ -7137,7 +7137,7 @@
   },
   "product-card": {
     "ProductPrice": {
-      "description": "The price: the current amount (semibold, tabular) and, on a sale, the compare-at amount struck through (read \"was €79\") and a red Sale badge. It wraps under a narrow card rather than clip. Not a live region: the card announces a change. Other props, `ref` included, go to its `div`.",
+      "description": "The price: the current amount (16px semibold, tabular) and, on a sale, the compare-at amount struck through (read \"was €79\") and a red Sale badge. It wraps under a narrow card rather than clip. Not a live region: the card announces a change. Other props, `ref` included, go to its `div`.",
       "type": "ProductPriceProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'children'>"

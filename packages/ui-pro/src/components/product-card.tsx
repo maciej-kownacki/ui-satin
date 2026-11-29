@@ -299,7 +299,7 @@ export interface ProductPriceProps extends Omit<React.ComponentProps<'div'>, 'ch
 }
 
 /**
- * The price: the current amount (semibold, tabular) and, on a sale, the compare-at amount struck
+ * The price: the current amount (16px semibold, tabular) and, on a sale, the compare-at amount struck
  * through (read "was €79") and a red Sale badge. It wraps under a narrow card rather than clip.
  * Not a live region: the card announces a change. Other props, `ref` included, go to its `div`.
  */
@@ -314,7 +314,7 @@ export function ProductPrice({ price, compareAtPrice, currency, saleBadge = true
       className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', className)}
       {...props}
     >
-      <span className="text-base leading-(--text-base--line-height) font-semibold whitespace-nowrap text-text-default tabular-nums">{fmt(price)}</span>
+      <span className="text-lg leading-(--text-lg--line-height) font-semibold whitespace-nowrap text-text-default tabular-nums">{fmt(price)}</span>
       {sale && (
         <>
           <span className="sr-only">{labels.productWas(fmt(compareAtPrice))}</span>
