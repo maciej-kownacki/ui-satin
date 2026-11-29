@@ -222,6 +222,51 @@ const FOLD_MS = 200
 const OPEN_MS = 250
 /** --duration-fast (motion.css), ms: the leaving layer's fade on the way back. */
 const FADE_MS = 150
+/**
+ * Something new arriving in the view (a turn, the answer, its artifact and actions, the starters
+ * after New chat): it fades up from 4px below and 2px of blur over --duration-slow, on --ease-out.
+ * The actions under an artifact follow 60ms later. Transform, opacity and filter only, so nothing
+ * around it moves. A script, not a CSS animation:
+ * the panel hides with display: none while minimised, and a CSS animation would play again on
+ * every restore.
+ */
+const RISE_MS = 250
+function rise(el: HTMLElement | null, delay = 0) {
+  if (!el || !canAnimate(el)) return
+  el.animate(
+    [
+      { opacity: 0, transform: 'translateY(4px)', filter: 'blur(2px)' },
+      { opacity: 1, transform: 'none', filter: 'blur(0)' },
+    ],
+    { duration: RISE_MS, delay, easing: EASE_OUT, fill: 'backwards' },
+  )
+}
+/**
+ * A div that rises (`rise`): when it mounts with `enter` (read once, at mount), or when `play`
+ * turns on.
+ */
+function Rise({
+  enter = false,
+  play = false,
+  delay = 0,
+  ...props
+}: React.ComponentProps<'div'> & { enter?: boolean; play?: boolean; delay?: number }) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const entering = React.useRef(enter)
+  const played = React.useRef(play || enter)
+  React.useLayoutEffect(() => {
+    if (entering.current) rise(ref.current, delay)
+    // Read once, at mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  React.useLayoutEffect(() => {
+    if (play && !played.current) rise(ref.current, delay)
+    played.current = play
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [play])
+  return <div ref={ref} {...props} />
+}
+
 /** Window to launcher, px. */
 const GAP = 16
 /** Window to the box's far edges, px; also full screen's inset. */
@@ -471,10 +516,14 @@ export function ChatWidget({
     runs.current.forEach((a) => a.cancel())
     runs.current = []
     if (!leaving || !panel || !pill) return
-    const pw = panel.offsetWidth
-    const ph = panel.offsetHeight
-    const lw = pill.offsetWidth
-    const lh = pill.offsetHeight
+    // Rects, unrounded; the runs were cancelled above, so neither carries a transform of ours, and a
+    // scaled ancestor scales both alike, which the ratios cancel out.
+    const pr = panel.getBoundingClientRect()
+    const lr = pill.getBoundingClientRect()
+    const pw = pr.width
+    const ph = pr.height
+    const lw = lr.width
+    const lh = lr.height
     // Not laid out (nothing to scale about): a cut.
     if (!pw || !lw) {
       setLeaving(null)
@@ -589,7 +638,9 @@ export function ChatWidget({
     flips.current = []
     const last = panel.getBoundingClientRect()
     // A scaled ancestor (the docs' card previews) scales rects but not the translate.
-    const k = panel.offsetWidth ? last.width / panel.offsetWidth : 0
+    // Its laid-out width, unrounded (offsetWidth rounds); where none is computed, no ancestor scale.
+    const layoutWidth = parseFloat(getComputedStyle(panel).width) || last.width
+    const k = layoutWidth ? last.width / layoutWidth : 0
     if (!last.width || !last.height || !k) return
     const sx = from.rect.width / last.width
     const sy = from.rect.height / last.height
@@ -683,6 +734,12 @@ export function ChatWidget({
   // The thread follows the newest words while the reader is at the bottom; scrolled up, it stays.
   // Back from minimised or closed: the reader's place, or the newest words if they were following.
   const shown = open && !minimized
+  // The window was on screen at the last commit: what mounts now is new to the reader and rises.
+  // What is there when the window opens arrives with the window.
+  const seen = React.useRef(false)
+  React.useEffect(() => {
+    seen.current = shown
+  })
   React.useLayoutEffect(() => {
     const saved = savedScroll.current
     if (!shown || !saved) return
@@ -708,7 +765,7 @@ export function ChatWidget({
     const toggle = (e.target as Element).closest('[aria-expanded]')
     if (!turns || !toggle || !turns.contains(toggle)) return
     stick.current = false
-    turns.style.minHeight = `${turns.offsetHeight}px`
+    turns.style.minHeight = getComputedStyle(turns).height
   }
   const trimSlack = (thread: HTMLElement) => {
     const turns = turnsRef.current
@@ -846,7 +903,7 @@ export function ChatWidget({
   const centred = fullscreen && 'mx-auto w-full max-w-[640px]'
 
   const startersView = (
-    <div data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto px-4')}>
+    <Rise enter={seen.current} data-slot="chat-widget-starters" className={cn('flex min-h-0 flex-1 flex-col justify-end gap-6 overflow-y-auto px-4')}>
       <div data-slot="chat-widget-welcome" className={cn('flex flex-col gap-1', centred)}>
         <p className="text-lg font-semibold text-text-default">{labels.chatWelcomeTitle}</p>
         <p className="text-base text-text-muted">{labels.chatWelcomeDescription}</p>
@@ -887,7 +944,7 @@ export function ChatWidget({
           ))}
         </ul>
       )}
-    </div>
+    </Rise>
   )
 
   const threadView = (
@@ -911,7 +968,7 @@ export function ChatWidget({
     >
       <div ref={turnsRef} data-slot="chat-widget-turns" className="flex flex-col gap-6 py-2">
         {messages.map((m) => (
-          <div key={m.id} data-slot="chat-widget-turn" data-role={m.role} className={cn('w-full', centred)}>
+          <Rise key={m.id} enter={seen.current} data-slot="chat-widget-turn" data-role={m.role} className={cn('w-full', centred)}>
             {m.role === 'user' ? (
               <Message role="user">{m.content ?? m.text}</Message>
             ) : (
@@ -925,7 +982,7 @@ export function ChatWidget({
                 actionsProps={messageActionsProps?.(m)}
               />
             )}
-          </div>
+          </Rise>
         ))}
       </div>
     </div>
@@ -1205,31 +1262,29 @@ function AssistantTurn({ message, live, flush, written, onWritten, elapsed, acti
     )
 
   return (
-    <div data-slot="chat-widget-answer" className="flex flex-col gap-3">
+    // Taking the working line's place, a live answer rises in.
+    <Rise enter={live} data-slot="chat-widget-answer" className="flex flex-col gap-3">
       <Message role="assistant" thinking={message.steps} thinkingLabel={message.thinkingLabel} actions={false}>
         {body}
       </Message>
       {/* Once the words are written, as the actions: it reads after them, and is not kept before. */}
       {written && message.artifact != null && (
-        <div
-          data-slot="chat-widget-artifact"
-          className={cn('w-full min-w-0', live && 'animate-[satin-fade-in_var(--duration-base)_var(--ease-out)] motion-reduce:animate-none')}
-        >
+        <Rise enter={live} data-slot="chat-widget-artifact" className="w-full min-w-0">
           {message.artifact}
-        </div>
+        </Rise>
       )}
       {/* The row is there from the start, so nothing moves when the actions fade in. */}
-      <div
+      <Rise
+        play={written && live}
+        // A beat after the artifact above it, so the two don't land as one block.
+        delay={message.artifact != null ? 60 : 0}
         data-slot="chat-widget-message-actions"
         aria-hidden={!written || undefined}
         inert={!written}
-        className={cn(
-          !written && 'invisible',
-          written && live && 'animate-[satin-fade-in_var(--duration-base)_var(--ease-out)] motion-reduce:animate-none',
-        )}
+        className={cn(!written && 'invisible')}
       >
         <MessageActions timestamp={message.timestamp} {...actionsProps} />
-      </div>
-    </div>
+      </Rise>
+    </Rise>
   )
 }

@@ -278,8 +278,7 @@ describe('ChatWidget', () => {
     })
     const was = Element.prototype.animate
     Element.prototype.animate = animate as unknown as typeof Element.prototype.animate
-    const sizes = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(480)
-    const heights = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
+    const sizes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 480, 600))
     try {
       renderWithSatin(<Chat defaultOpen />)
       fireEvent.click(screen.getByRole('button', { name: 'Minimise' }))
@@ -299,7 +298,6 @@ describe('ChatWidget', () => {
     } finally {
       Element.prototype.animate = was
       sizes.mockRestore()
-      heights.mockRestore()
     }
   })
 
@@ -315,9 +313,6 @@ describe('ChatWidget', () => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const full = this.closest('[data-view="fullscreen"]') != null
       return (full ? new DOMRect(8, 8, 1000, 700) : new DOMRect(400, 100, 480, 600)) as DOMRect
-    })
-    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.closest('[data-view="fullscreen"]') != null ? 1000 : 480
     })
     try {
       renderWithSatin(<Chat defaultOpen />)
@@ -338,7 +333,6 @@ describe('ChatWidget', () => {
     } finally {
       Element.prototype.animate = was
       rect.mockRestore()
-      width.mockRestore()
     }
   })
 
