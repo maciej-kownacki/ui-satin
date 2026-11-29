@@ -3053,7 +3053,7 @@
       "name": "review-queue",
       "type": "registry:ui",
       "title": "Review queue",
-      "description": "Agent drafts gone through one at a time, Approve, Edit or Skip with the keyboard, and a summary at the end.",
+      "description": "Agent drafts gone through one at a time: Approve, Edit or Skip, arrows to move and Enter to approve, and a summary at the end.",
       "dependencies": [],
       "registryDependencies": [
         "https://uisatin.dev/r/satin-styles.json",
@@ -3068,6 +3068,7 @@
         "https://uisatin.dev/r/progress.json",
         "https://uisatin.dev/r/segmented-control.json",
         "https://uisatin.dev/r/sheet.json",
+        "https://uisatin.dev/r/step-slide.json",
         "https://uisatin.dev/r/tooltip.json"
       ],
       "docs": "Review queue docs: https://uisatin.dev/ai-patterns/review-queue",

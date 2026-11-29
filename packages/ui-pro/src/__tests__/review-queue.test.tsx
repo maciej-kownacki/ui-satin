@@ -1,7 +1,7 @@
 import * as React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, within } from '@testing-library/react'
-import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
+import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { Input } from '@uisatin/ui/input'
 import { ReviewQueue, type ReviewQueueDecisions, type ReviewQueueProps } from '../components/review-queue'
 
@@ -40,6 +40,14 @@ const button = (name: string) => screen.getByRole('button', { name })
 /** The names in the summary's list, top to bottom. */
 const listed = (list: HTMLElement) => within(list).getAllByRole('listitem').map((li) => li.querySelector('[data-slot="item-title"]')?.textContent)
 
+afterEach(() => {
+  setReducedMotion(false)
+  // @ts-expect-error: put jsdom back as it was
+  delete HTMLElement.prototype.animate
+  // @ts-expect-error: put jsdom back as it was
+  delete HTMLElement.prototype.getAnimations
+})
+
 describe('ReviewQueue', () => {
   it('shows the first item, its place and how many are reviewed', () => {
     renderWithSatin(<Queue />)
@@ -47,62 +55,133 @@ describe('ReviewQueue', () => {
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
     expect(screen.getByText('1 of 3')).toBeTruthy()
     expect(bar().getAttribute('aria-valuetext')).toBe('0 of 3 reviewed')
-    expect(button('Approve').getAttribute('aria-keyshortcuts')).toBe('A')
-    expect(button('Skip').getAttribute('aria-keyshortcuts')).toBe('S')
-    expect(button('Edit').getAttribute('aria-keyshortcuts')).toBe('E')
+    // ‹ › and Approve name their keys; Skip and Edit have none.
+    expect(button('Previous item').getAttribute('aria-keyshortcuts')).toBe('ArrowLeft')
+    expect(button('Next item').getAttribute('aria-keyshortcuts')).toBe('ArrowRight')
+    expect(button('Approve').getAttribute('aria-keyshortcuts')).toBe('Enter')
+    expect(button('Skip').hasAttribute('aria-keyshortcuts')).toBe(false)
+    expect(button('Edit').hasAttribute('aria-keyshortcuts')).toBe(false)
+    expect(document.querySelector('[data-slot="kbd-hint"]')?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('moves with J and K, slides from the side it came from and reads out the new place', async () => {
+  it('moves with ← and → and reads out the new place', async () => {
     const { user } = renderWithSatin(<Queue />)
     button('Skip').focus()
-    await user.keyboard('k')
+    await user.keyboard('{ArrowLeft}')
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
-    await user.keyboard('j')
+    await user.keyboard('{ArrowRight}')
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
-    expect(item().getAttribute('data-enter')).toBe('next')
     expect(status().textContent).toBe('Jonas Weber, 2 of 3')
-    await user.keyboard('k')
-    expect(item().getAttribute('data-enter')).toBe('prev')
+    expect(document.activeElement).toBe(button('Skip'))
+    await user.keyboard('{ArrowLeft}')
     expect(status().textContent).toBe('Anna Kowalska, 1 of 3')
+    // From the item, focus goes along to the new one, which reads its own name and place.
+    item().focus()
+    await user.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(item())
+    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
     // ‹ and › do the same.
     await user.click(button('Next item'))
-    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    expect(item().getAttribute('aria-label')).toBe('Léa Martin, 3 of 3')
   })
 
-  it('approves with A and skips with S, moving on and saying what happened', async () => {
+  it('mirrors the arrows right to left', async () => {
+    const { user } = renderWithSatin(<Queue style={{ direction: 'rtl' }} />)
+    expect(button('Previous item').getAttribute('aria-keyshortcuts')).toBe('ArrowRight')
+    expect(button('Next item').getAttribute('aria-keyshortcuts')).toBe('ArrowLeft')
+    item().focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    await user.keyboard('{ArrowRight}')
+    expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+  })
+
+  it('slides the next item in as DecisionCard’s questions do: from the end side, back from the start side, the summary too, not under reduced motion', async () => {
+    const calls: { el: Element; keyframes: Keyframe[] }[] = []
+    HTMLElement.prototype.animate = function animate(this: HTMLElement, keyframes: Keyframe[]) {
+      calls.push({ el: this, keyframes })
+      return { finished: Promise.resolve(), cancel: () => {} }
+    } as unknown as HTMLElement['animate']
+    HTMLElement.prototype.getAnimations = () => []
+    /** Where each slide started the element it moved (jsdom has no width: just the 24px gap). */
+    const starts = (el: Element) => calls.filter((c) => c.el === el && 'transform' in c.keyframes[0]).map((c) => c.keyframes[0].transform)
+    const { user } = renderWithSatin(<Queue defaultDecisions={{ lea: 'skipped' }} />)
+    expect(calls).toHaveLength(0)
+    item().focus()
+    await user.keyboard('{ArrowRight}')
+    expect(starts(item())).toEqual(['translate3d(24px, 0, 0)'])
+    // A copy of the old item leaves the other way, hidden from screen readers.
+    const copy = calls.find((c) => c.el.hasAttribute('data-step-copy'))!
+    expect(copy.el.getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+    expect(copy.el.getAttribute('aria-hidden')).toBe('true')
+    expect(copy.keyframes.at(-1)).toMatchObject({ transform: 'translate3d(-24px, 0, 0)' })
+    await user.keyboard('{ArrowLeft}')
+    expect(starts(item())).toEqual(['translate3d(-24px, 0, 0)'])
+    // The last decision brings the summary in from the end side; Review skipped brings the item
+    // back from the start side.
+    await user.keyboard('{Enter}')
+    await user.keyboard('{Enter}')
+    const summary = screen.getByRole('region', { name: 'All reviewed' })
+    expect(starts(summary)).toEqual(['translate3d(24px, 0, 0)'])
+    await user.click(within(summary).getByRole('button', { name: 'Review skipped' }))
+    expect(item().getAttribute('aria-label')).toBe('Léa Martin, 3 of 3')
+    expect(starts(item())).toEqual(['translate3d(-24px, 0, 0)'])
+
+    setReducedMotion(true)
+    const before = calls.length
+    await user.click(button('Previous item'))
+    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    expect(calls).toHaveLength(before)
+  })
+
+  it('approves with Enter from the item, moving on and saying what happened', async () => {
     const onApprove = vi.fn()
     const onSkip = vi.fn()
     const { user } = renderWithSatin(<Queue onApprove={onApprove} onSkip={onSkip} />)
     item().focus()
-    await user.keyboard('a')
+    await user.keyboard('{Enter}')
     expect(onApprove).toHaveBeenCalledWith(emails[0])
     // Focus was on the item, so it lands on the new one, which reads its own name and place.
     expect(document.activeElement).toBe(item())
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
     expect(status().textContent).toBe('Approved')
     expect(bar().getAttribute('aria-valuetext')).toBe('1 of 3 reviewed')
-    button('Skip').focus()
-    await user.keyboard('s')
+    await user.click(button('Skip'))
     expect(onSkip).toHaveBeenCalledWith(emails[1])
     expect(status().textContent).toBe('Skipped. Léa Martin, 3 of 3')
   })
 
-  it('leaves the keys alone while typing in a field', async () => {
+  it('leaves Enter to a focused button: Skip skips, Approve approves once', async () => {
+    const onApprove = vi.fn()
+    const onSkip = vi.fn()
+    const { user } = renderWithSatin(<Queue onApprove={onApprove} onSkip={onSkip} />)
+    button('Skip').focus()
+    await user.keyboard('{Enter}')
+    expect(onSkip).toHaveBeenCalledWith(emails[0])
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    button('Approve').focus()
+    await user.keyboard('{Enter}')
+    expect(onApprove).toHaveBeenCalledTimes(1)
+    expect(onApprove).toHaveBeenCalledWith(emails[1])
+  })
+
+  it('leaves the keys alone in a field', async () => {
     const onApprove = vi.fn()
     const { user } = renderWithSatin(<Queue onApprove={onApprove} />)
     await user.click(screen.getByRole('textbox', { name: 'Note' }))
-    await user.keyboard('jaks')
+    await user.keyboard('ab{ArrowRight}{ArrowLeft}{Enter}')
     expect(onApprove).not.toHaveBeenCalled()
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
-    expect((screen.getByRole('textbox', { name: 'Note' }) as HTMLInputElement).value).toBe('jaks')
+    expect((screen.getByRole('textbox', { name: 'Note' }) as HTMLInputElement).value).toBe('ab')
   })
 
   it('ends with a summary of what was approved and skipped, filtered by a toggle, with focus on it, and takes the skipped round again', async () => {
     const { user } = renderWithSatin(<Queue />)
-    button('Approve').focus()
-    await user.keyboard('a')
-    await user.keyboard('s')
-    await user.keyboard('a')
+    item().focus()
+    await user.keyboard('{Enter}')
+    await user.click(button('Skip'))
+    await user.click(button('Approve'))
     const summary = screen.getByRole('region', { name: 'All reviewed' })
     expect(document.activeElement).toBe(within(summary).getByText('All reviewed'))
     expect(status().textContent).toBe('All reviewed. 2 approved, 1 skipped')
@@ -114,11 +193,12 @@ describe('ReviewQueue', () => {
     await user.click(within(summary).getByRole('radio', { name: 'Skipped 1' }))
     expect(within(summary).getByRole('radio', { name: 'Skipped 1' }).getAttribute('aria-checked')).toBe('true')
     expect(listed(within(summary).getByRole('list', { name: 'Skipped' }))).toEqual(['Jonas Weber'])
-    // And back with the keyboard: an arrow moves between the two, Enter picks.
+    // And back with the keyboard: an arrow moves between the two (not the queue), Enter picks.
     await user.keyboard('{ArrowLeft}')
     expect(document.activeElement).toBe(within(summary).getByRole('radio', { name: 'Approved 2' }))
     await user.keyboard('{Enter}')
     expect(listed(within(summary).getByRole('list', { name: 'Approved' }))).toEqual(['Anna Kowalska', 'Léa Martin'])
+    expect(screen.queryByRole('group', { name: /of 3$/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 
     await user.click(within(summary).getByRole('button', { name: 'Review skipped' }))
@@ -129,10 +209,9 @@ describe('ReviewQueue', () => {
 
   it('shows itemMedia beside each name, hidden from screen readers, and opens on Skipped when nothing was approved', async () => {
     const { user } = renderWithSatin(<Queue itemMedia={(e) => <span data-testid="avatar">{e.to.slice(0, 1)}</span>} />)
-    button('Skip').focus()
-    await user.keyboard('s')
-    await user.keyboard('s')
-    await user.keyboard('s')
+    await user.click(button('Skip'))
+    await user.click(button('Skip'))
+    await user.click(button('Skip'))
     const summary = screen.getByRole('region', { name: 'All reviewed' })
     expect(within(summary).getByRole('radio', { name: 'Skipped 3' }).getAttribute('aria-checked')).toBe('true')
     const list = within(summary).getByRole('list', { name: 'Skipped' })
@@ -150,12 +229,13 @@ describe('ReviewQueue', () => {
     const { user } = renderWithSatin(<Queue onApprove={onApprove} defaultDecisions={{ anna: 'approved' }} />)
     expect(screen.getByText('Approved')).toBeTruthy()
     expect(button('Approve').getAttribute('aria-disabled')).toBe('true')
-    button('Approve').focus()
-    await user.keyboard('a')
-    await user.keyboard('e')
+    item().focus()
+    await user.keyboard('{Enter}')
+    button('Edit').focus()
+    await user.keyboard('{Enter}')
     expect(onApprove).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(button('Approve'))
+    expect(document.activeElement).toBe(button('Edit'))
   })
 
   it('shows a Spinner while an Approve that returns a promise runs, and stays put when it fails', async () => {
@@ -191,18 +271,20 @@ describe('ReviewQueue', () => {
     expect(document.activeElement).toBe(button('Edit'))
   })
 
-  it('opens the editor with E and closes it with Escape, back on the same item', async () => {
+  it('closes the editor with Escape, back on the same item, and keeps the arrows inside it its own', async () => {
     const { user } = renderWithSatin(<Queue />)
     item().focus()
-    await user.keyboard('j')
-    await user.keyboard('e')
-    expect(screen.getByRole('dialog')).toBeTruthy()
-    // J inside the Sheet is not the queue's.
-    await user.keyboard('j')
+    await user.keyboard('{ArrowRight}')
+    button('Edit').focus()
+    await user.keyboard('{Enter}')
+    const sheet = screen.getByRole('dialog')
+    // An arrow inside the Sheet (a portal, but a React child of the queue) is not the queue's.
+    within(sheet).getByRole('button', { name: 'Save' }).focus()
+    await user.keyboard('{ArrowRight}')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
-    expect(document.activeElement).toBe(item())
+    expect(document.activeElement).toBe(button('Edit'))
   })
 
   it('calls onEdit straight away when there is no editor of its own', async () => {
@@ -231,20 +313,15 @@ describe('ReviewQueue', () => {
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
   })
 
-  it('takes other keys, or none', async () => {
+  it('turns the keys and their Kbd off with shortcuts={false}', async () => {
     const onApprove = vi.fn()
-    const { user, unmount } = renderWithSatin(<Queue onApprove={onApprove} shortcuts={{ approve: 'Y' }} />)
+    const { user } = renderWithSatin(<Queue onApprove={onApprove} shortcuts={false} />)
     item().focus()
-    await user.keyboard('a')
+    await user.keyboard('{ArrowRight}{Enter}')
     expect(onApprove).not.toHaveBeenCalled()
-    await user.keyboard('y')
-    expect(onApprove).toHaveBeenCalledTimes(1)
-    unmount()
-    const off = renderWithSatin(<Queue onApprove={onApprove} shortcuts={false} />)
-    item().focus()
-    await off.user.keyboard('ja')
-    expect(onApprove).toHaveBeenCalledTimes(1)
-    expect(button('Approve').hasAttribute('aria-keyshortcuts')).toBe(false)
+    expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
+    for (const name of ['Previous item', 'Next item', 'Approve']) expect(button(name).hasAttribute('aria-keyshortcuts')).toBe(false)
+    expect(document.querySelector('[data-slot="kbd-hint"], [data-slot="kbd"]')).toBeNull()
   })
 
   it('speaks the app’s language', async () => {

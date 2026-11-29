@@ -8143,9 +8143,10 @@
         },
         {
           "name": "shortcuts",
-          "type": "ReviewQueueShortcuts | false",
+          "type": "boolean",
           "required": false,
-          "description": "Rename the keys, or `false` for none."
+          "default": "true",
+          "description": "The arrow keys and Enter, and their Kbd; `false` turns them off."
         },
         {
           "name": "approveLabel",
@@ -8169,7 +8170,7 @@
       "props": []
     },
     "ReviewQueueItem": {
-      "description": "The item on show, as a group named after it and its place. Hidden once all are decided. Other props, `ref` included, go to its `div`.",
+      "description": "The item on show, as a group named after it and its place, in a box that clips it while the next one slides in. Hidden once all are decided. Other props, `ref` included, go to the item's `div`.",
       "type": "ReviewQueueItemProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'children'>"
@@ -8184,7 +8185,7 @@
       ]
     },
     "ReviewQueueActions": {
-      "description": "The J K hint, then Skip, Edit and Approve with their keys. Hidden once all are decided. Other props, `ref` included, go to its `div`.",
+      "description": "The ← → hint, then Skip, Edit and Approve, with Enter's key on Approve. Hidden once all are decided. Other props, `ref` included, go to its `div`.",
       "type": "ReviewQueueActionsProps",
       "extends": [
         "React.ComponentProps<'div'>"
@@ -8192,7 +8193,7 @@
       "props": []
     },
     "ReviewQueueSummary": {
-      "description": "Once every item is decided: the tally, then the items one under another (`itemMedia` beside each name), Approved or Skipped as the SegmentedControl above them picks, and Review skipped. Hidden until then. Other props, `ref` included, go to its `section`.",
+      "description": "Once every item is decided: the tally, then the items one under another (`itemMedia` beside each name), Approved or Skipped as the SegmentedControl above them picks, and Review skipped. Hidden until then; it slides in as the next item would, in a box that clips it meanwhile. Other props, `ref` included, go to its `section`.",
       "type": "ReviewQueueSummaryProps",
       "extends": [
         "React.ComponentProps<'section'>"

@@ -37,7 +37,7 @@ export const uncontrolled = (
     onEdit={(e, values) => values?.subject}
     defaultIndex={0}
     defaultDecisions={{ anna: 'skipped' }}
-    shortcuts={{ approve: 'Y', edit: '' }}
+    shortcuts={false}
     sheetProps={{ side: 'bottom' }}
     approveLabel="Send"
     summaryActions={<button>Back to inbox</button>}
@@ -91,6 +91,9 @@ export const wrongItem = <ReviewQueue items={emails} itemLabel={(e) => e.to} ren
 
 // @ts-expect-error: itemMedia gets an Email, which has no `initials`
 export const wrongMedia = <ReviewQueue items={emails} itemLabel={(e) => e.to} itemMedia={(e) => e.initials} renderItem={(e) => e.to} />
+
+// @ts-expect-error: shortcuts is on or off
+export const renamedKeys = <ReviewQueue items={emails} itemLabel={(e) => e.to} renderItem={(e) => e.to} shortcuts={{ approve: 'Y' }} />
 
 // @ts-expect-error: no such decision
 export const wrongDecision: ReviewQueueDecisions = { anna: 'rejected' }

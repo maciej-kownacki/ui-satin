@@ -132,7 +132,7 @@ export const allNav: NavGroup[] = [
         id: 'review-queue',
         title: 'Review queue',
         href: '/ai-patterns/review-queue',
-        description: 'Agent drafts gone through one at a time, Approve, Edit or Skip with the keyboard, and a summary at the end.',
+        description: 'Agent drafts gone through one at a time: Approve, Edit or Skip, arrows to move and Enter to approve, and a summary at the end.',
         edition: 'pro',
       },
       { id: 'streaming-text', title: 'Streaming text', href: '/ai-patterns/streaming-text', description: 'An answer writing itself out as it arrives, at an even pace with a caret.' },

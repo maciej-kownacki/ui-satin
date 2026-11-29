@@ -1568,7 +1568,7 @@ export const api: Record<string, Api> = {
       { name: 'onDecisionsChange', type: ['(decisions) => void'] },
       { name: 'editing', type: ['boolean'] },
       { name: 'onEditingChange', type: ['(editing) => void'] },
-      { name: 'shortcuts', type: ['{ approve, edit, skip, next, previous }', 'false'], default: '{ A, E, S, J, K }' },
+      { name: 'shortcuts', type: ['boolean'], default: 'true' },
       { name: 'approveLabel', type: ['string'], default: '"Approve"' },
       { name: 'sheetProps', type: ['SheetProps'] },
       { name: 'summaryActions', type: ['ReactNode'] },
