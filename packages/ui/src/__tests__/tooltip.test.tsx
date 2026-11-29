@@ -2,7 +2,8 @@ import * as React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import { renderWithSatin } from 'satin-test'
-import { Tooltip } from '../components/tooltip'
+import { KbdArrowRight } from '../components/kbd'
+import { Tooltip, type TooltipProps } from '../components/tooltip'
 
 const Tip = () => (
   <Tooltip label="Minimise">
@@ -37,5 +38,35 @@ describe('Tooltip', () => {
     const { user } = renderWithSatin(<Tip />)
     await user.hover(screen.getByRole('button'))
     expect((await screen.findByRole('tooltip', {}, { timeout: 1000 })).textContent).toBe('Minimise')
+  })
+
+  /** Opens a tooltip with these keys from the keyboard; its bubble, as screen readers get it. */
+  const openWith = async (shortcut: TooltipProps['shortcut']) => {
+    const { user } = renderWithSatin(
+      <Tooltip label="Next" shortcut={shortcut}>
+        <button type="button">›</button>
+      </Tooltip>,
+    )
+    await user.tab()
+    return (await screen.findByRole('tooltip')).querySelector<HTMLElement>('[data-slot="tooltip"]')!
+  }
+
+  it('takes the keys as nodes, one Kbd each, for keys without a character', async () => {
+    const bubble = await openWith([<KbdArrowRight key="r" />, 'N'])
+    const keys = bubble.querySelectorAll('[data-slot="kbd-group"] [data-slot="kbd"]')
+    expect(keys).toHaveLength(2)
+    expect(keys[0].querySelector('svg')).toBeTruthy()
+    expect(keys[1].textContent).toBe('N')
+    expect(bubble.classList.contains('pe-1.5')).toBe(true)
+  })
+
+  it.each([
+    ['an empty string', ''],
+    ['an empty array', []],
+  ])('shows no keys for %s and keeps its 10px end padding', async (_, shortcut) => {
+    const bubble = await openWith(shortcut)
+    expect(bubble.textContent).toBe('Next')
+    expect(bubble.querySelector('[data-slot="kbd-group"]')).toBeNull()
+    expect(bubble.classList.contains('pe-2.5')).toBe(true)
   })
 })
