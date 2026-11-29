@@ -27,6 +27,7 @@ const INTERNAL = {
   labels: 'SatinLabels, documented in the README and on Installation',
   'selectable-card': 'what Selectable radio and Selectable checkbox share',
   'sliding-indicator': 'the sliding pill of Tabs, Pagination and Segmented control',
+  'hover-glide': 'the hover highlight that slides between rows, under the Chat widget starters (Satin Pro)',
   'step-slide': 'the step slide of Decision card, shared with Command pages (Satin Pro)',
   'pixel-motion': 'motion on the device-pixel grid, under the step slide',
   'pointer-modality': 'how Tabs and the menus tell a mouse press from a key, for the focus ring',

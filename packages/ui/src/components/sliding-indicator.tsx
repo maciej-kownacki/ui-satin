@@ -19,6 +19,8 @@ import { measure } from './pixel-motion'
  * its own fill so the server render isn't bare.
  */
 export const SLIDE_MS = 300
+/** The slide's curve as CSS, for motion that rides it without the stretch (hover-glide.tsx). */
+export const SLIDE_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const TRAIL_MS = 30
 const STEPS = 24
 

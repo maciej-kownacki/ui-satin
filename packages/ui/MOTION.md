@@ -34,6 +34,8 @@ The tokens live in `src/styles/motion.css`.
      group's tooltip its bubble's width, so their corners don't stretch. The pill runs 300 ms on its own gentler
      curve, `cubic-bezier(0.32, 0.72, 0, 1)`: on `--ease-out` it covered half the way in two frames and then crept,
      which read as a snap.
+   - The hover glide (`hover-glide.tsx`, under Chat widget's starters in Satin Pro) animates `width` and `height` with
+     its `transform` as it slides from row to row, for the same reason, on the pill's 300 ms and curve.
    - The CSS expanders: `.satin-expand`, the Accordion and the Activity timeline's fold (Satin Pro). The browser lays
      out the height (grid rows 0fr to 1fr, Radix's measured height) and the content inside doesn't move. They stay on
      CSS because a script version changes what is mounted when (`forceMount`), content that streams in while it's
@@ -58,11 +60,17 @@ The tokens live in `src/styles/motion.css`.
    smoothly when the pointer moves fast, where a restarted ease-out would jerk. Transform only, written per frame,
    no React render. It jumps when it first appears, on the keyboard (rule 6) and under reduced motion (rule 7); the
    x label and the live text change at once.
+   The hover glide follows the pointer too, with no spring: each move to a new row is one 300 ms run on the sliding
+   pill's curve, started from wherever it is, and its lean towards the pointer (4px across, 2px up or down, the CSS
+   `translate` property) rides a CSS transition on that curve, back to 0 on leave. It jumps on the keyboard (rule 6)
+   and under reduced motion, where it doesn't lean.
 3. **Stay under 250 ms.** Most transitions are 150–200 ms. Anything longer starts to feel like waiting. The longer
    ones, all of them:
    - The dialog rises over 300 ms (`--duration-slower`) with its scrim, so a whole-screen change doesn't read as a cut.
    - The sliding pill (rule 1) and the Activity timeline's fold (rule 5): 300 ms on the pill's gentler curve.
      Pagination's strip of pages moves with the pill, so it takes the same 300 ms, on `--ease-out`.
+   - The hover glide (rule 2): 300 ms on the pill's curve from row to row, and its lean on the same; it fades in and
+     out over 150 ms.
    - Progress: the bar slides to a new value over 300 ms on `--ease-out`. It follows work, not a click; nobody waits
      for it.
    - The step slide (`step-slide.tsx`: Decision card's questions, Satin Pro's Command pages): the old and new content
