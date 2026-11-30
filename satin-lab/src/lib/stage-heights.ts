@@ -25,6 +25,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Link': [280, 280],
   'Input group': [280, 280],
   'Password input': [280, 280],
+  'Password strength': [280, 280],
   'List': [320, 320],
   'Split button': [280, 280],
   'Card': [296, 312],

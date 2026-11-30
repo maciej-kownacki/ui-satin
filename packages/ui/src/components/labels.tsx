@@ -94,6 +94,21 @@ export const defaultLabels = {
   opensInNewTab: '(opens in a new tab)',
   showPassword: 'Show password',
   hidePassword: 'Hide password',
+  /** PasswordStrength: its Generate button, the bar's and the list's names, and the default rules. */
+  generatePassword: 'Generate password',
+  passwordStrength: 'Password strength',
+  passwordRequirements: 'Password requirements',
+  /** After a requirement, for screen readers: "A number, Met". */
+  requirementMet: 'Met',
+  requirementNotMet: 'Not met',
+  /** The bar's value, read out: "3 of 4 requirements met". */
+  requirementsMetOf: (met: number, total: number) => `${met} of ${total} requirements met`,
+  /** Read out once, when the last requirement is met. */
+  allRequirementsMet: 'All requirements met',
+  passwordMinLength: (count: number) => `At least ${count} characters`,
+  passwordSpecialCharacter: 'A special character, e.g. $%&',
+  passwordCapitalLetter: 'A capital letter',
+  passwordNumber: 'A number',
   breadcrumb: 'Breadcrumb',
   pagination: 'Pagination',
   notifications: 'Notifications',

@@ -53,6 +53,13 @@ export { FieldGroup, type FieldGroupProps } from './components/field-group'
 export { Input, type InputProps } from './components/input'
 export { InputGroup, InputGroupAddon, type InputGroupProps } from './components/input-group'
 export { PasswordInput, type PasswordInputProps } from './components/password-input'
+export {
+  PasswordStrength,
+  generatePassword,
+  passwordRequirements,
+  type PasswordRequirement,
+  type PasswordStrengthProps,
+} from './components/password-strength'
 export { Item, List, type ItemProps, type ListProps } from './components/list'
 export { Link, type LinkProps } from './components/link'
 export * from './components/kbd'

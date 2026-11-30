@@ -7112,6 +7112,52 @@
       ]
     }
   },
+  "password-strength": {
+    "PasswordStrength": {
+      "type": "PasswordStrengthProps",
+      "extends": [
+        "Omit<PasswordInputProps, 'value' | 'defaultValue'>"
+      ],
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "default": "''"
+        },
+        {
+          "name": "onValueChange",
+          "type": "(value: string) => void",
+          "required": false
+        },
+        {
+          "name": "requirements",
+          "type": "PasswordRequirement[]",
+          "required": false,
+          "description": "The rules to meet; the default is `passwordRequirements({ minLength })` in the labels' words."
+        },
+        {
+          "name": "minLength",
+          "type": "number",
+          "required": false,
+          "default": "12",
+          "description": "The length rule of the default requirements."
+        },
+        {
+          "name": "generate",
+          "type": "boolean | (() => string)",
+          "required": false,
+          "default": "true",
+          "description": "Show the Generate button (default), leave it out (`false`), or generate with your own function."
+        }
+      ]
+    }
+  },
   "people-picker": {
     "PeoplePicker": {
       "type": "PeoplePickerProps",

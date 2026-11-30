@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Eye, EyeClosed } from 'iconoir-react'
 import { Button } from './button'
+import { useFormField } from './form-field'
 import { Input, type InputProps } from './input'
 import { useSatinLabels } from './labels'
 
@@ -11,6 +12,8 @@ import { useSatinLabels } from './labels'
  * The button is an xs tertiary icon button named "Show password" / "Hide password" (from
  * SatinLabels) with `aria-pressed`, and showing the password never moves the caret or the
  * focus. `autoComplete` defaults to `current-password`; pass `new-password` on sign-up.
+ *
+ * Disabled (its own or the FormField's) disables the show / hide button.
  *
  * Everything else is Input: sizes, `leadingIcon`, `hint`, `error`, and FormField wiring.
  */
@@ -22,6 +25,8 @@ export interface PasswordInputProps extends Omit<InputProps, 'type' | 'trailingI
 
 export function PasswordInput({ visible, onVisibleChange, autoComplete = 'current-password', disabled, ...props }: PasswordInputProps) {
   const labels = useSatinLabels()
+  const field = useFormField()
+  const isDisabled = disabled ?? field?.disabled ?? false
   const [own, setOwn] = React.useState(false)
   const shown = visible ?? own
   const toggle = () => {
@@ -39,7 +44,7 @@ export function PasswordInput({ visible, onVisibleChange, autoComplete = 'curren
           variant="tertiary"
           size="xs"
           iconOnly
-          disabled={disabled}
+          disabled={isDisabled}
           aria-label={shown ? labels.hidePassword : labels.showPassword}
           aria-pressed={shown}
           // Keep the focus (and the caret) in the field while toggling.

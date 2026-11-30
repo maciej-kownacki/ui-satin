@@ -1400,6 +1400,7 @@
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/form-field.json",
         "https://uisatin.dev/r/input.json",
         "https://uisatin.dev/r/labels.json"
       ],
@@ -1411,6 +1412,34 @@
       "files": [
         {
           "path": "registry/satin/ui/password-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "password-strength",
+      "type": "registry:ui",
+      "title": "Password strength",
+      "description": "A new password field that checks its requirements as you type and can generate one.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/form-field.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/password-input.json"
+      ],
+      "docs": "Password strength docs: https://uisatin.dev/components/password-strength",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "free"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/password-strength.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3990,6 +4019,21 @@
       "files": [
         {
           "path": "registry/satin/examples/password-input-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "password-strength-demo",
+      "type": "registry:example",
+      "title": "Password strength example",
+      "description": "The shortest use of Password strength, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/password-strength.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/password-strength-demo.tsx",
           "type": "registry:example"
         }
       ]

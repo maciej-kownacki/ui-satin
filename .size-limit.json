@@ -341,7 +341,7 @@
       "react-dom"
     ],
     "gzip": true,
-    "limit": "60 kB"
+    "limit": "60.5 kB"
   },
   {
     "name": "Prompt mentions (usePromptMentions, Radix Popover)",

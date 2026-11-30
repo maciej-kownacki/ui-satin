@@ -181,6 +181,21 @@ export const api: Record<string, Api> = {
       { name: 'autoComplete', type: ['string'], default: '"current-password"' },
     ],
   },
+  'password-strength': {
+    description: 'The `PasswordStrength` component is a PasswordInput with a bar of pills (one per requirement), a list of requirements checked as you type and a Generate password button under them. It takes every PasswordInput prop; `passwordRequirements()` and `generatePassword()` are exported to extend or reuse.',
+    props: [
+      { name: 'size', type: ['"sm"', '"md"', '"lg"'], default: '"md"' },
+      { name: 'value', type: ['string'] },
+      { name: 'defaultValue', type: ['string'], default: '""' },
+      { name: 'onValueChange', type: ['(value: string) => void'] },
+      { name: 'requirements', type: ['PasswordRequirement[]'], default: 'passwordRequirements({ minLength })' },
+      { name: 'minLength', type: ['number'], default: '12' },
+      { name: 'generate', type: ['boolean', '() => string'], default: 'true' },
+      { name: 'visible', type: ['boolean'] },
+      { name: 'onVisibleChange', type: ['(visible: boolean) => void'] },
+      { name: 'autoComplete', type: ['string'], default: '"new-password"' },
+    ],
+  },
   list: {
     description: 'The `List` component is a `ul` of `Item`s. An `Item` is one row: an icon or media, a title and description, meta and actions; with `href` or `onClick` the whole row is its target.',
     props: [

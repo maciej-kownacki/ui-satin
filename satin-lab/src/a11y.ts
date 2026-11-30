@@ -277,6 +277,13 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Enter', 'Space'], action: 'On the button: shows or hides the password.' },
     ],
   },
+  'password-strength': {
+    summary:
+      'A PasswordInput described (`aria-describedby`) by its requirements: a list named "Password requirements", where each row says "Met" or "Not met" after its label, so the state isn\'t carried by the icon or colour alone. The bar is a `progressbar` named "Password strength" whose `aria-valuetext` reads "3 of 4 requirements met"; its pills are hidden. Typing announces nothing; meeting the last requirement is announced once, politely ("All requirements met"). The "Generate password" button, after the list, keeps focus and the caret in the field on a click, and shows the new password rather than announcing it. Disabled turns off both buttons.',
+    keyboard: [
+      { keys: ['Enter', 'Space'], action: 'On Generate: fills the field with a new password and shows it. On the eye button: shows or hides the password.' },
+    ],
+  },
   'date-picker': {
     summary:
       'Both pickers are a `button` named by `label` and described by the hint or error (`aria-describedby`, `aria-invalid`); it opens the Calendar in a popover and moves focus into it. Each month is a `grid` labelled by its title, and the grid is one tab stop. Each day is a `button` named by its full date; picked days have `aria-selected` and today `aria-current="date"`. Days that can\'t be picked (outside `min`/`max`, or `isDisabled`) have `aria-disabled` rather than `disabled`, so the arrow keys still reach them and a reason drawn with `renderDay` is heard and seen; Enter and clicks do nothing there. The arrows are named "Previous month" and "Next month", and the year Select "Year". Presets come before the calendar as a `listbox` named "Presets", one tab stop; each preset is an `option` named by its label, the one matching the value `aria-selected`, one outside `min` and `max` (or, in DatePicker, on a day `isDisabled` rules out) `aria-disabled`. Picking a preset moves the calendar to its month.',
