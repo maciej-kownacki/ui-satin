@@ -600,7 +600,7 @@ function PresetList({ items, active, onPick }: { items: PresetItem[]; active: nu
       aria-label={labels.presets}
       data-slot="date-picker-presets"
       onKeyDown={onKeyDown}
-      className="-me-px -mb-px flex w-min grow flex-wrap content-start gap-0.5 border-e border-b border-border-subtle px-2 py-3 after:grow-[999] after:basis-32 after:content-['']"
+      className="-me-px -mb-px flex w-min grow flex-wrap content-start gap-0.5 border-e border-b border-border-default px-2 py-3 after:grow-[999] after:basis-32 after:content-['']"
     >
       {items.map((p, i) => {
         const selected = i === active
@@ -991,7 +991,7 @@ export function DateRangePickerPanel({
       <div className="p-3">
         <Calendar mode="range" months={2} range={draft} onRangeChange={setDraft} month={month} onMonthChange={setMonth} min={min} max={max} today={today} isDisabled={isDisabled} renderDay={renderDay} weekStartsOn={weekStart} />
       </div>
-      <div className="flex items-center justify-end gap-2 border-t border-border-subtle px-3 py-2">
+      <div className="flex items-center justify-end gap-2 border-t border-border-default px-3 py-2">
         <Button variant="secondary" onClick={() => { setDraft(value); onCancel?.() }}>
           {cancelLabel ?? labels.cancel}
         </Button>

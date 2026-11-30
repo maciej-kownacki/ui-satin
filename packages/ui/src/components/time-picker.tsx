@@ -993,7 +993,7 @@ function DateTimeBody({
         />
       </div>
       {/* The column is as tall as the calendar: the list fills it and scrolls, instead of making it grow. */}
-      <div className="relative w-34 shrink-0 border-s border-border-subtle max-[480px]:h-56 max-[480px]:w-auto max-[480px]:border-s-0 max-[480px]:border-t">
+      <div className="relative w-34 shrink-0 border-s border-border-default max-[480px]:h-56 max-[480px]:w-auto max-[480px]:border-s-0 max-[480px]:border-t">
         <p id={headId} className="mx-3 mt-3 flex h-8 items-center text-sm leading-5 font-medium text-text-default">
           {labels.time}
         </p>

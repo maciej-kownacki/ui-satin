@@ -224,6 +224,13 @@ export const allNav: NavGroup[] = [
         description: 'Picks people by name, with their faces and roles, the ones picked lately first, and search as you type.',
         edition: 'pro',
       },
+      {
+        id: 'tag-picker',
+        title: 'Tag picker',
+        href: '/components/tag-picker',
+        description: 'Labels a record with coloured tags, the ones used lately first, and makes a new tag from what was typed.',
+        edition: 'pro',
+      },
       { id: 'command-menu', title: 'Command menu', href: '/components/command-menu', description: 'The ⌘K palette: search every action and page, then run one with Enter.' },
       {
         id: 'command-pages',

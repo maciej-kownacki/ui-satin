@@ -24,7 +24,7 @@ trackPointerModality()
  * description under it, 2px apart, at 13px / 18px in text/muted; `inline` puts it on the same
  * baseline 12px after the label, at 13px, truncated. Groups have a 24px header in 12px
  * text/muted, in line with the rows' labels (past a checkbox or icon), and are 4px apart with a
- * bg/muted rule between them. Items are 4px apart. A row's `renderLabel` draws its label another
+ * border/default rule between them. Items are 4px apart. A row's `renderLabel` draws its label another
  * way, as a Badge for example.
  *
  * Submenus: `DropdownMenuSub` holds a `DropdownMenuSubTrigger` row (ending in a chevron) and a
@@ -45,9 +45,9 @@ export const menuSurfaceClass = cn(
   'rounded-xl border border-border-subtle bg-bg-popover',
   '[box-shadow:0_1px_3px_0_var(--effect-shadow-float-contact),0_1px_2px_-1px_var(--effect-shadow-float-contact),0_2px_20px_0_var(--effect-shadow-float)]',
 )
-/** A group of rows, with a 1px bg/muted rule under every group but the last. */
+/** A group of rows, with a border/default rule under every group but the last. A border, not a 0.5px-high fill, so every rule snaps to the same device pixel and none comes out lighter. */
 /** @internal Shared by Satin's own components; not part of the public API and may change in any release. */
-export const menuGroupClass = 'flex flex-col gap-1 not-last:after:block not-last:after:h-(--border-width-default) not-last:after:bg-bg-muted'
+export const menuGroupClass = 'flex flex-col gap-1 not-last:after:block not-last:after:border-t not-last:after:border-border-default'
 /**
  * The 24px group header: 12px medium text/muted, as in the Command menu, in line with the rows'
  * labels (or their avatars), its text nearer the rows below than the edge above (in a Dropdown,

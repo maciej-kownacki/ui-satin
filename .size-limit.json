@@ -309,6 +309,18 @@
     "limit": "4 kB"
   },
   {
+    "name": "Tag picker (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/tag-picker.js",
+    "import": "{ TagPicker }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "4 kB"
+  },
+  {
     "name": "Permission request (Satin Pro; @uisatin/ui left out, it is the peer)",
     "path": "packages/ui-pro/dist/components/agent-permissions.js",
     "import": "{ AgentPermissionRequest }",

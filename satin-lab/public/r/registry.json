@@ -3274,6 +3274,34 @@
       ]
     },
     {
+      "name": "tag-picker",
+      "type": "registry:ui",
+      "title": "Tag picker",
+      "description": "Labels a record with coloured tags, the ones used lately first, and makes a new tag from what was typed.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/combobox.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/select.json"
+      ],
+      "docs": "Tag picker docs: https://uisatin.dev/components/tag-picker",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/tag-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "accordion-demo",
       "type": "registry:example",
       "title": "Accordion example",
@@ -4844,6 +4872,21 @@
       "files": [
         {
           "path": "registry/satin/examples/table-pro-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "tag-picker-demo",
+      "type": "registry:example",
+      "title": "Tag picker example",
+      "description": "The shortest use of Tag picker, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/tag-picker.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/tag-picker-demo.tsx",
           "type": "registry:example"
         }
       ]

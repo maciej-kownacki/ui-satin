@@ -2691,6 +2691,12 @@
           "name": "className",
           "type": "string",
           "required": false
+        },
+        {
+          "name": "listClassName",
+          "type": "string",
+          "required": false,
+          "description": "Classes for the scrolling list, to change its 240px cap (`max-h-*`) so the last row in view is cut through the middle and the list reads as scrollable."
         }
       ]
     }
@@ -3246,7 +3252,7 @@
       ]
     },
     "ContextMenuSeparator": {
-      "description": "A 1px bg/muted rule between groups of rows.",
+      "description": "A border/default rule between groups of rows.",
       "extends": [],
       "props": [
         {
@@ -10359,6 +10365,75 @@
         "React.ComponentProps<typeof TabsPrimitive.Content>"
       ],
       "props": []
+    }
+  },
+  "tag-picker": {
+    "TagPicker": {
+      "type": "TagPickerProps",
+      "extends": [
+        "Omit< ComboboxProps, | 'options' | 'value' | 'defaultValue' | 'onValueChange' | 'filter' | 'onQueryChange' | 'loading' | 'loadingText' | 'selectedOptions' | 'renderOption' | 'renderValue' | 'creatable' | 'onCreate' >"
+      ],
+      "props": [
+        {
+          "name": "tags",
+          "type": "Tag[]",
+          "required": false,
+          "description": "Every tag that can be picked, in one list."
+        },
+        {
+          "name": "groups",
+          "type": "TagGroup[]",
+          "required": false,
+          "description": "Every tag that can be picked, in titled groups (Type, Area) instead of one list."
+        },
+        {
+          "name": "search",
+          "type": "(query: string, options: TagSearchOptions) => Promise<Tag[] | TagGroup[]>",
+          "required": false,
+          "description": "Searches on the app's side, in place of `tags` and `groups`. Resolve to tags, or to titled groups of them."
+        },
+        {
+          "name": "searchDelay",
+          "type": "number",
+          "required": false,
+          "default": "150",
+          "description": "Milliseconds without typing before `search` runs."
+        },
+        {
+          "name": "recent",
+          "type": "Tag[]",
+          "required": false,
+          "description": "Tags picked lately: listed first, under \"Recent\", while the query is empty."
+        },
+        {
+          "name": "value",
+          "type": "Tag[]",
+          "required": false,
+          "description": "The picked tags."
+        },
+        {
+          "name": "defaultValue",
+          "type": "Tag[]",
+          "required": false
+        },
+        {
+          "name": "onValueChange",
+          "type": "(tags: Tag[]) => void",
+          "required": false
+        },
+        {
+          "name": "maxChips",
+          "type": "number",
+          "required": false,
+          "description": "With `multiple`: badges shown before the rest fold into a \"+N\" button. All of them by default."
+        },
+        {
+          "name": "onCreate",
+          "type": "(name: string) => Tag | Promise<Tag>",
+          "required": false,
+          "description": "Makes a tag from the typed name (trimmed), offered while no tag's name is exactly it. Return the tag, or a promise of it; it is picked once made. Add it to `tags` to keep it listed."
+        }
+      ]
     }
   },
   "textarea": {

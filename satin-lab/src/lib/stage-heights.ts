@@ -43,6 +43,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Tool call': [557, 557],
   'Combobox': [448, 448],
   'People picker': [464, 464],
+  'Tag picker': [464, 464],
   'Creatable combobox': [448, 448],
   'Command menu': [468, 468],
   'Command pages': [508, 508],

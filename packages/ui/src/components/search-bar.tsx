@@ -164,7 +164,7 @@ export function SearchBar({
           )}
         </div>
         {(hints || meta != null) && (
-          <div className="flex h-11 shrink-0 items-center gap-4 border-t border-border-subtle px-5">
+          <div className="flex h-11 shrink-0 items-center gap-4 border-t border-border-default px-5">
             {hints && (
               <span aria-hidden className="flex items-center gap-4">
                 <KbdHint keys={[<KbdArrowUp key="up" />, <KbdArrowDown key="down" />]} label={labels.navigate} />

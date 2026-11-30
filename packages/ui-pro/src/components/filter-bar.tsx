@@ -881,7 +881,7 @@ function DateFacet({ field, ...props }: ShellOwnProps & { field: FilterDateField
           )
         })}
       </div>
-      <div aria-hidden className="h-(--border-width-default) bg-bg-muted" />
+      <div aria-hidden className="border-t border-border-default" />
       <button
         type="button"
         disabled={!set}

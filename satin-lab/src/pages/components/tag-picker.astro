@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import TagPickerDemo, { options } from '../../demos/tag-picker'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="tag-picker">
+  <DocSection item={page('tag-picker')} api={api['tag-picker']}>
+    <TagPickerDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

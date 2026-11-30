@@ -14,7 +14,7 @@ import { Spinner } from './spinner'
 /**
  * Combobox, 1:1 with the uiKit `Combobox` set (4023:3549): Select's field, opening a searchable
  * list. The panel is the menu surface at the field's width (240 at least): a 36px search row
- * (16px icon, 14px query, 12px in) over a border/subtle rule, then the matching options as
+ * (16px icon, 14px query, 12px in) over a border/default rule, then the matching options as
  * inline menu rows 2px apart in 4px of padding.
  *
  * Single: a pick fills the field with its label and closes the list. Multiple: each pick
@@ -23,7 +23,7 @@ import { Spinner } from './spinner'
  * 3px from the field's edge, so their labels start where a value's text would. With more than
  * one pick, Clear (the xs tertiary button) shows on the label's line at the field's right edge.
  *
- * `footer` adds Cancel (secondary) and Apply (primary) under a border/subtle rule, 8px in: picks
+ * `footer` adds Cancel (secondary) and Apply (primary) under a border/default rule, 8px in: picks
  * then wait for Apply, which stays disabled until something is picked; Cancel or Escape drops
  * them.
  *
@@ -41,7 +41,7 @@ import { Spinner } from './spinner'
  * `renderValue` the picks in the field, for options that need more than a label and an icon.
  *
  * `creatable` lets people add a value the list doesn't have: while the query matches no option's
- * label exactly (case aside), the list ends with a `Create "…"` row under a bg/muted rule (the
+ * label exactly (case aside), the list ends with a `Create "…"` row under a border/default rule (the
  * rule only when options show above it; after a titled group, the group's own rule). Picking it
  * calls `onCreate`; its option joins the list and is picked the way any pick is: at once, or
  * waiting for Apply with `footer`. A promise shows a Spinner on the row until it settles; a
@@ -130,6 +130,8 @@ export interface ComboboxProps
   'aria-label'?: string
   wrapperClassName?: string
   className?: string
+  /** Classes for the scrolling list, to change its 240px cap (`max-h-*`) so the last row in view is cut through the middle and the list reads as scrollable. */
+  listClassName?: string
 }
 
 const matches = (o: SelectOption, q: string) => {
@@ -177,6 +179,7 @@ export function Combobox({
   onInteractOutside,
   wrapperClassName,
   className,
+  listClassName,
   'aria-describedby': describedBy,
   ...props
 }: ComboboxProps) {
@@ -239,7 +242,12 @@ export function Combobox({
   const groups = extra.length ? [...given, { options: extra }] : given
   const all = groups.flatMap((g) => g.options)
   const test = typeof filter === 'function' ? filter : filter ? matches : () => true
-  const shownGroups = groups.map((g) => ({ ...g, options: g.options.filter((o) => test(o, query)) })).filter((g) => g.options.length > 0)
+  // Created options are the list's own, so they follow the query even when `filter` is false
+  // (the app filters `options` itself and a created one it hasn't added would show for every query).
+  const testExtra = typeof filter === 'function' ? filter : matches
+  const shownGroups = groups
+    .map((g) => ({ ...g, options: g.options.filter((o) => (extra.includes(o) ? testExtra : test)(o, query)) }))
+    .filter((g) => g.options.length > 0)
   const shown = shownGroups.flatMap((g) => g.options)
 
   // The create row: the query on its way, else the typed one while no label is exactly it.
@@ -440,7 +448,7 @@ export function Combobox({
               'data-[state=open]:animate-[satin-enter_var(--duration-base)_var(--ease-out)]',
             )}
           >
-            <label className="flex h-9 shrink-0 items-center gap-2 border-b border-border-subtle px-3 text-text-muted">
+            <label className="flex h-9 shrink-0 items-center gap-2 border-b border-border-default px-3 text-text-muted">
               {loading ? (
                 <Spinner size="md" label={null} />
               ) : (
@@ -479,7 +487,7 @@ export function Combobox({
               role="listbox"
               aria-multiselectable={multiple || undefined}
               aria-busy={loading || undefined}
-              className={cn('flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1', rows === 0 && 'hidden')}
+              className={cn('flex max-h-60 flex-col gap-0.5 overflow-y-auto p-1', listClassName, rows === 0 && 'hidden')}
             >
               {shownGroups.map((g, gi) => {
                 const rows = g.options.map((o) => {
@@ -533,7 +541,7 @@ export function Combobox({
               })}
               {/* A titled group draws its own rule under it; other rows get this one. */}
               {toCreate != null && shown.length > 0 && !shownGroups[shownGroups.length - 1].label && (
-                <div aria-hidden className="-mx-1 my-0.5 h-(--border-width-default) shrink-0 bg-bg-muted" />
+                <div aria-hidden className="-mx-1 my-0.5 shrink-0 border-t border-border-default" />
               )}
               {toCreate != null && (
                 <div
@@ -576,7 +584,7 @@ export function Combobox({
             )}
 
             {footer && (
-              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border-subtle p-2">
+              <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border-default p-2">
                 <Button variant="secondary" onClick={() => setOpen(false)}>
                   {cancelLabel}
                 </Button>
