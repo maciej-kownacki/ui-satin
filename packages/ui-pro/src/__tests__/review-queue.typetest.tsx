@@ -38,7 +38,7 @@ export const uncontrolled = (
     defaultIndex={0}
     defaultDecisions={{ anna: 'skipped' }}
     shortcuts={false}
-    sheetProps={{ side: 'bottom' }}
+    dialogProps={{ modal: false, className: 'w-[560px]' }}
     approveLabel="Send"
     summaryActions={<button>Back to inbox</button>}
   />
@@ -94,6 +94,9 @@ export const wrongMedia = <ReviewQueue items={emails} itemLabel={(e) => e.to} it
 
 // @ts-expect-error: shortcuts is on or off
 export const renamedKeys = <ReviewQueue items={emails} itemLabel={(e) => e.to} renderItem={(e) => e.to} shortcuts={{ approve: 'Y' }} />
+
+// @ts-expect-error: the queue opens and closes the editor; `editing` controls it, not dialogProps
+export const dialogOpen = <ReviewQueue items={emails} itemLabel={(e) => e.to} renderItem={(e) => e.to} dialogProps={{ open: true }} />
 
 // @ts-expect-error: no such decision
 export const wrongDecision: ReviewQueueDecisions = { anna: 'rejected' }

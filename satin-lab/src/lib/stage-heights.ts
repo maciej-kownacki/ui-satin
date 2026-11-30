@@ -51,7 +51,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Reviewable changes': [300, 319],
   'Decision card': [368, 392],
   'Permission request': [452, 512],
-  'Review queue': [644, 644],
+  'Review queue': [764, 764],
   'Chat widget': [764, 764],
   'Dialog': [352, 352],
   'Dot': [280, 280],

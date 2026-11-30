@@ -1,10 +1,9 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { Input } from '@uisatin/ui/input'
-import { KbdArrowLeft, KbdArrowRight } from '@uisatin/ui/kbd'
 import { ReviewQueue, type ReviewQueueDecisions, type ReviewQueueProps } from '../components/review-queue'
 
 type Email = { id: string; to: string; subject: string }
@@ -37,14 +36,9 @@ function Queue(props: Partial<ReviewQueueProps<Email>>) {
 
 const status = () => screen.getByRole('status')
 const item = () => screen.getByRole('group', { name: /of 3$/ })
-const bar = () => screen.getByRole('progressbar', { name: 'Reviewed' })
 const button = (name: string) => screen.getByRole('button', { name })
 /** The names in the summary's list, top to bottom. */
 const listed = (list: HTMLElement) => within(list).getAllByRole('listitem').map((li) => li.querySelector('[data-slot="item-title"]')?.textContent)
-/** A glyph's path, to tell the arrows apart. */
-const pathOf = (glyph: React.ReactElement) => render(glyph).container.querySelector('path')?.getAttribute('d')
-/** The paths of the ← → hint's keys, in the order they are in the page. */
-const hintPaths = () => [...document.querySelectorAll('[data-slot="kbd-hint"] [data-slot="kbd"] path')].map((p) => p.getAttribute('d'))
 
 afterEach(() => {
   setReducedMotion(false)
@@ -55,19 +49,26 @@ afterEach(() => {
 })
 
 describe('ReviewQueue', () => {
-  it('shows the first item, its place and how many are reviewed', () => {
+  it('shows the first item and its place', () => {
     renderWithSatin(<Queue />)
     expect(screen.getByRole('region', { name: 'Trade fair follow-ups' })).toBeTruthy()
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
     expect(screen.getByText('1 of 3')).toBeTruthy()
-    expect(bar().getAttribute('aria-valuetext')).toBe('0 of 3 reviewed')
+    // ‹ "1 of 3" › end the title row; the actions' row is Skip, Edit (a pencil, named) and Approve.
+    const actions = document.querySelector('[data-slot="review-queue-actions"]') as HTMLElement
+    expect(within(actions).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Skip', 'Edit', 'Approve'])
+    const header = document.querySelector('[data-slot="review-queue-header"]') as HTMLElement
+    expect(within(header).getByText('1 of 3')).toBeTruthy()
+    expect(within(header).getByRole('button', { name: 'Next item' })).toBeTruthy()
     // ‹ › and Approve name their keys; Skip and Edit have none.
     expect(button('Previous item').getAttribute('aria-keyshortcuts')).toBe('ArrowLeft')
     expect(button('Next item').getAttribute('aria-keyshortcuts')).toBe('ArrowRight')
     expect(button('Approve').getAttribute('aria-keyshortcuts')).toBe('Enter')
+    // Approve is a secondary button, as Edit; the item's card carries the weight.
+    expect(button('Approve').getAttribute('data-variant')).toBe('secondary')
     expect(button('Skip').hasAttribute('aria-keyshortcuts')).toBe(false)
     expect(button('Edit').hasAttribute('aria-keyshortcuts')).toBe(false)
-    expect(document.querySelector('[data-slot="kbd-hint"]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(document.querySelector('[data-slot="kbd-hint"]')).toBeNull()
   })
 
   it('moves with ← and → and reads out the new place', async () => {
@@ -92,13 +93,9 @@ describe('ReviewQueue', () => {
   })
 
   it('mirrors the arrows right to left', async () => {
-    const left = pathOf(<KbdArrowLeft />)
-    const right = pathOf(<KbdArrowRight />)
     const { user } = renderWithSatin(<Queue style={{ direction: 'rtl' }} />)
     expect(button('Previous item').getAttribute('aria-keyshortcuts')).toBe('ArrowRight')
     expect(button('Next item').getAttribute('aria-keyshortcuts')).toBe('ArrowLeft')
-    // The hint's row runs from the right, so → comes first in the page and it reads ← → on screen.
-    expect(hintPaths()).toEqual([right, left])
     item().focus()
     await user.keyboard('{ArrowLeft}')
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
@@ -144,13 +141,6 @@ describe('ReviewQueue', () => {
     expect(calls).toHaveLength(before)
   })
 
-  it('keeps the left arrow first in the hint left to right', () => {
-    const left = pathOf(<KbdArrowLeft />)
-    const right = pathOf(<KbdArrowRight />)
-    renderWithSatin(<Queue />)
-    expect(hintPaths()).toEqual([left, right])
-  })
-
   it('keeps the stage box from item to item, so a slide cut short carries on', async () => {
     const { user } = renderWithSatin(<Queue />)
     const box = item().parentElement
@@ -172,7 +162,6 @@ describe('ReviewQueue', () => {
     expect(document.activeElement).toBe(item())
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
     expect(status().textContent).toBe('Approved')
-    expect(bar().getAttribute('aria-valuetext')).toBe('1 of 3 reviewed')
     await user.click(button('Skip'))
     expect(onSkip).toHaveBeenCalledWith(emails[1])
     expect(status().textContent).toBe('Skipped. Léa Martin, 3 of 3')
@@ -187,6 +176,11 @@ describe('ReviewQueue', () => {
     expect(onSkip).toHaveBeenCalledWith(emails[0])
     expect(onApprove).not.toHaveBeenCalled()
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
+    // Skip stays put at the card's foot while only the item slides: focus stays on it, and the
+    // place is said.
+    expect(document.activeElement).toBe(button('Skip'))
+    expect(item().contains(button('Skip'))).toBe(false)
+    expect(status().textContent).toBe('Skipped. Jonas Weber, 2 of 3')
     button('Approve').focus()
     await user.keyboard('{Enter}')
     expect(onApprove).toHaveBeenCalledTimes(1)
@@ -259,13 +253,12 @@ describe('ReviewQueue', () => {
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
     expect(onApprove).not.toHaveBeenCalled()
     expect(onDecisionsChange).not.toHaveBeenCalled()
-    expect(bar().getAttribute('aria-valuetext')).toBe('0 of 3 reviewed')
   })
 
-  it('stays on the item while the editor is open, even when the Sheet is not modal', async () => {
+  it('stays on the item while the editor is open, even when the Dialog is not modal', async () => {
     const onApprove = vi.fn()
     const onSkip = vi.fn()
-    const { user } = renderWithSatin(<Queue editing onApprove={onApprove} onSkip={onSkip} sheetProps={{ modal: false }} />)
+    const { user } = renderWithSatin(<Queue editing onApprove={onApprove} onSkip={onSkip} dialogProps={{ modal: false }} />)
     expect(screen.getByRole('dialog', { name: 'Edit' })).toBeTruthy()
     item().focus()
     await user.keyboard('{ArrowRight}{Enter}')
@@ -297,7 +290,8 @@ describe('ReviewQueue', () => {
     const summary = screen.getByRole('region', { name: 'All reviewed' })
     expect(document.activeElement).toBe(within(summary).getByText('All reviewed'))
     expect(status().textContent).toBe('All reviewed. 2 approved, 1 skipped')
-    expect(bar().getAttribute('aria-valuetext')).toBe('3 of 3 reviewed')
+    // ‹ › go with the actions once the summary is up.
+    expect(screen.queryByRole('button', { name: 'Next item' })).toBeNull()
     // One list, Approved first; the toggle over it switches to Skipped.
     expect(within(summary).getAllByRole('list')).toHaveLength(1)
     expect(within(summary).getByRole('radio', { name: 'Approved 2' }).getAttribute('aria-checked')).toBe('true')
@@ -316,7 +310,6 @@ describe('ReviewQueue', () => {
     await user.click(within(summary).getByRole('button', { name: 'Review skipped' }))
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
     expect(document.activeElement).toBe(item())
-    expect(bar().getAttribute('aria-valuetext')).toBe('2 of 3 reviewed')
   })
 
   it('shows itemMedia beside each name, hidden from screen readers, and opens on Skipped when nothing was approved', async () => {
@@ -366,17 +359,19 @@ describe('ReviewQueue', () => {
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
   })
 
-  it('edits in a Sheet and keeps your place', async () => {
+  it('edits in a Dialog and keeps your place', async () => {
     const { user } = renderWithSatin(<Queue />)
     await user.click(button('Next item'))
     await user.click(button('Edit'))
-    const sheet = screen.getByRole('dialog', { name: 'Edit' })
-    const subject = within(sheet).getByRole('textbox', { name: 'Subject' })
+    const dialog = screen.getByRole('dialog', { name: 'Edit' })
+    // Named "Edit", the item under it as its description.
+    expect(dialog.getAttribute('aria-describedby') && document.getElementById(dialog.getAttribute('aria-describedby') as string)?.textContent).toBe('Jonas Weber')
+    const subject = within(dialog).getByRole('textbox', { name: 'Subject' })
     expect((subject as HTMLInputElement).value).toBe('The samples you asked for')
     // Keys typed in the editor stay there.
     await user.clear(subject)
     await user.type(subject, 'Samples and a jar of jam')
-    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(item().getAttribute('aria-label')).toBe('Jonas Weber, 2 of 3')
     expect(within(item()).getByText('Samples and a jar of jam')).toBeTruthy()
@@ -430,7 +425,7 @@ describe('ReviewQueue', () => {
     expect(onApprove).not.toHaveBeenCalled()
     expect(item().getAttribute('aria-label')).toBe('Anna Kowalska, 1 of 3')
     for (const name of ['Previous item', 'Next item', 'Approve']) expect(button(name).hasAttribute('aria-keyshortcuts')).toBe(false)
-    expect(document.querySelector('[data-slot="kbd-hint"], [data-slot="kbd"]')).toBeNull()
+    expect(document.querySelector('[data-slot="kbd"]')).toBeNull()
   })
 
   it('speaks the app’s language', async () => {
@@ -441,7 +436,6 @@ describe('ReviewQueue', () => {
         reviewNext: 'Następny',
         reviewPosition: (p, n) => `${p} z ${n}`,
         reviewItemAt: (name, p, n) => `${name}, ${p} z ${n}`,
-        reviewProgress: 'Przejrzane',
         reviewSkipped: 'Pominięte',
         reviewAllDone: 'Wszystko przejrzane',
         reviewTally: (a, s) => `zatwierdzone: ${a}, pominięte: ${s}`,
@@ -449,7 +443,6 @@ describe('ReviewQueue', () => {
     })
     expect(screen.getByText('1 z 3')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Anna Kowalska, 1 z 3' })).toBeTruthy()
-    expect(screen.getByRole('progressbar', { name: 'Przejrzane' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Następny' }))
     expect(status().textContent).toBe('Jonas Weber, 2 z 3')
     await user.click(screen.getByRole('button', { name: 'Pomiń' }))

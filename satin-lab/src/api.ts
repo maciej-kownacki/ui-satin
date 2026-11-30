@@ -1547,7 +1547,7 @@ export const api: Record<string, Api> = {
   },
   'review-queue': {
     description:
-      'The `ReviewQueue` component (Satin Pro, `@uisatin/pro/review-queue`) is a `section` that shows one of `items` at a time through `renderItem` (usually an AgentSuggestion), its place ("4 of 12") over a Progress bar of how many are decided, and Skip, Edit and Approve under it. `onApprove` and `onSkip` get the item, and the queue moves on to the next undecided one; an `onApprove` that returns a promise shows a Spinner until it settles. `renderEditor` returns the fields, each with a `name`, for a Sheet that Edit opens; Save calls `onEdit(item, values)` and brings you back to the same item. Without `renderEditor`, Edit calls `onEdit(item)`. When every item is decided, a summary lists them one under another by `itemLabel`, with `itemMedia` (an Avatar) beside each, and a SegmentedControl over the list switches it between Approved and Skipped, each with its count. `index`, `decisions` and `editing` can each be controlled. Parts: `ReviewQueueRoot`, `ReviewQueueHeader`, `ReviewQueueItem`, `ReviewQueueActions`, `ReviewQueueSummary`, and `useReviewQueue()` for parts of your own.',
+      'The `ReviewQueue` component (Satin Pro, `@uisatin/pro/review-queue`) is a `section` that shows one of `items` at a time through `renderItem` (usually an AgentSuggestion), its title with ‹ "4 of 12" › at the end of that row. The item sits in a card the queue draws (AgentSuggestion\'s card), so `renderItem` draws its content only, usually an AgentSuggestion with `bare`; when the item changes only that content slides, and the card\'s foot stays still: a full-width Separator, then Skip on the start side and Edit (a pencil with a border, no shadow) and Approve (a secondary button) on the end side. `onApprove` and `onSkip` get the item, and the queue moves on to the next undecided one; an `onApprove` that returns a promise shows a Spinner until it settles. `renderEditor` returns the fields, each with a `name`, for a Dialog that Edit opens (520px wide, titled by `editTitle` or "Edit" with the item under it, Cancel and Save in its footer); Save calls `onEdit(item, values)` and brings you back to the same item. `dialogProps` go to the Dialog (`container`, `modal`, `className`). Without `renderEditor`, Edit calls `onEdit(item)`. When every item is decided, a summary lists them one under another by `itemLabel`, with `itemMedia` (an Avatar) beside each, and a SegmentedControl over the list switches it between Approved and Skipped, each with its count. `index`, `decisions` and `editing` can each be controlled. Parts: `ReviewQueueRoot`, `ReviewQueueHeader`, `ReviewQueueItem`, `ReviewQueueActions`, `ReviewQueueSummary`, and `useReviewQueue()` for parts of your own.',
     props: [
       { name: 'items', type: ['T[]'] },
       { name: 'itemLabel', type: ['(item) => string'] },
@@ -1570,7 +1570,7 @@ export const api: Record<string, Api> = {
       { name: 'onEditingChange', type: ['(editing) => void'] },
       { name: 'shortcuts', type: ['boolean'], default: 'true' },
       { name: 'approveLabel', type: ['string'], default: '"Approve"' },
-      { name: 'sheetProps', type: ['SheetProps'] },
+      { name: 'dialogProps', type: ['DialogProps'] },
       { name: 'summaryActions', type: ['ReactNode'] },
     ],
   },

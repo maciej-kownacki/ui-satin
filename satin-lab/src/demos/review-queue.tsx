@@ -3,10 +3,14 @@ import { Mail } from 'iconoir-react'
 import { AgentSuggestion } from '@uisatin/ui/agent-suggestion'
 import { Avatar, type AvatarTone } from '@uisatin/ui/avatar'
 import { Button } from '@uisatin/ui/button'
+import { cn } from '@uisatin/ui/lib/utils'
 import { Input } from '@uisatin/ui/input'
 import { Textarea } from '@uisatin/ui/textarea'
+import { ChatWidget, type ChatWidgetMessage } from '@uisatin/pro/chat-widget'
 import { ReviewQueue, type ReviewQueueDecisions } from '@uisatin/pro/review-queue'
+import type { ThinkingStep } from '@uisatin/ui/thinking'
 import { Showcase, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
+import { models } from './prompt-bar-data'
 
 /** A follow-up the agent drafted from the booth notes after Packaging Expo North. */
 type FollowUp = { id: string; name: string; company: string; initials: string; tone: AvatarTone; subject: string; body: string }
@@ -134,36 +138,30 @@ const code = (state: string) => `import { AgentSuggestion } from '@uisatin/ui/ag
 import { Avatar } from '@uisatin/ui/avatar'
 import { Input } from '@uisatin/ui/input'
 import { Textarea } from '@uisatin/ui/textarea'
+import { ChatWidget } from '@uisatin/pro/chat-widget'
 import { ReviewQueue } from '@uisatin/pro/review-queue'
 import { Mail } from 'iconoir-react'
 
+// The queue is what the agent's reply made: its artifact, under the reply's text.
 export function FollowUps({ drafts }: { drafts: FollowUp[] }) {
   const [emails, setEmails] = React.useState(drafts)
 ${state === 'editing' ? '  const [editing, setEditing] = React.useState(true)\n' : ''}
-  return (
+  const queue = (
     <ReviewQueue
       title="Packaging Expo North: follow-ups"
       items={emails}
       itemLabel={(email) => email.name}
-      // Beside each name in the summary at the end.
       itemMedia={(email) => <Avatar initials={email.initials} tone={email.tone} size={24} />}
       renderItem={(email) => (
-        <AgentSuggestion
-          className="max-w-none"
-          kind="Follow-up email"
-          icon={<Mail />}
-          meta={<Avatar initials={email.initials} tone={email.tone} size={24} />}
-          title={email.subject}
-          description={email.body}
-        />
+        <AgentSuggestion bare kind="Follow-up email" icon={<Mail />} title={email.subject} description={email.body} />
       )}
       onApprove={(email) => sendEmail(email)}
       onSkip={(email) => keepAsDraft(email)}
-      // Edit opens these fields in a Sheet; Save brings you back to the same email.
+      // Edit opens these fields in a Dialog; Save brings you back to the same email.
       renderEditor={(email) => (
         <>
           <Input label="Subject" name="subject" defaultValue={email.subject} />
-          <Textarea label="Message" name="body" defaultValue={email.body} rows={6} />
+          <Textarea label="Message" name="body" defaultValue={email.body} rows={7} />
         </>
       )}
       onEdit={(email, values) =>
@@ -174,9 +172,29 @@ ${state === 'editing' ? '  const [editing, setEditing] = React.useState(true)\n'
       }
     />
   )
+
+  return (
+    <ChatWidget
+      messages={[
+        { id: 'ask', role: 'user', text: 'Draft follow-ups for everyone I met at Packaging Expo North' },
+        {
+          id: 'reply',
+          role: 'assistant',
+          steps: [{ label: 'Read booth notes', meta: '12 contacts' }, { label: 'Drafted one email per contact' }],
+          thinkingLabel: 'Thought for 14s',
+          text: 'I drafted 12 follow-ups from your booth notes. Go through them one by one: approve, edit or skip.',
+          artifact: queue,
+        },
+      ]}
+      onSend={(text) => askAgent(text)}
+    />
+  )
 }`
 
 export const options: ShowcaseOption[] = states.map((s) => ({ id: s.value, label: s.label, code: code(s.value) }))
+
+/** Start over: the first email, nothing decided. One object, so the messages below stay memoised. */
+const FRESH: { index: number; decisions: ReviewQueueDecisions } = { index: 0, decisions: {} }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -190,18 +208,33 @@ const START: Record<string, { index: number; decisions: ReviewQueueDecisions }> 
   },
 }
 
-/** The trade fair scenario: twelve follow-ups the agent drafted, gone through one by one. */
+/** What the agent did before it answered, in the Thinking above the reply. */
+const STEPS: ThinkingStep[] = [
+  { label: 'Read booth notes', meta: '12 contacts' },
+  { label: 'Matched each contact to their deal', meta: 'CRM' },
+  { label: 'Drafted one email per contact' },
+]
+
+const ASK = 'Draft follow-ups for everyone I met at Packaging Expo North'
+
+/**
+ * The trade fair scenario: twelve follow-ups the agent drafted, gone through one by one. The queue
+ * is the artifact of the agent's reply in a ChatWidget, so it reads as the agent's work handed back.
+ */
 function Preview({ state }: { state: string }) {
   // Start over begins again from the first email, with nothing decided.
   const [round, setRound] = React.useState(0)
-  const start = round > 0 ? { index: 0, decisions: {} } : (START[state] ?? START.reviewing)
+  const start = round > 0 ? FRESH : (START[state] ?? START.reviewing)
   const [emails, setEmails] = React.useState(FOLLOW_UPS)
   const [editing, setEditing] = React.useState(state === 'editing')
   const [stage, setStage] = React.useState<HTMLDivElement | null>(null)
+  const [open, setOpen] = React.useState(true)
+  // What the reader types after the reply: their message and a short scripted answer.
+  const [extra, setExtra] = React.useState<ChatWidgetMessage[]>([])
   const boxRef = React.useRef<HTMLDivElement>(null)
   const openedOnce = React.useRef(false)
 
-  // A press outside the preview is the docs page, not this page: the editor stays open (like the Sheet demo).
+  // A press outside the preview is the docs page, not this page: the editor stays open (like the Dialog demo).
   const pressedOutside = React.useRef(false)
   React.useEffect(() => {
     const onDown = (e: PointerEvent) => {
@@ -218,68 +251,132 @@ function Preview({ state }: { state: string }) {
     }
   }, [])
 
-  return (
-    // The whole stage (its padding cancelled, its height taken), so the editor Sheet runs top to bottom in it.
-    <div ref={boxRef} className="relative -mx-10 -my-6 flex min-h-(--stage-h-m) min-w-0 flex-1 justify-center self-stretch px-4 py-6 sm:px-10 md:min-h-(--stage-h)">
-      <div ref={setStage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden *:pointer-events-auto" />
-      <ReviewQueue
-        key={round}
-        title="Packaging Expo North: follow-ups"
-        items={emails}
-        itemLabel={(email) => email.name}
-        itemMedia={(email) => <Avatar initials={email.initials} tone={email.tone} size={24} />}
-        defaultIndex={start.index}
-        defaultDecisions={start.decisions}
-        renderItem={(email) => (
-          <AgentSuggestion
-            className="max-w-none"
-            kind="Follow-up email"
-            icon={<Mail />}
-            meta={
-              <span className="flex items-center gap-1.5 text-sm text-text-muted">
-                <Avatar initials={email.initials} tone={email.tone} size={20} aria-hidden />
-                {email.company}
-              </span>
+  // One array for as long as nothing in it changes: the widget scrolls to the bottom on every new
+  // `messages`, and the queue keeps its state either way (same message id, same element type, key={round}).
+  const messages = React.useMemo<ChatWidgetMessage[]>(
+    () => [
+      { id: 'ask', role: 'user', text: ASK },
+      {
+        id: 'reply',
+        role: 'assistant',
+        status: 'done',
+        steps: STEPS,
+        thinkingLabel: 'Thought for 14s',
+        timestamp: 'Just now',
+        text: 'I drafted 12 follow-ups from your booth notes. Go through them one by one: approve, edit or skip.',
+        artifact: (
+          <ReviewQueue
+            key={round}
+            title="Packaging Expo North: follow-ups"
+            items={emails}
+            itemLabel={(email) => email.name}
+            itemMedia={(email) => <Avatar initials={email.initials} tone={email.tone} size={24} />}
+            defaultIndex={start.index}
+            defaultDecisions={start.decisions}
+            renderItem={(email) => (
+              <AgentSuggestion
+                bare
+                kind="Follow-up email"
+                icon={<Mail />}
+                meta={
+                  <span className="flex items-center gap-1.5 text-sm text-text-muted">
+                    <Avatar initials={email.initials} tone={email.tone} size={20} aria-hidden />
+                    {email.company}
+                  </span>
+                }
+                title={email.subject}
+                description={email.body}
+              />
+            )}
+            onApprove={() => wait(450)}
+            renderEditor={(email) => (
+              <div className="flex flex-col gap-4">
+                <Input label="Subject" name="subject" defaultValue={email.subject} />
+                <Textarea label="Message" name="body" defaultValue={email.body} rows={7} />
+              </div>
+            )}
+            onEdit={(email, values) =>
+              setEmails((all) =>
+                all.map((e) => (e.id === email.id ? { ...e, subject: String(values?.subject ?? e.subject), body: String(values?.body ?? e.body) } : e)),
+              )
             }
-            title={email.subject}
-            description={email.body}
+            editTitle={(email) => `Email to ${email.name}`}
+            editing={editing}
+            onEditingChange={(next) => {
+              if (!next && pressedOutside.current) return
+              setEditing(next)
+            }}
+            dialogProps={
+              stage
+                ? {
+                    // In the preview, not over the docs page: portalled into the stage and not
+                    // modal, so the page around it stays usable. The scrim below stands in for the overlay.
+                    container: stage,
+                    modal: false,
+                    // Opened by the State control on load: leave focus on the page.
+                    onOpenAutoFocus: (e) => {
+                      if (!openedOnce.current && state === 'editing') e.preventDefault()
+                      openedOnce.current = true
+                    },
+                  }
+                : undefined
+            }
+            summaryActions={
+              <Button variant="tertiary" onClick={() => setRound((n) => n + 1)}>
+                Start over
+              </Button>
+            }
           />
-        )}
-        onApprove={() => wait(450)}
-        renderEditor={(email) => (
-          <div className="flex flex-col gap-4">
-            <Input label="Subject" name="subject" defaultValue={email.subject} />
-            <Textarea label="Message" name="body" defaultValue={email.body} rows={7} />
-          </div>
-        )}
-        onEdit={(email, values) =>
-          setEmails((all) => all.map((e) => (e.id === email.id ? { ...e, subject: String(values?.subject ?? e.subject), body: String(values?.body ?? e.body) } : e)))
-        }
-        editTitle={(email) => `Email to ${email.name}`}
-        editing={editing}
-        onEditingChange={(next) => {
-          if (!next && pressedOutside.current) return
-          setEditing(next)
-        }}
-        sheetProps={
-          stage
-            ? {
-                container: stage,
-                modal: false,
-                // Opened by the State control on load: leave focus on the page.
-                onOpenAutoFocus: (e) => {
-                  if (!openedOnce.current && state === 'editing') e.preventDefault()
-                  openedOnce.current = true
-                },
-              }
-            : undefined
-        }
-        summaryActions={
-          <Button variant="tertiary" onClick={() => setRound((n) => n + 1)}>
-            Start over
+        ),
+      },
+      ...extra,
+    ],
+    [round, emails, start, editing, stage, state, extra],
+  )
+
+  return (
+    // The whole stage (its padding cancelled, its height taken), so the editor Dialog centres in it and its scrim covers it.
+    <div ref={boxRef} className="relative isolate -mx-10 -my-6 flex min-h-(--stage-h-m) min-w-0 flex-1 justify-center self-stretch px-4 py-6 sm:px-10 md:min-h-(--stage-h)">
+      {/* Above the chat window (z-40), so the editor Dialog covers it. The Dialog's own wrapper lets
+          presses through and its panel takes them. A non-modal Dialog draws no overlay, so the scrim
+          is drawn here, in the overlay's colour; a press on it is outside the panel and closes it. */}
+      <div ref={setStage} className="pointer-events-none absolute inset-0 z-50 overflow-hidden">
+        <div
+          aria-hidden
+          className={cn(
+            'absolute inset-0 bg-black-a40 transition-opacity duration-(--duration-base) ease-(--ease-out)',
+            editing ? 'pointer-events-auto opacity-100' : 'opacity-0',
+          )}
+        />
+      </div>
+      <div className="relative flex h-[676px] w-[640px] max-w-full items-center justify-center">
+        {!open && (
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            Open the chat
           </Button>
-        }
-      />
+        )}
+        <ChatWidget
+          strategy="absolute"
+          placement="center"
+          trigger={false}
+          open={open}
+          onOpenChange={setOpen}
+          messages={messages}
+          onSend={(text) =>
+            setExtra((all) => [
+              ...all,
+              { id: `ask-${all.length}`, role: 'user', text },
+              { id: `reply-${all.length}`, role: 'assistant', status: 'done', text: "I'll keep that in mind for the next batch.", timestamp: 'Just now' },
+            ])
+          }
+          // New chat starts the scenario again: the same reply, its queue from the first email.
+          onNewChat={() => {
+            setExtra([])
+            setRound((n) => n + 1)
+          }}
+          promptBarProps={{ models }}
+        />
+      </div>
     </div>
   )
 }

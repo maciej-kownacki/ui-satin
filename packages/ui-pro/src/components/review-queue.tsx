@@ -3,35 +3,36 @@
 import * as React from 'react'
 import { Badge } from '@uisatin/ui/badge'
 import { Button } from '@uisatin/ui/button'
+import { Dialog, DialogClose, type DialogProps } from '@uisatin/ui/dialog'
 import { Form, type FormValues } from '@uisatin/ui/form'
-import { Kbd, KbdArrowLeft, KbdArrowRight, KbdHint, KbdReturn } from '@uisatin/ui/kbd'
+import { Kbd, KbdArrowLeft, KbdArrowRight, KbdReturn } from '@uisatin/ui/kbd'
 import { useSatinLabels } from '@uisatin/ui/labels'
+import { Separator } from '@uisatin/ui/separator'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Item, List } from '@uisatin/ui/list'
-import { Progress } from '@uisatin/ui/progress'
 import { SegmentedControl, SegmentedControlSegment } from '@uisatin/ui/segmented-control'
-import { Sheet, SheetClose, type SheetProps } from '@uisatin/ui/sheet'
 import { useStepSlide } from '@uisatin/ui/step-slide'
 import { Tooltip } from '@uisatin/ui/tooltip'
+import { EditPencil } from 'iconoir-react'
 
 /**
  * ReviewQueue: a stack of agent drafts gone through one at a time, Approve, Edit or Skip, with
- * the keyboard. Above the item, its place ("4 of 12" between ‹ and ›) over a Progress bar of how
- * many are decided; under it, the actions. When every item has a decision, a summary lists them
- * one under another, filtered by a SegmentedControl between Approved and Skipped (each with its
- * count), with Review skipped to take the skipped ones round again.
+ * the keyboard. Over the item, its title with ‹ "4 of 12" › at the end of that row; under it, Skip
+ * on the start side and Edit and Approve on the end side. When every item has a decision, a summary lists them one under
+ * another, filtered by a SegmentedControl between Approved and Skipped (each with its count),
+ * with Review skipped to take the skipped ones round again.
  *
  * - `renderItem` draws the item, usually an AgentSuggestion. The next one slides in as
  *   DecisionCard's questions do (useStepSlide): the old and the new side by side, moving a frame's
  *   width plus 24px to the side (the new one from the end side going forward, from the start side
  *   going back), 360 ms on cubic-bezier(0.22, 1, 0.36, 1), while the box eases to the new height.
  *   The summary arrives the same way, and Review skipped brings the item back from the start side.
- *   Under reduced motion nothing moves. The bar fills as items are decided.
+ *   Under reduced motion nothing moves.
  * - Approve calls `onApprove`, Skip calls `onSkip`, and both move on to the next undecided item.
  *   An `onApprove` that returns a promise shows a Spinner on Approve until it settles; a rejected
  *   one leaves the item where it is. An approved item is done: going back to it shows its Badge
  *   and its actions stay off. A skipped one can still be approved.
- * - Edit with `renderEditor` opens a Sheet with those fields in a Satin Form; Save calls
+ * - Edit with `renderEditor` opens a Dialog (520px wide) with those fields in a Satin Form; Save calls
  *   `onEdit(item, values)` and closes it, Cancel closes it. Either way you are back on the same
  *   item with focus where it was. Without `renderEditor`, Edit calls `onEdit(item)` for an editor
  *   of your own, and the queue stays put.
@@ -39,8 +40,8 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  *   left), Enter on the item or the queue itself to approve, but not while typing in a field;
  *   Enter on a button presses that button. Controls that take the arrows themselves (radios,
  *   tabs, a slider, a menu) keep them. Skip and Edit have no key. While the editor is open the
- *   queue stays on its item, keys and clicks alike. `shortcuts={false}` turns the keys off. They
- *   show as Kbd, except on touch screens.
+ *   queue stays on its item, keys and clicks alike. `shortcuts={false}` turns the keys off. ‹ and
+ *   › show theirs in their tooltips, and Approve's Enter shows as a Kbd, except on touch screens.
  * - The item is a group named after it and its place ("Anna Kowalska, 4 of 12"), read out from a
  *   polite live region as it changes, with the decision before it ("Approved. Jonas Weber, 5 of 12").
  *
@@ -61,10 +62,6 @@ export const reviewQueueLabels = {
   reviewPosition: (position: string, count: string) => `${position} of ${count}`,
   /** The item's name with its place, read out as it comes up: "Anna Kowalska, 4 of 12". */
   reviewItemAt: (item: string, position: string, count: string) => `${item}, ${position} of ${count}`,
-  /** The progress bar's name. */
-  reviewProgress: 'Reviewed',
-  /** The bar's value as screen readers hear it: "3 of 12 reviewed". */
-  reviewProgressValue: (done: string, count: string) => `${done} of ${count} reviewed`,
   reviewPrevious: 'Previous item',
   reviewNext: 'Next item',
   reviewApprove: 'Approve',
@@ -156,7 +153,6 @@ interface QueueContextValue {
   itemKey: string | undefined
   decision?: ReviewQueueDecision
   decisions: ReviewQueueDecisions
-  decided: number
   done: boolean
   busy: boolean
   editing: boolean
@@ -170,6 +166,8 @@ interface QueueContextValue {
   format: (n: number) => string
   next: () => void
   previous: () => void
+  /** Shows item `i` (from 0), unless the queue can't move now. */
+  goTo: (i: number) => void
   approve: () => void
   skip: () => void
   edit: () => void
@@ -202,6 +200,7 @@ export function useReviewQueue<T = unknown>() {
     editing: q.editing,
     next: q.next,
     previous: q.previous,
+    goTo: q.goTo,
     approve: q.approve,
     skip: q.skip,
     edit: q.edit,
@@ -218,7 +217,7 @@ export interface ReviewQueueRootProps<T> extends Omit<React.ComponentProps<'sect
   itemKey?: (item: T, index: number) => string
   /** Beside the item's name in the summary: an Avatar, an icon. Hidden from screen readers, which read the name. */
   itemMedia?: (item: T) => React.ReactNode
-  /** Over the bar, and the queue's name ("Trade fair follow-ups"). Without it the queue is named "Review queue". */
+  /** Over the item, and the queue's name ("Trade fair follow-ups"). Without it the queue is named "Review queue". */
   title?: string
   /** The item on show, from 0. */
   index?: number
@@ -228,23 +227,23 @@ export interface ReviewQueueRootProps<T> extends Omit<React.ComponentProps<'sect
   decisions?: ReviewQueueDecisions
   defaultDecisions?: ReviewQueueDecisions
   onDecisionsChange?: (decisions: ReviewQueueDecisions) => void
-  /** The editor Sheet is open. */
+  /** The editor Dialog is open. */
   editing?: boolean
   onEditingChange?: (editing: boolean) => void
   /** Carries the item out (sends the email). Return a promise and Approve shows a Spinner until it settles. */
   onApprove?: (item: T) => unknown
   onSkip?: (item: T) => void
   /**
-   * With `renderEditor`, Save calls it with the form's values, then the Sheet closes (after the
+   * With `renderEditor`, Save calls it with the form's values, then the Dialog closes (after the
    * promise, if it returns one). Without, Edit calls it with the item alone.
    */
   onEdit?: (item: T, values?: FormValues) => unknown
-  /** The editor's fields for one item, in a Sheet that Edit opens. Give each field a `name`. */
+  /** The editor's fields for one item, in a Dialog that Edit opens. Give each field a `name`. */
   renderEditor?: (item: T) => React.ReactNode
-  /** The editor Sheet's title. Defaults to "Edit", with the item's label under it. */
+  /** The editor Dialog's title. Defaults to "Edit", with the item's label under it. */
   editTitle?: (item: T) => React.ReactNode
-  /** More for the editor Sheet: `side`, `container`, `className`. */
-  sheetProps?: Omit<SheetProps, 'open' | 'defaultOpen' | 'onOpenChange' | 'title' | 'description' | 'footer' | 'children' | 'trigger'>
+  /** More for the editor Dialog's content: `container`, `modal`, `onOpenAutoFocus`, `className`. */
+  dialogProps?: Omit<DialogProps, 'open' | 'defaultOpen' | 'onOpenChange' | 'title' | 'description' | 'footer' | 'footerStart' | 'children' | 'trigger' | 'variant' | 'alert'>
   /** The arrow keys and Enter, and their Kbd; `false` turns them off. */
   shortcuts?: boolean
   /** Approve's word, when the action is better named ("Send"). Defaults to `reviewApprove`. */
@@ -272,7 +271,7 @@ export function ReviewQueueRoot<T>({
   onEdit,
   renderEditor,
   editTitle,
-  sheetProps,
+  dialogProps,
   shortcuts = true,
   approveLabel,
   className,
@@ -357,7 +356,7 @@ export function ReviewQueueRoot<T>({
   }
 
   // While the editor is open nothing moves on (stepTo, canApprove, skip, edit): with a non-modal
-  // Sheet a key or a click on the queue would leave the Sheet open on the next item.
+  // Dialog a key or a click on the queue would leave the Dialog open on the next item.
   /** The item one step away (1 next, -1 previous), or null when there is no moving now. */
   const stepTo = (dir: 1 | -1) => {
     const i = index + dir
@@ -366,6 +365,9 @@ export function ReviewQueueRoot<T>({
   const go = (dir: 1 | -1) => {
     const i = stepTo(dir)
     if (i !== null) show(i)
+  }
+  const goTo = (i: number) => {
+    if (!busy && !done && !editing && i !== index && i >= 0 && i < count) show(i)
   }
   const canApprove = item !== undefined && !busy && !done && !editing && decision !== 'approved'
 
@@ -508,7 +510,6 @@ export function ReviewQueueRoot<T>({
     itemKey: key,
     decision,
     decisions,
-    decided,
     done,
     busy,
     editing,
@@ -520,6 +521,7 @@ export function ReviewQueueRoot<T>({
     format,
     next: () => go(1),
     previous: () => go(-1),
+    goTo,
     approve: () => void approve(),
     skip,
     edit,
@@ -544,7 +546,8 @@ export function ReviewQueueRoot<T>({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className={cn(
-          'flex w-full max-w-[480px] flex-col gap-3 rounded-xl text-text-default outline-none',
+          // Its own frame: a bg/card fill with no border, radius 12 with 12px in.
+          'flex w-full max-w-[480px] flex-col gap-3 rounded-xl bg-bg-card p-3 text-text-default outline-none',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-focus-ring',
           className,
         )}
@@ -556,14 +559,16 @@ export function ReviewQueueRoot<T>({
         </span>
       </section>
       {renderEditor && item !== undefined && (
-        <Sheet
-          {...sheetProps}
+        <Dialog
+          {...dialogProps}
+          // Medium: room for a subject field and a 7-row message. Dialog caps it at 560px and the screen.
+          className={cn('w-[520px]', dialogProps?.className)}
           open={editing}
           onOpenChange={setEditing}
           title={editTitle ? editTitle(item as T) : labels.reviewEdit}
           description={editTitle ? undefined : itemLabel(item as T)}
           onCloseAutoFocus={(e: Event) => {
-            sheetProps?.onCloseAutoFocus?.(e)
+            dialogProps?.onCloseAutoFocus?.(e)
             // Back where Edit was pressed: the queue keeps its place, and focus with it.
             e.preventDefault()
             const back = returnFocus.current
@@ -572,9 +577,9 @@ export function ReviewQueueRoot<T>({
           }}
           footer={
             <>
-              <SheetClose asChild>
+              <DialogClose asChild>
                 <Button variant="secondary">{labels.cancel}</Button>
-              </SheetClose>
+              </DialogClose>
               <Button type="submit" form={formId} loading={saving}>
                 {labels.reviewSave}
               </Button>
@@ -584,7 +589,7 @@ export function ReviewQueueRoot<T>({
           <Form id={formId} onSubmitValues={(values) => void save(values)}>
             {renderEditor(item as T)}
           </Form>
-        </Sheet>
+        </Dialog>
       )}
     </QueueContext.Provider>
   )
@@ -604,70 +609,21 @@ function Chevron({ dir }: { dir: 'prev' | 'next' }) {
 export interface ReviewQueueHeaderProps extends React.ComponentProps<'div'> {}
 
 /**
- * The title, the decision of an item gone back to, ‹ "4 of 12" › and the bar of how many are
- * decided. Other props, `ref` included, go to its `div`.
+ * The title, the decision of an item gone back to, and ‹ "4 of 12" › at the end of the row. Other
+ * props, `ref` included, go to its `div`.
  */
 export function ReviewQueueHeader({ className, ...props }: ReviewQueueHeaderProps) {
   const q = useQueue('ReviewQueueHeader')
-  const { labels, keys, format } = q
-  const navOff = q.busy || q.done
-  const position = q.done ? q.count : q.index + 1
-  // ‹ goes to the start side and › to the end side, so right to left their arrows swap.
-  const prevKey = q.rtl ? 'ArrowRight' : 'ArrowLeft'
-  const nextKey = q.rtl ? 'ArrowLeft' : 'ArrowRight'
-  const glyph = (k: string) => (k === 'ArrowLeft' ? <KbdArrowLeft /> : <KbdArrowRight />)
+  const { labels } = q
   return (
-    <div data-slot="review-queue-header" className={cn('flex flex-col gap-2', className)} {...props}>
-      <div className="flex min-h-6 items-center gap-2">
-        <div className="min-w-0 flex-1 truncate text-base leading-5 font-medium text-text-default">{q.title}</div>
-        {q.decision && !q.done && (
-          <Badge size="sm" tone={q.decision === 'approved' ? 'green' : 'neutral'}>
-            {q.decision === 'approved' ? labels.reviewApproved : labels.reviewSkipped}
-          </Badge>
-        )}
-        <div className="flex shrink-0 items-center gap-0.5">
-          <Tooltip label={labels.reviewPrevious} shortcut={keys ? [glyph(prevKey)] : undefined}>
-            <Button
-              variant="tertiary"
-              size="xs"
-              iconOnly
-              aria-label={labels.reviewPrevious}
-              aria-keyshortcuts={keys ? prevKey : undefined}
-              aria-disabled={navOff || q.index === 0 || undefined}
-              data-off={navOff || q.index === 0 || undefined}
-              onClick={q.previous}
-              className="text-text-muted data-off:pointer-events-none data-off:opacity-50"
-            >
-              <Chevron dir="prev" />
-            </Button>
-          </Tooltip>
-          <span data-slot="review-queue-position" className="min-w-12 text-center text-sm leading-5 text-text-muted tabular-nums">
-            {labels.reviewPosition(format(position), format(q.count))}
-          </span>
-          <Tooltip label={labels.reviewNext} shortcut={keys ? [glyph(nextKey)] : undefined}>
-            <Button
-              variant="tertiary"
-              size="xs"
-              iconOnly
-              aria-label={labels.reviewNext}
-              aria-keyshortcuts={keys ? nextKey : undefined}
-              aria-disabled={navOff || q.index >= q.count - 1 || undefined}
-              data-off={navOff || q.index >= q.count - 1 || undefined}
-              onClick={q.next}
-              className="text-text-muted data-off:pointer-events-none data-off:opacity-50"
-            >
-              <Chevron dir="next" />
-            </Button>
-          </Tooltip>
-        </div>
-      </div>
-      <Progress
-        value={q.decided}
-        max={Math.max(q.count, 1)}
-        showValue={false}
-        aria-label={labels.reviewProgress}
-        formatValue={(v) => labels.reviewProgressValue(format(v), format(q.count))}
-      />
+    <div data-slot="review-queue-header" className={cn('flex min-h-6 items-center gap-2', className)} {...props}>
+      <div className="min-w-0 flex-1 truncate text-base leading-5 font-medium text-text-default">{q.title}</div>
+      {q.decision && !q.done && (
+        <Badge size="sm" tone={q.decision === 'approved' ? 'green' : 'neutral'}>
+          {q.decision === 'approved' ? labels.reviewApproved : labels.reviewSkipped}
+        </Badge>
+      )}
+      <QueueNav className="-me-1" />
     </div>
   )
 }
@@ -678,47 +634,111 @@ export interface ReviewQueueItemProps<T> extends Omit<React.ComponentProps<'div'
 }
 
 /**
- * The item on show, as a group named after it and its place, in a box that clips it while the
- * next one slides in. Hidden once all are decided. Other props, `ref` included, go to the item's
- * `div`.
+ * The item on show in a card that stays put: bg/card, border/subtle, radius-xl, shadow-sm, 12px in
+ * (AgentSuggestion's card). Only what `children` draws slides when the item changes; under it, a
+ * full-width Separator and Skip, Edit and Approve stay still. `children` should draw no card of
+ * its own (an AgentSuggestion with `bare`). The item is a group named after it and its place.
+ * Hidden once all are decided. Other props, `ref` included, go to the item's `div`.
  */
 export function ReviewQueueItem<T>({ children, className, ref, ...props }: ReviewQueueItemProps<T>) {
   const q = useQueue('ReviewQueueItem')
   if (q.done || q.item === undefined) return null
   return (
-    // The box has no key, so it stays from item to item and a slide cut short carries on; the
-    // item inside has one, so each draft's own state starts afresh.
-    <div data-slot="review-queue-stage" className="relative">
-      <div
-        key={q.itemKey}
-        ref={(node: HTMLDivElement | null) => {
-          q.itemRef.current = node
-          q.stageRef(node)
-          setRef(ref, node)
-        }}
-        role="group"
-        aria-label={q.labels.reviewItemAt(q.itemLabel(q.item), q.format(q.index + 1), q.format(q.count))}
-        tabIndex={-1}
-        data-slot="review-queue-item"
-        data-decision={q.decision}
-        className={cn(
-          'flex flex-col rounded-xl outline-none',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-focus-ring',
-          className,
-        )}
-        {...props}
-      >
-        {children(q.item as T, { index: q.index, position: q.index + 1, count: q.count, decision: q.decision, editing: q.editing })}
+    <div
+      data-slot="review-queue-card"
+      className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-bg-card p-3 [box-shadow:0_1px_3px_0_var(--effect-shadow-sm),0_1px_2px_-1px_var(--effect-shadow-sm)]"
+    >
+      {/* The box has no key, so it stays from item to item and a slide cut short carries on; the
+          item inside has one, so each draft's own state starts afresh. It reaches the card's
+          edges, so the slide is clipped there and not 12px in. */}
+      <div data-slot="review-queue-stage" className="relative -mx-3 px-3">
+        <div
+          key={q.itemKey}
+          ref={(node: HTMLDivElement | null) => {
+            q.itemRef.current = node
+            q.stageRef(node)
+            setRef(ref, node)
+          }}
+          role="group"
+          aria-label={q.labels.reviewItemAt(q.itemLabel(q.item), q.format(q.index + 1), q.format(q.count))}
+          tabIndex={-1}
+          data-slot="review-queue-item"
+          data-decision={q.decision}
+          className={cn(
+            'flex flex-col rounded-md outline-none',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-focus-ring',
+            className,
+          )}
+          {...props}
+        >
+          {children(q.item as T, { index: q.index, position: q.index + 1, count: q.count, decision: q.decision, editing: q.editing })}
+        </div>
       </div>
+      <Separator className="-mx-3 w-auto self-stretch" />
+      <ReviewQueueActions />
     </div>
+  )
+}
+
+/** ‹ "4 of 12" ›, their keys in their tooltips, at the end of the title row. */
+function QueueNav({ className }: { className?: string }) {
+  const q = useQueue('ReviewQueue')
+  if (q.done || q.item === undefined) return null
+  const { labels, keys, format } = q
+  const dim = 'data-off:pointer-events-none data-off:opacity-50'
+  const atStart = q.busy || q.index === 0
+  const atEnd = q.busy || q.index >= q.count - 1
+  // ‹ goes to the start side and › to the end side, so right to left their arrows swap.
+  const prevKey = q.rtl ? 'ArrowRight' : 'ArrowLeft'
+  const nextKey = q.rtl ? 'ArrowLeft' : 'ArrowRight'
+  const glyph = (k: string) => (k === 'ArrowLeft' ? <KbdArrowLeft /> : <KbdArrowRight />)
+  return (
+      <div data-slot="review-queue-nav" className={cn('flex shrink-0 items-center gap-0.5', className)}>
+        <Tooltip label={labels.reviewPrevious} shortcut={keys ? [glyph(prevKey)] : undefined}>
+          <Button
+            variant="tertiary"
+            size="xs"
+            iconOnly
+            aria-label={labels.reviewPrevious}
+            aria-keyshortcuts={keys ? prevKey : undefined}
+            aria-disabled={atStart || undefined}
+            data-off={atStart || undefined}
+            onClick={q.previous}
+            className={cn('text-text-muted', dim)}
+          >
+            <Chevron dir="prev" />
+          </Button>
+        </Tooltip>
+        <span
+          data-slot="review-queue-position"
+          className="min-w-12 text-center text-sm leading-5 text-text-muted tabular-nums"
+        >
+          {labels.reviewPosition(format(q.index + 1), format(q.count))}
+        </span>
+        <Tooltip label={labels.reviewNext} shortcut={keys ? [glyph(nextKey)] : undefined}>
+          <Button
+            variant="tertiary"
+            size="xs"
+            iconOnly
+            aria-label={labels.reviewNext}
+            aria-keyshortcuts={keys ? nextKey : undefined}
+            aria-disabled={atEnd || undefined}
+            data-off={atEnd || undefined}
+            onClick={q.next}
+            className={cn('text-text-muted', dim)}
+          >
+            <Chevron dir="next" />
+          </Button>
+        </Tooltip>
+      </div>
   )
 }
 
 export interface ReviewQueueActionsProps extends React.ComponentProps<'div'> {}
 
 /**
- * The ← → hint, then Skip, Edit and Approve, with Enter's key on Approve. Hidden once all are
- * decided. Other props, `ref` included, go to its `div`.
+ * Skip on the start side; Edit (a pencil) and Approve on the end side, with Enter's key on
+ * Approve. Hidden once all are decided. Other props, `ref` included, go to its `div`.
  */
 export function ReviewQueueActions({ className, ...props }: ReviewQueueActionsProps) {
   const q = useQueue('ReviewQueueActions')
@@ -729,24 +749,39 @@ export function ReviewQueueActions({ className, ...props }: ReviewQueueActionsPr
   const dim = 'data-off:pointer-events-none data-off:opacity-50'
   return (
     <div data-slot="review-queue-actions" className={cn('flex flex-wrap items-center justify-end gap-2', className)} {...props}>
-      {keys && (
-        <KbdHint
-          // Right to left the row runs from the right, so → goes first: on screen it reads ← → either way.
-          keys={q.rtl ? [<KbdArrowRight key="r" />, <KbdArrowLeft key="l" />] : [<KbdArrowLeft key="l" />, <KbdArrowRight key="r" />]}
-          label={labels.navigate}
-          aria-hidden
-          className="me-auto pointer-coarse:hidden"
-        />
-      )}
-      <Button variant="tertiary" aria-disabled={off || undefined} data-off={off || undefined} onClick={q.skip} className={dim}>
+      <Button
+        variant="tertiary"
+        aria-disabled={off || undefined}
+        data-off={off || undefined}
+        onClick={q.skip}
+        // The button's own edge on the card's edge (its label sits 10px in).
+        className={cn('me-auto', dim)}
+      >
         {labels.skip}
       </Button>
       {q.canEdit && (
-        <Button variant="secondary" aria-disabled={off || undefined} data-off={off || undefined} onClick={q.edit} className={dim}>
-          {labels.reviewEdit}
-        </Button>
+        <Tooltip label={labels.reviewEdit}>
+          <Button
+            variant="secondary"
+            iconOnly
+            aria-label={labels.reviewEdit}
+            aria-disabled={off || undefined}
+            data-off={off || undefined}
+            onClick={q.edit}
+            // Its ring and no drop shadow: a quiet tool beside Approve.
+            className={cn(
+              '[box-shadow:0_0_0_var(--border-width-strong)_var(--border-default)]',
+              'satin-hover:[box-shadow:0_0_0_var(--border-width-strong)_var(--border-strong)]',
+              'satin-focus:[box-shadow:0_0_0_var(--border-width-strong)_var(--border-strong)]',
+              dim,
+            )}
+          >
+            <EditPencil aria-hidden />
+          </Button>
+        </Tooltip>
       )}
       <Button
+        variant="secondary"
         aria-keyshortcuts={keys ? 'Enter' : undefined}
         aria-disabled={q.decision === 'approved' || undefined}
         data-off={q.decision === 'approved' || undefined}
@@ -884,22 +919,21 @@ export function ReviewQueueSummary({ actions, className, ref, ...props }: Review
 /* ---------- the common case ---------- */
 
 export interface ReviewQueueProps<T> extends Omit<ReviewQueueRootProps<T>, 'children'> {
-  /** Draws one item, usually an AgentSuggestion (give it `className="max-w-none"` to take the queue's width). */
+  /** Draws one item's content, usually an AgentSuggestion with `bare`: the queue draws the card. */
   renderItem: (item: T, state: ReviewQueueItemState) => React.ReactNode
   /** Buttons for the summary, after Review skipped. */
   summaryActions?: React.ReactNode
 }
 
 /**
- * The queue from props: the header with the bar, the item, the actions, and the summary at the
- * end. Other props, `ref` included, go to the `section`.
+ * The queue from props: the header with ‹ › at the end of its row, the item's card with the
+ * actions at its foot, and the summary at the end. Other props, `ref` included, go to the `section`.
  */
 export function ReviewQueue<T>({ renderItem, summaryActions, ...props }: ReviewQueueProps<T>) {
   return (
     <ReviewQueueRoot<T> {...props}>
       <ReviewQueueHeader />
       <ReviewQueueItem<T>>{renderItem}</ReviewQueueItem>
-      <ReviewQueueActions />
       <ReviewQueueSummary actions={summaryActions} />
     </ReviewQueueRoot>
   )

@@ -309,8 +309,8 @@
   --component-input-otp-suggestion-border: var(--color-transparent);
   --component-input-otp-suggestion-icon: var(--color-green-soft-400);
   --component-input-otp-suggestion-icon-back: var(--color-green-soft-700);
-  --component-message-bubble-bg: var(--action-inverse-bg);
-  --component-message-bubble-fg: var(--text-on-inverse);
+  --component-message-bubble-bg: var(--bg-muted);
+  --component-message-bubble-fg: var(--text-default);
   --component-agent-suggestion-quote-bg: var(--bg-canvas);
   --control-height-xs: 24px;
   --control-height: 28px;

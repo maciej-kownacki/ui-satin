@@ -85,7 +85,9 @@ export function KbdGroup({ keys, size, tone, className, ...props }: KbdGroupProp
 
 /* ---------- glyphs for keys that have no character ---------- */
 
-const glyph = { viewBox: '0 0 10 10', fill: 'none', stroke: 'currentColor', strokeWidth: 0.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
+// The stroke goes inline: a Button's `[&_svg]` stroke width (1.875, for its 16px icons) would
+// otherwise reach a key inside it and turn the glyph bold.
+const glyph = { viewBox: '0 0 10 10', fill: 'none', stroke: 'currentColor', style: { strokeWidth: 0.75 }, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const
 
 export const KbdArrowUp = () => (
   <svg {...glyph}>

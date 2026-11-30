@@ -41,3 +41,12 @@ describe('AgentSuggestion', () => {
     await expectNoAxeViolations()
   })
 })
+
+describe('AgentSuggestion', () => {
+  it('drops its card with bare, for a frame that draws one around it', () => {
+    renderWithSatin(<AgentSuggestion bare kind="Follow-up email" title="Valve bags" />)
+    const card = screen.getByRole('region', { name: 'Valve bags' })
+    expect(card.hasAttribute('data-bare')).toBe(true)
+    expect(card.className).not.toMatch(/\bborder\b|\bp-3\b|bg-bg-card|rounded-xl/)
+  })
+})

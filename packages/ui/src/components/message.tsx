@@ -10,8 +10,8 @@ import { Thinking, type ThinkingStep } from './thinking'
  * Message, 1:1 with the uiKit Message docs view (3890:70165), composed from `_chat/userMessage`
  * (901:20155), `_chat/source` and `_chat/answerActions` (901:20164, see MessageActions).
  *
- * user: a right-aligned bubble (component/message/bubble-bg and -fg: action/inverse with
- * text/on-inverse in Light, bg/muted with text/default in Dark; 12px corners, 4px bottom-right),
+ * user: a right-aligned bubble (component/message/bubble-bg and -fg: bg/muted with text/default
+ * in Light and Dark, a grey tint; 12px corners, 4px bottom-right),
  * 12 × 8 padding, 13/20 text, wrapping at 256px of text. A source card sits 8px above
  * it: bg/canvas, border/subtle, radius 10, 16px logo, title medium 13/18, url 12/12 muted.
  *

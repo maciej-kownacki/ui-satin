@@ -39,6 +39,11 @@ export interface AgentSuggestionProps extends Omit<React.ComponentProps<'section
   description?: React.ReactNode
   /** Buttons, right-aligned: the alternative first, the primary action last. */
   actions?: React.ReactNode
+  /**
+   * No card of its own (no fill, border, shadow, radius or padding), for a frame that draws the
+   * card around it, as Satin Pro's Review queue does.
+   */
+  bare?: boolean
 }
 
 export function AgentSuggestion({
@@ -48,6 +53,7 @@ export function AgentSuggestion({
   title,
   description,
   actions,
+  bare = false,
   children,
   className,
   ...props
@@ -56,9 +62,12 @@ export function AgentSuggestion({
   return (
     <section
       data-slot="agent-suggestion"
+      data-bare={bare || undefined}
       aria-labelledby={title ? titleId : undefined}
       className={cn(
-        'flex w-full max-w-[400px] flex-col gap-3 rounded-xl border border-border-subtle bg-bg-card p-3 text-text-default [box-shadow:0_1px_3px_0_var(--effect-shadow-sm),0_1px_2px_-1px_var(--effect-shadow-sm)]',
+        'flex w-full flex-col gap-3 text-text-default',
+        !bare &&
+          'max-w-[400px] rounded-xl border border-border-subtle bg-bg-card p-3 [box-shadow:0_1px_3px_0_var(--effect-shadow-sm),0_1px_2px_-1px_var(--effect-shadow-sm)]',
         className,
       )}
       {...props}
