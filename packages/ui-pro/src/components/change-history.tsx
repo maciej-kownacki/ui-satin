@@ -19,12 +19,13 @@ import { dateTimeFormat } from '@uisatin/ui/relative-time'
  * - The card: bg/card, a 1px border/default edge, radius-md (8), 10px padding, the shadcn/sm
  *   shadow, 312 wide. The title row and the list are 16 apart.
  * - A rail on the left, 12 wide and 10 from the entries: the newest change wears a 12px ring
- *   (a border/default hairline) round an 8px bg/muted disc, every older one an 8px hairline
+ *   (a border/default hairline, border/strong in dark so the rail reads on the darker card) round an 8px bg/muted disc, every older one an 8px hairline
  *   circle. Hairlines join them, stopping 4px short of each marker.
  * - Each entry, 16 below the one before: who made the change (a 16px Avatar and their name)
  *   and when (the calendar icon and "30 Nov 2026 09:24", muted), then 8 below them a box
- *   (bg/card, a border/subtle hairline, radius-md, 8px padding) with the change: its label,
- *   muted ("Updated:"), a Dot in the value's tone and the value.
+ *   (transparent, a border/subtle hairline, border/default in dark, radius-md, 8px padding, so it sits on whatever surface the card does) with the change: its label,
+ *   muted ("Updated:"), the old value struck out in subtle text when `previous` is given, a Dot in
+ *   the value's tone and the value.
  *
  * Text is Label/xs (12/12 medium); the title is Label/md (13/18 medium).
  *
@@ -50,6 +51,10 @@ export const changeHistoryLabels = {
   showAllChanges: (count: number) => `Show all ${count} changes`,
   /** The fold's button while the list is open. */
   showFewerChanges: 'Show less',
+  /** Read before a struck-out old value, for screen readers: "Stage: from Interview to Offer". */
+  changeFrom: 'from',
+  /** Read before the new value when an old one is shown. */
+  changeTo: 'to',
 }
 
 type ChangeHistoryLabels = typeof changeHistoryLabels
@@ -67,13 +72,13 @@ const useLabels = () => {
 export interface ChangeHistoryActor {
   /** Shown next to the avatar. Its initials fill the avatar when there is no `avatar`. */
   name: string
-  /** In place of the initials, 16px: an Avatar in the person's tone, a photo, an automation's mark. */
+  /** In place of the initials, 16px: an Avatar in the person's tone, or their photo. */
   avatar?: React.ReactNode
 }
 
 export interface ChangeHistoryEntry {
   id: string
-  /** Who made the change: a person, or an automation with a name of its own. */
+  /** Who made the change: the person, by first and last name. */
   actor: ChangeHistoryActor
   /** When the change was made. */
   at: Date | string | number
@@ -81,6 +86,8 @@ export interface ChangeHistoryEntry {
   label?: React.ReactNode
   /** What the field became. */
   value: React.ReactNode
+  /** What the field was before: shown struck out ahead of `value`. Leave it out for a first value. */
+  previous?: React.ReactNode
   /** The Dot's tone before the value. `null` leaves the dot out. */
   tone?: DotTone | null
 }
@@ -122,18 +129,18 @@ function Marker({ current }: { current: boolean }) {
     <span aria-hidden data-slot="change-history-rail" className="relative flex w-3 shrink-0 justify-center">
       <span className="flex h-4 items-center">
         {current ? (
-          <span data-slot="change-history-marker" data-current="" className="flex size-3 items-center justify-center rounded-full border border-border-default">
+          <span data-slot="change-history-marker" data-current="" className="flex size-3 items-center justify-center rounded-full border border-border-default dark:border-border-strong">
             <span className="size-2 rounded-full bg-bg-muted" />
           </span>
         ) : (
-          <span data-slot="change-history-marker" className="size-2 rounded-full border border-border-default" />
+          <span data-slot="change-history-marker" className="size-2 rounded-full border border-border-default dark:border-border-strong" />
         )}
       </span>
       {/* 4px below this marker to 4px above the next one, which sits 16px down in the next entry. */}
       <span
         data-slot="change-history-line"
         className={cn(
-          'absolute -bottom-4 left-1/2 -translate-x-1/2 border-s border-border-default [li:last-child>*>&]:hidden',
+          'absolute -bottom-4 left-1/2 -translate-x-1/2 border-s border-border-default dark:border-border-strong [li:last-child>*>&]:hidden',
           current ? 'top-[18px]' : 'top-4',
         )}
       />
@@ -180,11 +187,19 @@ export function ChangeHistoryItem({ entry, current = false, formatTime, classNam
             {time}
           </time>
         </div>
-        <div data-slot="change-history-change" className="rounded-md border border-border-subtle bg-bg-card p-2 text-xs leading-3 font-medium tracking-normal">
+        <div data-slot="change-history-change" className="rounded-md border border-border-subtle dark:border-border-default p-2 text-xs leading-3 font-medium tracking-normal">
           {/* 16 high with or without the Dot, so every box is the same height. */}
           <div className="flex min-h-4 min-w-0 items-center gap-1">
             <span className="shrink-0 text-text-muted">{entry.label ?? labels.changeUpdated}</span>
+            {entry.previous != null && (
+              // The old value, struck out in subtle text; it gives way first when the row is tight.
+              <del className="min-w-0 shrink-[2] truncate text-text-subtle line-through">
+                <span className="sr-only">{labels.changeFrom} </span>
+                {entry.previous}
+              </del>
+            )}
             <span className="flex min-w-0 items-center gap-1 text-text-default">
+              {entry.previous != null && <span className="sr-only">{labels.changeTo} </span>}
               {tone && <Dot tone={tone} />}
               <span className="truncate">{entry.value}</span>
             </span>

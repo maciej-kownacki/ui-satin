@@ -9,7 +9,7 @@ import { ChangeHistory, formatChangeTime, type ChangeHistoryEntry } from '../com
 const entries: ChangeHistoryEntry[] = [
   { id: 'stage-2', actor: { name: 'Arash Barbery' }, at: new Date(2026, 10, 30, 9, 24), label: 'Stage:', value: 'Offer', tone: 'green' },
   { id: 'salary', actor: { name: 'Rajesh Koothrappali', avatar: <Avatar initials="RK" tone="plum" size={16} /> }, at: new Date(2026, 10, 28, 16, 5), label: 'Salary:', value: '€8,000–10,000', tone: null },
-  { id: 'stage-1', actor: { name: 'Hiring workflow' }, at: new Date(2026, 10, 3, 8, 0), value: 'Interview' },
+  { id: 'stage-1', actor: { name: 'Hana Watanabe' }, at: new Date(2026, 10, 3, 8, 0), value: 'Interview' },
 ]
 
 describe('ChangeHistory', () => {
@@ -57,6 +57,15 @@ describe('ChangeHistory', () => {
     const { container } = renderWithSatin(<ChangeHistory entries={entries} />)
     const dots = [...container.querySelectorAll('[data-slot="dot"]')].map((d) => d.getAttribute('data-tone'))
     expect(dots).toEqual(['green', 'sky'])
+  })
+
+  it('strikes out the previous value before the new one, and reads it as from … to', () => {
+    renderWithSatin(<ChangeHistory entries={[{ ...entries[0], previous: 'Interview' }, entries[1]]} />)
+    const [first, second] = screen.getAllByRole('listitem')
+    const old = first.querySelector('del')!
+    expect(old.textContent).toBe('from Interview')
+    expect(first.querySelector('[data-slot="change-history-change"]')!.textContent).toBe('Stage:from Interviewto Offer')
+    expect(second.querySelector('del')).toBeNull()
   })
 
   it('writes times with formatTime, or in dateLocale', () => {

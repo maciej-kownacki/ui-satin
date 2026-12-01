@@ -2,15 +2,29 @@
 import Docs from '../../layouts/Docs.astro'
 import DocSection from '../../components/DocSection.astro'
 import ChangeHistoryDemo, { options } from '../../demos/change-history'
+import ChangeHistoryTableDemo, { options as tableOptions } from '../../demos/change-history-table'
+import Chip from '../../components/Chip.astro'
 import { api } from '../../api'
 import { page } from '../../nav'
 import { highlight } from '../../lib/highlight'
 
 const codeHtml = await highlight(options)
+const tableHtml = await highlight(tableOptions)
 ---
 
 <Docs current="change-history">
   <DocSection item={page('change-history')} api={api['change-history']}>
     <ChangeHistoryDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="table-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="table-title" class="text-lg font-medium text-text-default">In a table</h2>
+      <p class="text-base leading-6 text-text-muted">
+        A cell someone changed carries a history glyph after its value. Pressing it opens that cell’s
+        <Chip>ChangeHistory</Chip> in a popover above the cell, on the popover surface with its float shadow; Esc or a press
+        outside closes it and focus goes back to the glyph. Cells nobody changed have no glyph, so the table shows at a
+        glance where a record moved. Tara’s stage is open: four moves from Applied to Offer.
+      </p>
+      <ChangeHistoryTableDemo client:load codeHtml={tableHtml} />
+    </section>
   </DocSection>
 </Docs>

@@ -3,7 +3,7 @@ import * as React from 'react'
 import { SatinLabels } from '@uisatin/ui/labels'
 import { ChangeHistory, ChangeHistoryItem, type ChangeHistoryEntry } from '../components/change-history'
 
-const stage: ChangeHistoryEntry = { id: 'stage', actor: { name: 'Arash Barbery' }, at: '2026-11-30T09:24:00Z', label: 'Stage:', value: 'Offer', tone: 'green' }
+const stage: ChangeHistoryEntry = { id: 'stage', actor: { name: 'Arash Barbery' }, at: '2026-11-30T09:24:00Z', label: 'Stage:', previous: 'Interview', value: 'Offer', tone: 'green' }
 const noDot: ChangeHistoryEntry = { id: 'salary', actor: { name: 'Rajesh', avatar: <img alt="" src="/r.png" /> }, at: Date.now(), value: <b>€9,000</b>, tone: null }
 
 // @ts-expect-error: an entry needs a value
@@ -34,7 +34,7 @@ export const item = (
 )
 
 export const translated = (
-  <SatinLabels labels={{ changeHistory: 'Historia zmian', changeUpdated: 'Zmieniono:', changeCount: (n: number) => `${n} zmian`, noChanges: 'Brak zmian', showAllChanges: (n: number) => `Pokaż ${n}`, showFewerChanges: 'Mniej' }}>
+  <SatinLabels labels={{ changeHistory: 'Historia zmian', changeUpdated: 'Zmieniono:', changeCount: (n: number) => `${n} zmian`, noChanges: 'Brak zmian', showAllChanges: (n: number) => `Pokaż ${n}`, showFewerChanges: 'Mniej', changeFrom: 'z', changeTo: 'na' }}>
     {card}
   </SatinLabels>
 )
