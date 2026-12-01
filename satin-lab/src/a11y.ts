@@ -416,6 +416,15 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Esc'], action: 'Closes the list without picking.' },
     ],
   },
+  'tile': {
+    summary:
+      'A plain `div` with no role: put the cards in a list (`ul`, a `li` each) and give the list a heading, so a screen reader hears how many there are. The icon box is hidden. With `href` the card is one link, with `onClick` one `button`; either is named by its title alone and described (`aria-describedby`) by the badge and the description, so it reads "Changelog feed" and not the whole card. The focus ring goes around the whole card. Don\'t put a button or a link inside a card that is one.',
+    keyboard: [
+      { keys: ['Tab'], action: 'With `href` or `onClick`: moves onto the card and on to the next one.' },
+      { keys: ['Enter'], action: 'With `href`: follows the link. With `onClick`: runs it.' },
+      { keys: ['Space'], action: 'With `onClick`: runs it.' },
+    ],
+  },
   'selectable-radio': {
     summary:
       'Each card is a Radix radio: a `button` with `role="radio"` and `aria-checked`, labelled by its title and described by its description. The icon tile is hidden. Put the cards in a `RadioGroup` and name the group.',

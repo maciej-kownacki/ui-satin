@@ -312,6 +312,11 @@
   --component-message-bubble-bg: var(--bg-muted);
   --component-message-bubble-fg: var(--text-default);
   --component-agent-suggestion-quote-bg: var(--bg-canvas);
+  --component-tile-bg-hover: var(--bg-canvas);
+  --component-tile-icon-bg: var(--bg-card);
+  --component-tile-icon-border: var(--border-subtle);
+  --component-tile-icon-shadow-xs: var(--effect-shadow-xs);
+  --component-tile-icon-shadow-sm: var(--color-transparent);
   --control-height-xs: 24px;
   --control-height: 28px;
   --control-height-lg: 32px;
@@ -436,6 +441,11 @@
   --component-message-bubble-bg: var(--bg-muted);
   --component-message-bubble-fg: var(--text-default);
   --component-agent-suggestion-quote-bg: var(--bg-muted);
+  --component-tile-bg-hover: var(--color-surface-dark);
+  --component-tile-icon-bg: var(--bg-popover);
+  --component-tile-icon-border: var(--border-default);
+  --component-tile-icon-shadow-xs: var(--color-transparent);
+  --component-tile-icon-shadow-sm: var(--effect-shadow-sm);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -553,6 +563,11 @@
     --component-message-bubble-bg: var(--bg-muted);
     --component-message-bubble-fg: var(--text-default);
     --component-agent-suggestion-quote-bg: var(--bg-muted);
+    --component-tile-bg-hover: var(--color-surface-dark);
+    --component-tile-icon-bg: var(--bg-popover);
+    --component-tile-icon-border: var(--border-default);
+    --component-tile-icon-shadow-xs: var(--color-transparent);
+    --component-tile-icon-shadow-sm: var(--effect-shadow-sm);
   }
 }
 
@@ -773,6 +788,11 @@
   --color-component-message-bubble-bg: var(--component-message-bubble-bg);
   --color-component-message-bubble-fg: var(--component-message-bubble-fg);
   --color-component-agent-suggestion-quote-bg: var(--component-agent-suggestion-quote-bg);
+  --color-component-tile-bg-hover: var(--component-tile-bg-hover);
+  --color-component-tile-icon-bg: var(--component-tile-icon-bg);
+  --color-component-tile-icon-border: var(--component-tile-icon-border);
+  --color-component-tile-icon-shadow-xs: var(--component-tile-icon-shadow-xs);
+  --color-component-tile-icon-shadow-sm: var(--component-tile-icon-shadow-sm);
   --color-tone-bg: var(--tone-bg);
   --color-tone-border: var(--tone-border);
   --color-tone-fg: var(--tone-fg);

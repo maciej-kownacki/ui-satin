@@ -10560,6 +10560,60 @@
       ]
     }
   },
+  "tile": {
+    "Tile": {
+      "type": "TileProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title' | 'ref'>"
+      ],
+      "props": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "required": false,
+          "description": "The root: a `div`, an `a` with `href`, or a `button` with `onClick`."
+        },
+        {
+          "name": "icon",
+          "type": "React.ReactNode",
+          "required": true,
+          "description": "A glyph drawn at 14px in the box; its strokes and currentColor fills take the box's gradient. The gradient is laid out for a 24-unit viewBox (Iconoir, Lucide, Tabler); glyphs drawn on another grid get a flatter ramp."
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "badge",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Shown on the right of the top row, usually a Badge."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Makes the whole card a link."
+        },
+        {
+          "name": "target",
+          "type": "React.AnchorHTMLAttributes<HTMLAnchorElement>['target']",
+          "required": false
+        },
+        {
+          "name": "rel",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  },
   "time-picker": {
     "TimeList": {
       "description": "The list of times on its own: a focusable `listbox`, named \"Time\" (the `time` label) unless you name it. Arrows move the highlight, Home and End go to the first and last time, Page Up and Down an hour, typing jumps to the time typed, Enter or Space picks. Give it a height (or a flex parent) and it scrolls. Other props, `ref` included, go to the listbox.",

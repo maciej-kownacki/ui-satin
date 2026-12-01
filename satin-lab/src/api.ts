@@ -107,6 +107,19 @@ export const api: Record<string, Api> = {
       { name: 'onError', type: ['(error) => void'] },
     ],
   },
+  'tile': {
+    description: 'The `Tile` component is one item in a grid of its kind, a source, an integration or a template: a 14px icon in a raised box, a Badge across from it, and a title over a line or two of description at the foot. With `href` the whole card is a link, with `onClick` a button; both take a border/strong hover on a lighter fill and a bg/muted press.',
+    props: [
+      { name: 'icon', type: ['ReactNode'] },
+      { name: 'title', type: ['ReactNode'] },
+      { name: 'description', type: ['ReactNode'] },
+      { name: 'badge', type: ['ReactNode'] },
+      { name: 'href', type: ['string'] },
+      { name: 'onClick', type: ['(event) => void'] },
+      { name: 'target', type: ['string'] },
+      { name: 'rel', type: ['string'], default: '"noopener noreferrer" with target="_blank"' },
+    ],
+  },
   'selectable-radio': {
     description: 'The `SelectableRadio` component is a radio item of a `RadioGroup` drawn as a whole card, with no circle: the card is the radio and the selected one takes the primary border.',
     props: [

@@ -2178,6 +2178,28 @@
       ]
     },
     {
+      "name": "tile",
+      "type": "registry:ui",
+      "title": "Tile",
+      "description": "One source, integration or template in a grid: its icon, a badge, a name and a line about it.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/utils.json"
+      ],
+      "docs": "Tile docs: https://uisatin.dev/components/tile",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "free"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/tile.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "time-picker",
       "type": "registry:ui",
       "title": "Time picker",
@@ -4437,6 +4459,21 @@
       "files": [
         {
           "path": "registry/satin/examples/thinking-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "tile-demo",
+      "type": "registry:example",
+      "title": "Tile example",
+      "description": "The shortest use of Tile, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/tile.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/tile-demo.tsx",
           "type": "registry:example"
         }
       ]

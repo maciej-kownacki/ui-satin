@@ -400,6 +400,7 @@ export const allNav: NavGroup[] = [
       },
       { id: 'tabs', title: 'Tabs', href: '/components/tabs', description: 'Switches between two to six views of the same page or panel.' },
       { id: 'textarea', title: 'Textarea', href: '/components/textarea', description: 'Multi-line text input for notes, requests and longer answers.' },
+      { id: 'tile', title: 'Tile', href: '/components/tile', description: 'One source, integration or template in a grid: its icon, a badge, a name and a line about it.' },
       {
         id: 'toast-group',
         title: 'Toast',
@@ -435,6 +436,7 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'tile',
 ])
 
 /**

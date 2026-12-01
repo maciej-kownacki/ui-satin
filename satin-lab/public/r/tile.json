@@ -1,0 +1,78 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tile",
+  "type": "registry:ui",
+  "title": "Tile",
+  "description": "One source, integration or template in a grid: its icon, a badge, a name and a line about it.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://uisatin.dev/r/satin-styles.json",
+    "https://uisatin.dev/r/utils.json"
+  ],
+  "files": [
+    {
+      "path": "registry/satin/ui/tile.tsx",
+      "type": "registry:ui",
+      "content": "'use client'\n\nimport * as React from 'react'\nimport { cn } from '@/lib/utils'\n\n/**\n * Tile, from the uiKit `card` frames (4397:15651, Light 4397:15652, Dark 4397:15675): one thing\n * in a grid of its kind (a source, an integration, a template) as its icon, a Badge, a title and a\n * line or two of description. 252 wide by default, bg/card, a border/default edge, radius-xl, 12px\n * padding on every side.\n *\n * - The top row is 24 high: the icon on the left, `badge` (a Badge, usually Large) on the right.\n * - The icon is 14px in a 24px box, radius-sm, its own edge and shadow: bg/card, border/subtle and\n *   shadow/xs in Light; bg/popover, border/default and shadow/sm in Dark (the\n *   `component/tile/icon-*` tokens). Its strokes and currentColor fills run from text/subtle\n *   at the top left to text/default at the bottom right, as drawn in Figma.\n * - Title 13/18 medium in text/default, 2px over the description, 13/20 in text/muted.\n * - 36px between the top row and the title. Stretched taller (a grid row), the title and\n *   description stay at the foot of the card.\n *\n * With `href` the card is a link, with `onClick` (and no `href`) a button. Either way its name is\n * the title, the badge and the description describe it, and it has the states of an Attachment:\n *\n * - Hover: border/strong, and the card turns `component/tile/bg-hover` (bg/canvas in Light, a step\n *   lighter than bg/card in Dark).\n * - Pressed: bg/muted inside border/strong, and the card squeezes to 98%.\n * - Focus: the 2px focus ring around the whole card, 2px off it.\n *\n * Background, border and the squeeze ease over duration/fast; all three answer to `data-force` as well. A Tile\n * with neither stays a plain `div` with no states.\n */\nexport interface TileProps extends Omit<React.ComponentProps<'div'>, 'title' | 'ref'> {\n  /** The root: a `div`, an `a` with `href`, or a `button` with `onClick`. */\n  ref?: React.Ref<HTMLElement>\n  /**\n   * A glyph drawn at 14px in the box; its strokes and currentColor fills take the box's gradient.\n   * The gradient is laid out for a 24-unit viewBox (Iconoir, Lucide, Tabler); glyphs drawn on\n   * another grid get a flatter ramp.\n   */\n  icon: React.ReactNode\n  title: React.ReactNode\n  description?: React.ReactNode\n  /** Shown on the right of the top row, usually a Badge. */\n  badge?: React.ReactNode\n  /** Makes the whole card a link. */\n  href?: string\n  target?: React.AnchorHTMLAttributes<HTMLAnchorElement>['target']\n  rel?: string\n}\n\nexport function Tile({\n  className,\n  icon,\n  title,\n  description,\n  badge,\n  href,\n  target,\n  rel,\n  style,\n  ref,\n  ...props\n}: TileProps) {\n  const id = React.useId()\n  // useId's characters aren't all safe inside url(#…); the gradient's id keeps the safe ones.\n  const gradientId = `tile-${id.replace(/[^a-zA-Z0-9_-]/g, '')}-stroke`\n  const isLink = href != null\n  const isButton = !isLink && props.onClick != null\n  const describedBy = [badge != null && `${id}-badge`, description != null && `${id}-description`].filter(Boolean).join(' ')\n\n  const content = (\n    <>\n      <span className=\"sa:flex sa:h-6 sa:items-center sa:justify-between sa:gap-2\">\n        <span\n          data-slot=\"tile-icon\"\n          aria-hidden\n          className={cn(\n            'sa:relative sa:grid sa:size-6 sa:shrink-0 sa:place-items-center sa:rounded-sm sa:border sa:border-component-tile-icon-border sa:bg-component-tile-icon-bg sa:text-text-default',\n            // shadow/xs in Light, shadow/sm in Dark: each theme clears the other's layers through the tokens.\n            'sa:shadow-[0_1px_2px_0_var(--sa-component-tile-icon-shadow-xs),0_1px_3px_0_var(--sa-component-tile-icon-shadow-sm),0_1px_2px_-1px_var(--sa-component-tile-icon-shadow-sm)]',\n            'sa:[&>svg:not([data-gradient])]:pointer-events-none sa:[&>svg:not([data-gradient])]:size-icon-size-sm sa:[&>svg:not([data-gradient])]:shrink-0 sa:[&>svg:not([data-gradient])]:[stroke-width:1.875]',\n            // The gradient is drawn in a 24-unit viewBox (Iconoir's): Figma's 14px stops, scaled up.\n            // Strokes and currentColor fills take it; `stroke=\"none\"` (Tabler's bounding box) stays none.\n            'sa:[&>svg:not([data-gradient])]:[stroke:var(--tile-stroke)] sa:[&>svg:not([data-gradient])_[stroke]:not([stroke=none])]:[stroke:var(--tile-stroke)] sa:[&>svg:not([data-gradient])_[fill=currentColor]]:[fill:var(--tile-stroke)]',\n          )}\n          style={{ '--tile-stroke': `url(#${gradientId})` } as React.CSSProperties}\n        >\n          <svg data-gradient width=\"0\" height=\"0\" className=\"sa:absolute\">\n            <defs>\n              <linearGradient id={gradientId} gradientUnits=\"userSpaceOnUse\" x1=\"3.096\" y1=\"3.541\" x2=\"15.94\" y2=\"24.483\">\n                <stop offset=\"0\" stopColor=\"var(--sa-text-subtle)\" />\n                <stop offset=\"1\" stopColor=\"var(--sa-text-default)\" />\n              </linearGradient>\n            </defs>\n          </svg>\n          {icon}\n        </span>\n        {badge != null && (\n          <span data-slot=\"tile-badge\" id={`${id}-badge`} className=\"sa:flex sa:min-w-0 sa:justify-end\">\n            {badge}\n          </span>\n        )}\n      </span>\n      <span className=\"sa:mt-auto sa:flex sa:flex-col sa:gap-0.5 sa:pt-9 sa:text-sm\">\n        <span data-slot=\"tile-title\" id={`${id}-title`} className=\"sa:leading-[18px] sa:font-medium sa:text-text-default\">\n          {title}\n        </span>\n        {description != null && (\n          <span data-slot=\"tile-description\" id={`${id}-description`} className=\"sa:text-text-muted\">\n            {description}\n          </span>\n        )}\n      </span>\n    </>\n  )\n\n  const classes = cn(\n    'sa:relative sa:flex sa:w-[252px] sa:max-w-full sa:flex-col sa:overflow-clip sa:rounded-xl sa:border sa:border-border-default sa:bg-bg-card sa:p-3 sa:text-start',\n    (isLink || isButton) && [\n      'sa:cursor-pointer sa:no-underline sa:outline-none sa:transition-[background-color,border-color,scale] sa:duration-(--sa-duration-fast) sa:ease-(--sa-ease-out)',\n      // Hover, then pressed (declared later, wins while pressed), then the focus ring.\n      'sa:satin-hover:border-border-strong sa:satin-hover:bg-component-tile-bg-hover',\n      // Pressed squeezes the card like a Button (0.97 there; 0.98 here, as the card is far larger).\n      'sa:satin-pressed:border-border-strong sa:satin-pressed:bg-bg-muted sa:satin-pressed:scale-[0.98]',\n      'sa:satin-focus:outline-2 sa:satin-focus:outline-offset-2 sa:satin-focus:outline-action-focus-ring sa:satin-focus:outline-solid',\n    ],\n    className,\n  )\n\n  if (isLink) {\n    return (\n      <a\n        data-slot=\"tile\"\n        href={href}\n        target={target}\n        rel={rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined)}\n        aria-labelledby={`${id}-title`}\n        aria-describedby={describedBy || undefined}\n        className={classes}\n        style={style}\n        ref={ref as React.Ref<HTMLAnchorElement>}\n        {...(props as React.HTMLAttributes<HTMLAnchorElement>)}\n      >\n        {content}\n      </a>\n    )\n  }\n\n  if (isButton) {\n    return (\n      <button\n        type=\"button\"\n        data-slot=\"tile\"\n        aria-labelledby={`${id}-title`}\n        aria-describedby={describedBy || undefined}\n        className={classes}\n        style={style}\n        ref={ref as React.Ref<HTMLButtonElement>}\n        {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}\n      >\n        {content}\n      </button>\n    )\n  }\n\n  return (\n    <div ref={ref as React.Ref<HTMLDivElement>} data-slot=\"tile\" className={classes} style={style} {...props}>\n      {content}\n    </div>\n  )\n}\n"
+    }
+  ],
+  "docs": "Tile docs: https://uisatin.dev/components/tile",
+  "meta": {
+    "version": "0.7.1",
+    "edition": "free",
+    "props": {
+      "Tile": {
+        "type": "TileProps",
+        "extends": [
+          "Omit<React.ComponentProps<'div'>, 'title' | 'ref'>"
+        ],
+        "props": [
+          {
+            "name": "ref",
+            "type": "React.Ref<HTMLElement>",
+            "required": false,
+            "description": "The root: a `div`, an `a` with `href`, or a `button` with `onClick`."
+          },
+          {
+            "name": "icon",
+            "type": "React.ReactNode",
+            "required": true,
+            "description": "A glyph drawn at 14px in the box; its strokes and currentColor fills take the box's gradient. The gradient is laid out for a 24-unit viewBox (Iconoir, Lucide, Tabler); glyphs drawn on another grid get a flatter ramp."
+          },
+          {
+            "name": "title",
+            "type": "React.ReactNode",
+            "required": true
+          },
+          {
+            "name": "description",
+            "type": "React.ReactNode",
+            "required": false
+          },
+          {
+            "name": "badge",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "Shown on the right of the top row, usually a Badge."
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false,
+            "description": "Makes the whole card a link."
+          },
+          {
+            "name": "target",
+            "type": "React.AnchorHTMLAttributes<HTMLAnchorElement>['target']",
+            "required": false
+          },
+          {
+            "name": "rel",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
+    }
+  }
+}

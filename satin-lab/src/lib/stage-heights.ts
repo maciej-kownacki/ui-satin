@@ -29,6 +29,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'List': [320, 320],
   'Split button': [280, 280],
   'Card': [296, 312],
+  'Tile': [280, 348],
   'Channel chart': [432, 432],
   'Line chart': [448, 448],
   'Area chart': [448, 448],
