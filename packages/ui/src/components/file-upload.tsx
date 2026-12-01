@@ -314,9 +314,11 @@ export function FileUploadItem({
     <div
       data-slot="file-upload-item"
       data-status="uploading"
-      className={cn('flex items-center gap-2 rounded-xl border border-border-default bg-bg-card p-2 text-sm', className)}
+      // The lg Attachment's 1px border, tile, gap, padding and 52px height, so the tile doesn't move
+      // or change size when the Attachment replaces this row as the upload ends.
+      className={cn('flex min-h-13 items-center gap-2.5 rounded-xl border border-strong border-border-default bg-bg-card px-2 py-1.5 text-sm', className)}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-component-file-icon-bg [&_svg]:size-icon-size">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-component-file-icon-bg [&_svg]:size-icon-size">
         {file.icon ?? fileIconFor(file.name)}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
