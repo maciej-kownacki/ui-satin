@@ -2700,6 +2700,36 @@
       ]
     },
     {
+      "name": "change-history",
+      "type": "registry:ui",
+      "title": "Change history",
+      "description": "The edits made to one record, newest first: who changed a field, when, and what it became.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/avatar.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/dot.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/relative-time.json"
+      ],
+      "docs": "Change history docs: https://uisatin.dev/components/change-history",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/change-history.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "chat-widget",
       "type": "registry:ui",
       "title": "Chat widget",
@@ -4669,6 +4699,21 @@
       "files": [
         {
           "path": "registry/satin/examples/bulk-action-bar-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "change-history-demo",
+      "type": "registry:example",
+      "title": "Change history example",
+      "description": "The shortest use of Change history, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/change-history.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/change-history-demo.tsx",
           "type": "registry:example"
         }
       ]

@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ChangeHistoryDemo, { options } from '../../demos/change-history'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="change-history">
+  <DocSection item={page('change-history')} api={api['change-history']}>
+    <ChangeHistoryDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "change-history",
+  "type": "registry:ui",
+  "title": "Change history",
+  "description": "The edits made to one record, newest first: who changed a field, when, and what it became.",
+  "dependencies": [
+    "iconoir-react@^7.12.2"
+  ],
+  "registryDependencies": [
+    "https://uisatin.dev/r/satin-styles.json",
+    "https://uisatin.dev/r/satin-pro-styles.json",
+    "https://uisatin.dev/r/utils.json",
+    "https://uisatin.dev/r/avatar.json",
+    "https://uisatin.dev/r/badge.json",
+    "https://uisatin.dev/r/dot.json",
+    "https://uisatin.dev/r/labels.json",
+    "https://uisatin.dev/r/relative-time.json"
+  ],
+  "files": [
+    {
+      "path": "registry/satin/ui/change-history.tsx",
+      "type": "registry:ui",
+      "content": "'use client'\n\nimport * as React from 'react'\nimport { Calendar } from 'iconoir-react'\nimport { Avatar } from '@/registry/satin/ui/avatar'\nimport { Badge } from '@/registry/satin/ui/badge'\nimport { Dot, type DotTone } from '@/registry/satin/ui/dot'\nimport { useSatinLabels } from '@/registry/satin/ui/labels'\nimport { cn } from '@/lib/utils'\nimport { dateTimeFormat } from '@/registry/satin/ui/relative-time'\n\n/**\n * ChangeHistory, 1:1 with the uiKit `Change history` card (4395:15495): the edits made to one\n * record, newest first, under a title with the number of changes in a small neutral Badge.\n *\n * - The card: bg/card, a 1px border/default edge, radius-md (8), 10px padding, the shadcn/sm\n *   shadow, 312 wide. The title row and the list are 16 apart.\n * - A rail on the left, 12 wide and 10 from the entries: the newest change wears a 12px ring\n *   (a border/default hairline) round an 8px bg/muted disc, every older one an 8px hairline\n *   circle. Hairlines join them, stopping 4px short of each marker.\n * - Each entry, 16 below the one before: who made the change (a 16px Avatar and their name)\n *   and when (the calendar icon and \"30 Nov 2026 09:24\", muted), then 8 below them a box\n *   (bg/card, a border/subtle hairline, radius-md, 8px padding) with the change: its label,\n *   muted (\"Updated:\"), a Dot in the value's tone and the value.\n *\n * Text is Label/xs (12/12 medium); the title is Label/md (13/18 medium). Nothing moves.\n */\n\n/** The words Change history says on its own. They join SatinLabels, so the app translates them there. */\nexport const changeHistoryLabels = {\n  /** The card's title. */\n  changeHistory: 'Change history',\n  /** Before an entry's value when the entry has no `label` of its own. */\n  changeUpdated: 'Updated:',\n  /** Read after the title, in place of the count badge: \"3 changes\". */\n  changeCount: (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`,\n  /** When there are no entries. */\n  noChanges: 'No changes yet',\n}\n\ntype ChangeHistoryLabels = typeof changeHistoryLabels\ndeclare module '@/components/ui/labels' {\n  interface SatinLabelSet extends ChangeHistoryLabels {}\n}\n\nconst useLabels = () => {\n  const labels = useSatinLabels()\n  return React.useMemo(() => ({ ...changeHistoryLabels, ...labels }), [labels])\n}\n\n/* ---------- types ---------- */\n\nexport interface ChangeHistoryActor {\n  /** Shown next to the avatar. Its initials fill the avatar when there is no `avatar`. */\n  name: string\n  /** In place of the initials, 16px: an Avatar in the person's tone, a photo, an automation's mark. */\n  avatar?: React.ReactNode\n}\n\nexport interface ChangeHistoryEntry {\n  id: string\n  /** Who made the change: a person, or an automation with a name of its own. */\n  actor: ChangeHistoryActor\n  /** When the change was made. */\n  at: Date | string | number\n  /** Before the value, muted: \"Stage:\", \"Owner:\". Defaults to the `changeUpdated` label, \"Updated:\". */\n  label?: React.ReactNode\n  /** What the field became. */\n  value: React.ReactNode\n  /** The Dot's tone before the value. `null` leaves the dot out. */\n  tone?: DotTone | null\n}\n\n/* ---------- parts ---------- */\n\nconst initialsOf = (name: string) =>\n  name\n    .split(/\\s+/)\n    .filter(Boolean)\n    .slice(0, 2)\n    .map((word) => [...word][0]?.toLocaleUpperCase() ?? '')\n    .join('')\n\n/** \"30 Nov 2026 09:24\": the design's order, with the month named in `dateLocale`. In local time unless `timeZone` says otherwise. */\nexport function formatChangeTime(date: Date, locale: string, timeZone?: string): string {\n  const parts: Record<string, string> = {}\n  for (const p of dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).formatToParts(date))\n    parts[p.type] = p.value\n  return `${parts.day} ${parts.month?.replace(/\\.$/, '')} ${parts.year} ${parts.hour}:${parts.minute}`\n}\n\nconst noSubscribe = () => () => {}\n/**\n * False on the server and while hydrating, true after. The server can't know the reader's\n * timezone, so the server and hydration write UTC and the first client render puts the local\n * time in (React doesn't patch text that differs at hydration).\n */\nconst useHydrated = () =>\n  React.useSyncExternalStore(\n    noSubscribe,\n    () => true,\n    () => false,\n  )\n\n/** The marker on the rail, centred on the entry's 16px top row, and the hairline down to the next one. */\nfunction Marker({ current }: { current: boolean }) {\n  return (\n    <span aria-hidden data-slot=\"change-history-rail\" className=\"sa:relative sa:flex sa:w-3 sa:shrink-0 sa:justify-center\">\n      <span className=\"sa:flex sa:h-4 sa:items-center\">\n        {current ? (\n          <span data-slot=\"change-history-marker\" data-current=\"\" className=\"sa:flex sa:size-3 sa:items-center sa:justify-center sa:rounded-full sa:border sa:border-border-default\">\n            <span className=\"sa:size-2 sa:rounded-full sa:bg-bg-muted\" />\n          </span>\n        ) : (\n          <span data-slot=\"change-history-marker\" className=\"sa:size-2 sa:rounded-full sa:border sa:border-border-default\" />\n        )}\n      </span>\n      {/* 4px below this marker to 4px above the next one, which sits 16px down in the next entry. */}\n      <span\n        data-slot=\"change-history-line\"\n        className={cn(\n          'sa:absolute sa:-bottom-4 sa:left-1/2 sa:-translate-x-1/2 sa:border-s sa:border-border-default sa:[li:last-child>*>&]:hidden',\n          current ? 'sa:top-[18px]' : 'sa:top-4',\n        )}\n      />\n    </span>\n  )\n}\n\nexport interface ChangeHistoryItemProps extends Omit<React.ComponentProps<'li'>, 'children'> {\n  entry: ChangeHistoryEntry\n  /** The newest entry: a ring on the rail instead of a circle. */\n  current?: boolean\n  /** How the time is written. Defaults to \"30 Nov 2026 09:24\", in `dateLocale`. */\n  formatTime?: (date: Date) => string\n}\n\n/** One change: the marker on the rail, who and when, and the box with the value. */\nexport function ChangeHistoryItem({ entry, current = false, formatTime, className, ...props }: ChangeHistoryItemProps) {\n  const labels = useLabels()\n  const date = entry.at instanceof Date ? entry.at : new Date(entry.at)\n  const hydrated = useHydrated()\n  const time = formatTime ? formatTime(date) : formatChangeTime(date, labels.dateLocale, hydrated ? undefined : 'UTC')\n  const tone = entry.tone === undefined ? 'sky' : entry.tone\n  return (\n    <li data-slot=\"change-history-item\" className={cn('sa:flex sa:gap-2.5', className)} {...props}>\n      <Marker current={current} />\n      <div className=\"sa:flex sa:min-w-0 sa:flex-1 sa:flex-col sa:gap-2\">\n        <div className=\"sa:flex sa:min-w-0 sa:items-center sa:gap-2 sa:text-xs sa:leading-3 sa:font-medium sa:tracking-normal\">\n          <span className=\"sa:flex sa:min-w-0 sa:items-center sa:gap-1.5\">\n            {/* Hidden, like the rail: the name says who. */}\n            <span aria-hidden className=\"sa:flex sa:size-4 sa:shrink-0 sa:items-center sa:justify-center sa:overflow-clip sa:rounded-full\">\n              {entry.actor.avatar ?? <Avatar initials={initialsOf(entry.actor.name)} size={16} />}\n            </span>\n            <span data-slot=\"change-history-actor\" className=\"sa:truncate sa:text-text-default\">\n              {entry.actor.name}\n            </span>\n          </span>\n          <time\n            data-slot=\"change-history-time\"\n            dateTime={date.toISOString()}\n            className=\"sa:flex sa:shrink-0 sa:items-center sa:gap-1.5 sa:whitespace-nowrap sa:text-text-muted sa:tabular-nums\"\n            suppressHydrationWarning\n          >\n            <Calendar aria-hidden className=\"sa:size-3.5 sa:shrink-0\" strokeWidth={1.875} />\n            {time}\n          </time>\n        </div>\n        <div data-slot=\"change-history-change\" className=\"sa:rounded-md sa:border sa:border-border-subtle sa:bg-bg-card sa:p-2 sa:text-xs sa:leading-3 sa:font-medium sa:tracking-normal\">\n          {/* 16 high with or without the Dot, so every box is the same height. */}\n          <div className=\"sa:flex sa:min-h-4 sa:min-w-0 sa:items-center sa:gap-1\">\n            <span className=\"sa:shrink-0 sa:text-text-muted\">{entry.label ?? labels.changeUpdated}</span>\n            <span className=\"sa:flex sa:min-w-0 sa:items-center sa:gap-1 sa:text-text-default\">\n              {tone && <Dot tone={tone} />}\n              <span className=\"sa:truncate\">{entry.value}</span>\n            </span>\n          </div>\n        </div>\n      </div>\n    </li>\n  )\n}\n\n/* ---------- the card ---------- */\n\nexport interface ChangeHistoryProps extends Omit<React.ComponentProps<'section'>, 'title' | 'children'> {\n  /** The changes, newest first. The first one is drawn as the current one. */\n  entries: ChangeHistoryEntry[]\n  /** Defaults to the `changeHistory` label, \"Change history\". */\n  title?: React.ReactNode\n  /** The number in the badge. Defaults to the number of entries; `false` hides the badge. */\n  count?: number | false\n  /** How each time is written. Defaults to \"30 Nov 2026 09:24\", in `dateLocale`. */\n  formatTime?: (date: Date) => string\n  /** The title's heading level. */\n  titleAs?: 'h2' | 'h3' | 'h4'\n}\n\n/**\n * The card: the title and count, and the entries on their rail. `ref` and other props go to the\n * `section`, which is named by the title.\n */\nexport function ChangeHistory({ entries, title, count, formatTime, titleAs: TitleTag = 'h3', className, ...props }: ChangeHistoryProps) {\n  const labels = useLabels()\n  const titleId = React.useId()\n  const shown = count === undefined ? entries.length : count\n  return (\n    <section\n      data-slot=\"change-history\"\n      aria-labelledby={titleId}\n      className={cn(\n        'sa:flex sa:w-[312px] sa:max-w-full sa:flex-col sa:gap-4 sa:rounded-md sa:bg-bg-card sa:p-2.5 sa:[border:var(--sa-border-width-strong)_solid_var(--sa-border-default)]',\n        'sa:[box-shadow:0_1px_3px_0_var(--sa-effect-shadow-sm),0_1px_2px_-1px_var(--sa-effect-shadow-sm)]',\n        className,\n      )}\n      {...props}\n    >\n      <div className=\"sa:flex sa:items-center sa:gap-1\">\n        <TitleTag id={titleId} className=\"sa:m-0 sa:text-sm sa:leading-[18px] sa:font-medium sa:text-text-default\">\n          {title ?? labels.changeHistory}\n          {shown !== false && <span className=\"sa:sr-only\">, {labels.changeCount(shown)}</span>}\n        </TitleTag>\n        {shown !== false && (\n          <Badge aria-hidden size=\"sm\" className=\"sa:px-1.5 sa:py-0.5 sa:text-xs sa:leading-3\">\n            {new Intl.NumberFormat(labels.dateLocale).format(shown)}\n          </Badge>\n        )}\n      </div>\n      {entries.length ? (\n        // role=\"list\": with list-style none, Safari would drop the list semantics.\n        <ol role=\"list\" data-slot=\"change-history-list\" className=\"sa:m-0 sa:flex sa:list-none sa:flex-col sa:gap-4 sa:p-0\">\n          {entries.map((entry, i) => (\n            <ChangeHistoryItem key={entry.id} entry={entry} current={i === 0} formatTime={formatTime} />\n          ))}\n        </ol>\n      ) : (\n        <p className=\"sa:text-xs sa:leading-3 sa:font-medium sa:text-text-muted\">{labels.noChanges}</p>\n      )}\n    </section>\n  )\n}\n"
+    }
+  ],
+  "docs": "Change history docs: https://uisatin.dev/components/change-history",
+  "meta": {
+    "version": "0.7.1",
+    "edition": "pro",
+    "props": {
+      "ChangeHistoryItem": {
+        "description": "One change: the marker on the rail, who and when, and the box with the value.",
+        "type": "ChangeHistoryItemProps",
+        "extends": [
+          "Omit<React.ComponentProps<'li'>, 'children'>"
+        ],
+        "props": [
+          {
+            "name": "entry",
+            "type": "ChangeHistoryEntry",
+            "required": true
+          },
+          {
+            "name": "current",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The newest entry: a ring on the rail instead of a circle."
+          },
+          {
+            "name": "formatTime",
+            "type": "(date: Date) => string",
+            "required": false,
+            "description": "How the time is written. Defaults to \"30 Nov 2026\", in `dateLocale`."
+          }
+        ]
+      },
+      "ChangeHistory": {
+        "description": "The card: the title and count, and the entries on their rail. `ref` and other props go to the `section`, which is named by the title.",
+        "type": "ChangeHistoryProps",
+        "extends": [
+          "Omit<React.ComponentProps<'section'>, 'title' | 'children'>"
+        ],
+        "props": [
+          {
+            "name": "entries",
+            "type": "ChangeHistoryEntry[]",
+            "required": true,
+            "description": "The changes, newest first. The first one is drawn as the current one."
+          },
+          {
+            "name": "title",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "Defaults to the `changeHistory` label, \"Change history\"."
+          },
+          {
+            "name": "count",
+            "type": "number | false",
+            "required": false,
+            "description": "The number in the badge. Defaults to the number of entries; `false` hides the badge."
+          },
+          {
+            "name": "formatTime",
+            "type": "(date: Date) => string",
+            "required": false,
+            "description": "How each time is written. Defaults to \"30 Nov 2026\", in `dateLocale`."
+          },
+          {
+            "name": "titleAs",
+            "type": "'h2' | 'h3' | 'h4'",
+            "required": false,
+            "default": "'h3'",
+            "description": "The title's heading level."
+          }
+        ]
+      }
+    }
+  }
+}

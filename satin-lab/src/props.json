@@ -1998,6 +1998,75 @@
       ]
     }
   },
+  "change-history": {
+    "ChangeHistoryItem": {
+      "description": "One change: the marker on the rail, who and when, and the box with the value.",
+      "type": "ChangeHistoryItemProps",
+      "extends": [
+        "Omit<React.ComponentProps<'li'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "entry",
+          "type": "ChangeHistoryEntry",
+          "required": true
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "The newest entry: a ring on the rail instead of a circle."
+        },
+        {
+          "name": "formatTime",
+          "type": "(date: Date) => string",
+          "required": false,
+          "description": "How the time is written. Defaults to \"30 Nov 2026\", in `dateLocale`."
+        }
+      ]
+    },
+    "ChangeHistory": {
+      "description": "The card: the title and count, and the entries on their rail. `ref` and other props go to the `section`, which is named by the title.",
+      "type": "ChangeHistoryProps",
+      "extends": [
+        "Omit<React.ComponentProps<'section'>, 'title' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "entries",
+          "type": "ChangeHistoryEntry[]",
+          "required": true,
+          "description": "The changes, newest first. The first one is drawn as the current one."
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Defaults to the `changeHistory` label, \"Change history\"."
+        },
+        {
+          "name": "count",
+          "type": "number | false",
+          "required": false,
+          "description": "The number in the badge. Defaults to the number of entries; `false` hides the badge."
+        },
+        {
+          "name": "formatTime",
+          "type": "(date: Date) => string",
+          "required": false,
+          "description": "How each time is written. Defaults to \"30 Nov 2026\", in `dateLocale`."
+        },
+        {
+          "name": "titleAs",
+          "type": "'h2' | 'h3' | 'h4'",
+          "required": false,
+          "default": "'h3'",
+          "description": "The title's heading level."
+        }
+      ]
+    }
+  },
   "channel-chart": {
     "ChannelCard": {
       "type": "ChannelCardProps",

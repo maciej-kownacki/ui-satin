@@ -213,6 +213,13 @@ export const allNav: NavGroup[] = [
           },
         ],
       },
+      {
+        id: 'change-history',
+        title: 'Change history',
+        href: '/components/change-history',
+        description: 'The edits made to one record, newest first: who changed a field, when, and what it became.',
+        edition: 'pro',
+      },
       { id: 'checkbox', title: 'Checkbox', href: '/components/checkbox', description: 'Turns an option on or off as part of a form.' },
       { id: 'chip', title: 'Chip', href: '/components/chip', description: 'A compact, removable tag for filters, suggestions and people.' },
       { id: 'code-block', title: 'Code block', href: '/components/code-block', description: 'Shows code or a diff with a filename, line numbers and a copy button.' },
@@ -437,6 +444,7 @@ export const allNav: NavGroup[] = [
 export const unreleased = new Set<string>([
   'scheduler',
   'tile',
+  'change-history',
 ])
 
 /**
