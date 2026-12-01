@@ -16,7 +16,7 @@ import { dateTimeFormat } from '@uisatin/ui/relative-time'
  * ChangeHistory, 1:1 with the uiKit `Change history` card (4395:15495): the edits made to one
  * record, newest first, under a title with the number of changes in a small neutral Badge.
  *
- * - The card: bg/card, a 1px border/default edge, radius-md (8), 10px padding, the shadcn/sm
+ * - The card: bg/popover (one step up from the page in dark, the same surface on a page as in a popover), a 1px border/default edge, radius-md (8), 10px padding, the shadcn/sm
  *   shadow, 312 wide. The title row and the list are 16 apart.
  * - A rail on the left, 12 wide and 10 from the entries: the newest change wears a 12px ring
  *   (a border/default hairline, border/strong in dark so the rail reads on the darker card) round an 8px bg/muted disc, every older one an 8px hairline
@@ -334,7 +334,7 @@ export function ChangeHistory({
       data-slot="change-history"
       aria-labelledby={titleId}
       className={cn(
-        'flex w-[312px] max-w-full flex-col gap-4 rounded-md bg-bg-card p-2.5 [border:var(--border-width-strong)_solid_var(--border-default)]',
+        'flex w-[312px] max-w-full flex-col gap-4 rounded-md bg-bg-popover p-2.5 [border:var(--border-width-strong)_solid_var(--border-default)]',
         '[box-shadow:0_1px_3px_0_var(--effect-shadow-sm),0_1px_2px_-1px_var(--effect-shadow-sm)]',
         className,
       )}

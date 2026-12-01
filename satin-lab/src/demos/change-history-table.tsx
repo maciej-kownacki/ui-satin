@@ -101,7 +101,7 @@ function Changed({ row, field, children }: { row: Candidate; field: Field; child
               entries={entries}
               title={`${fieldName[field]} · ${row.name}`}
               titleAs="h4"
-              className="bg-bg-popover [box-shadow:0_4px_6px_-4px_var(--effect-shadow-float-contact),0_10px_15px_-3px_var(--effect-shadow-float-contact),0_2px_20px_0_var(--effect-shadow-float)]"
+              className="[box-shadow:0_4px_6px_-4px_var(--effect-shadow-float-contact),0_10px_15px_-3px_var(--effect-shadow-float-contact),0_2px_20px_0_var(--effect-shadow-float)]"
             />
           </PopoverPrimitive.Content>
         </PopoverPrimitive.Portal>
@@ -150,8 +150,8 @@ function Changed({ field, entries, children }: { field: string; entries?: Change
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Content side="top" align="start" sideOffset={6} collisionPadding={8} className="z-50">
-            {/* The card, on the popover surface with its float shadow. */}
-            <ChangeHistory entries={entries} title={\`\${field} · \${candidate.name}\`} titleAs="h4" className="bg-bg-popover shadow-lg" />
+            {/* The card, lifted with the popover's float shadow. */}
+            <ChangeHistory entries={entries} title={\`\${field} · \${candidate.name}\`} titleAs="h4" className="shadow-lg" />
           </Popover.Content>
         </Popover.Portal>
       </Popover.Root>
