@@ -20,6 +20,13 @@ export const noBadge = <ChangeHistory entries={[]} count={false} titleAs="h2" />
 export const badHeading = <ChangeHistory entries={[]} titleAs="div" />
 // @ts-expect-error: count is a number or false
 export const trueCount = <ChangeHistory entries={[]} count />
+export function Folded() {
+  const [open, setOpen] = React.useState(false)
+  return <ChangeHistory entries={[stage, noDot]} expanded={open} onExpandedChange={setOpen} collapsedCount={2} maxVisible={4} />
+}
+export const neverFolds = <ChangeHistory entries={[]} collapsedCount={false} maxVisible={false} defaultExpanded />
+// @ts-expect-error: collapsedCount is a number or false
+export const badFold = <ChangeHistory entries={[]} collapsedCount="3" />
 export const item = (
   <ol>
     <ChangeHistoryItem entry={stage} current />
@@ -27,7 +34,7 @@ export const item = (
 )
 
 export const translated = (
-  <SatinLabels labels={{ changeHistory: 'Historia zmian', changeUpdated: 'Zmieniono:', changeCount: (n: number) => `${n} zmian`, noChanges: 'Brak zmian' }}>
+  <SatinLabels labels={{ changeHistory: 'Historia zmian', changeUpdated: 'Zmieniono:', changeCount: (n: number) => `${n} zmian`, noChanges: 'Brak zmian', showAllChanges: (n: number) => `Pokaż ${n}`, showFewerChanges: 'Mniej' }}>
     {card}
   </SatinLabels>
 )

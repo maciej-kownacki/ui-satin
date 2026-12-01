@@ -318,7 +318,7 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "2.5 kB"
+    "limit": "3.5 kB"
   },
   {
     "name": "Tag picker (Satin Pro; @uisatin/ui left out, it is the peer)",

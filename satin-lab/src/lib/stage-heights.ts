@@ -95,7 +95,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Scheduler': [648, 648],
   'Agent presence': [544, 544],
   'Activity timeline': [768, 768],
-  'Change history': [307, 307],
+  'Change history': [485, 485],
   'Pagination': [280, 280],
   'Progress': [280, 280],
   'Slider': [320, 320],

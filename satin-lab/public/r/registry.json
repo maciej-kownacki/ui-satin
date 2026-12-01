@@ -2713,8 +2713,10 @@
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/avatar.json",
         "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
         "https://uisatin.dev/r/dot.json",
         "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/pixel-motion.json",
         "https://uisatin.dev/r/relative-time.json"
       ],
       "docs": "Change history docs: https://uisatin.dev/components/change-history",

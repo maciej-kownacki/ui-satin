@@ -1,12 +1,14 @@
 'use client'
 
 import * as React from 'react'
-import { Calendar } from 'iconoir-react'
+import { Calendar, NavArrowDown } from 'iconoir-react'
 import { Avatar } from '@uisatin/ui/avatar'
 import { Badge } from '@uisatin/ui/badge'
+import { Button } from '@uisatin/ui/button'
 import { Dot, type DotTone } from '@uisatin/ui/dot'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
+import { curve, easeSize, measure } from '@uisatin/ui/pixel-motion'
 import { dateTimeFormat } from '@uisatin/ui/relative-time'
 
 /**
@@ -23,7 +25,14 @@ import { dateTimeFormat } from '@uisatin/ui/relative-time'
  *   (bg/card, a border/subtle hairline, radius-md, 8px padding) with the change: its label,
  *   muted ("Updated:"), a Dot in the value's tone and the value.
  *
- * Text is Label/xs (12/12 medium); the title is Label/md (13/18 medium). Nothing moves.
+ * Text is Label/xs (12/12 medium); the title is Label/md (13/18 medium).
+ *
+ * Long histories fold: past `collapsedCount` (3) entries the card shows the newest three and a
+ * tertiary "Show all 6 changes" button under them (its edge on the change boxes' edge, a
+ * chevron after it). Opening and folding ease the list's height downward, 300 ms on the pixel
+ * grid; under reduced motion it just takes its size. Open, the list holds every entry but shows at most `maxVisible` (5) at once and scrolls
+ * the rest inside the card; the button says "Show less". `expanded` / `defaultExpanded` /
+ * `onExpandedChange` hold the state.
  */
 
 /** The words Change history says on its own. They join SatinLabels, so the app translates them there. */
@@ -36,6 +45,10 @@ export const changeHistoryLabels = {
   changeCount: (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`,
   /** When there are no entries. */
   noChanges: 'No changes yet',
+  /** The fold's button while the list is folded: "Show all 6 changes". */
+  showAllChanges: (count: number) => `Show all ${count} changes`,
+  /** The fold's button while the list is open. */
+  showFewerChanges: 'Show less',
 }
 
 type ChangeHistoryLabels = typeof changeHistoryLabels
@@ -183,6 +196,10 @@ export function ChangeHistoryItem({ entry, current = false, formatTime, classNam
 
 /* ---------- the card ---------- */
 
+/** The fold eases like Activity timeline's: 300 ms on the sliding pill's curve. */
+const FOLD_MS = 300
+const FOLD = curve(0.32, 0.72, 0, 1)
+
 export interface ChangeHistoryProps extends Omit<React.ComponentProps<'section'>, 'title' | 'children'> {
   /** The changes, newest first. The first one is drawn as the current one. */
   entries: ChangeHistoryEntry[]
@@ -194,16 +211,106 @@ export interface ChangeHistoryProps extends Omit<React.ComponentProps<'section'>
   formatTime?: (date: Date) => string
   /** The title's heading level. */
   titleAs?: 'h2' | 'h3' | 'h4'
+  /** How many entries show while the list is folded. `false` never folds. */
+  collapsedCount?: number | false
+  /** How many entries show at once while open; past that the list scrolls. `false` never scrolls. */
+  maxVisible?: number | false
+  /** Whether the whole list shows (controlled). */
+  expanded?: boolean
+  defaultExpanded?: boolean
+  onExpandedChange?: (expanded: boolean) => void
 }
 
 /**
  * The card: the title and count, and the entries on their rail. `ref` and other props go to the
  * `section`, which is named by the title.
  */
-export function ChangeHistory({ entries, title, count, formatTime, titleAs: TitleTag = 'h3', className, ...props }: ChangeHistoryProps) {
+export function ChangeHistory({
+  entries,
+  title,
+  count,
+  formatTime,
+  titleAs: TitleTag = 'h3',
+  collapsedCount = 3,
+  maxVisible = 5,
+  expanded: expandedProp,
+  defaultExpanded = false,
+  onExpandedChange,
+  className,
+  ...props
+}: ChangeHistoryProps) {
   const labels = useLabels()
   const titleId = React.useId()
+  const listId = React.useId()
   const shown = count === undefined ? entries.length : count
+
+  const [expandedState, setExpandedState] = React.useState(defaultExpanded)
+  const expanded = expandedProp ?? expandedState
+  const setExpanded = (next: boolean) => {
+    if (expandedProp === undefined) setExpandedState(next)
+    onExpandedChange?.(next)
+  }
+  // While the list folds, every entry stays until the box has eased up past them.
+  const [closing, setClosing] = React.useState(false)
+  const [seen, setSeen] = React.useState(expanded)
+  if (seen !== expanded) {
+    setSeen(expanded)
+    setClosing(!expanded)
+  }
+  const folds = collapsedCount !== false && entries.length > collapsedCount
+  const visible = folds && !expanded && !closing ? entries.slice(0, collapsedCount) : entries
+  const scrolls = maxVisible !== false && visible.length > maxVisible
+
+  const listRef = React.useRef<HTMLOListElement>(null)
+  const scrollRef = React.useRef<HTMLDivElement>(null)
+  /** From the top of the list to the bottom of its `n`th entry, unrounded. */
+  const heightThrough = React.useCallback((n: number) => {
+    const list = listRef.current
+    const last = list?.children[n - 1]
+    return list && last ? last.getBoundingClientRect().bottom - list.getBoundingClientRect().top : undefined
+  }, [])
+
+  // The scroll window ends at the bottom of the last entry that fits, so exactly that many show.
+  const [windowHeight, setWindowHeight] = React.useState<number>()
+  React.useLayoutEffect(() => {
+    const list = listRef.current
+    if (!scrolls || !list) return setWindowHeight(undefined)
+    const update = () => setWindowHeight(heightThrough(Number(maxVisible)))
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [scrolls, maxVisible, heightThrough])
+
+  // Opening and folding ease the box's height on the pixel grid, so the card grows and shrinks
+  // downward from the entries already there (MOTION.md rule 1, through pixel-motion).
+  const lastHeight = React.useRef<number>(undefined)
+  const wasExpanded = React.useRef(expanded)
+  React.useLayoutEffect(() => {
+    const box = scrollRef.current
+    const from = lastHeight.current
+    if (wasExpanded.current === expanded) return
+    wasExpanded.current = expanded
+    if (!box || from === undefined || collapsedCount === false) return setClosing(false)
+    if (!expanded) box.scrollTop = 0
+    const all = listRef.current ? measure(listRef.current).height : from
+    const to = expanded ? (scrolls ? (heightThrough(Number(maxVisible)) ?? all) : all) : (heightThrough(collapsedCount) ?? from)
+    const animation = easeSize(box, { from, to, duration: FOLD_MS, ease: FOLD })
+    if (expanded) return
+    if (!animation) return setClosing(false)
+    // Cancelled by a new call (opened again mid-way): that call owns the box, nothing to drop.
+    animation.finished.then(
+      () => setClosing(false),
+      () => {},
+    )
+  }, [expanded, scrolls, maxVisible, collapsedCount, heightThrough])
+  // The box's height after every commit: where the next fold starts from. Declared last, so it
+  // runs after the fold above has read the height before this commit.
+  React.useLayoutEffect(() => {
+    if (scrollRef.current) lastHeight.current = measure(scrollRef.current).height
+  })
+
   return (
     <section
       data-slot="change-history"
@@ -227,12 +334,43 @@ export function ChangeHistory({ entries, title, count, formatTime, titleAs: Titl
         )}
       </div>
       {entries.length ? (
-        // role="list": with list-style none, Safari would drop the list semantics.
-        <ol role="list" data-slot="change-history-list" className="m-0 flex list-none flex-col gap-4 p-0">
-          {entries.map((entry, i) => (
-            <ChangeHistoryItem key={entry.id} entry={entry} current={i === 0} formatTime={formatTime} />
-          ))}
-        </ol>
+        <div className="flex flex-col gap-2">
+          <div
+            ref={scrollRef}
+            data-slot="change-history-scroll"
+            data-scrolls={scrolls ? '' : undefined}
+            // A scrolling window takes focus so the keyboard can scroll it; it is named by the title.
+            tabIndex={scrolls ? 0 : undefined}
+            role={scrolls ? 'group' : undefined}
+            aria-labelledby={scrolls ? titleId : undefined}
+            // 4px of slack each side (-mx-1 px-1): the box clips while it eases and scrolls, and
+            // the rail's ring sits on its left edge, where a clip would shave its hairline.
+            className={cn('relative -mx-1 px-1', scrolls && 'overflow-y-auto overscroll-contain rounded-md outline-none focus-visible:shadow-border-focus')}
+            style={scrolls && windowHeight ? { maxHeight: windowHeight } : undefined}
+          >
+            {/* role="list": with list-style none, Safari would drop the list semantics. */}
+            <ol ref={listRef} id={listId} role="list" data-slot="change-history-list" className="m-0 flex list-none flex-col gap-4 p-0">
+              {visible.map((entry, i) => (
+                <ChangeHistoryItem key={entry.id} entry={entry} current={i === 0} formatTime={formatTime} />
+              ))}
+            </ol>
+          </div>
+          {folds && (
+            <Button
+              variant="tertiary"
+              size="xs"
+              data-slot="change-history-fold"
+              aria-expanded={expanded}
+              aria-controls={listId}
+              onClick={() => setExpanded(!expanded)}
+              // Its edge lines up with the change boxes': past the rail (12) and its gap (10).
+              className="ms-[22px] self-start text-xs text-text-muted"
+            >
+              {expanded ? labels.showFewerChanges : labels.showAllChanges(entries.length)}
+              <NavArrowDown aria-hidden className={cn('[stroke-width:1.875]', expanded && 'rotate-180')} />
+            </Button>
+          )}
+        </div>
       ) : (
         <p className="text-xs leading-3 font-medium text-text-muted">{labels.noChanges}</p>
       )}

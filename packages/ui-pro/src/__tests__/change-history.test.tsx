@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { describe, expect, it } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
 import { Avatar } from '@uisatin/ui/avatar'
 import { ChangeHistory, formatChangeTime, type ChangeHistoryEntry } from '../components/change-history'
@@ -85,6 +85,64 @@ describe('ChangeHistory', () => {
 
   it('writes UTC before hydration, then local time', () => {
     expect(formatChangeTime(new Date('2026-11-30T09:24:00Z'), 'en-GB', 'UTC')).toBe('30 Nov 2026 09:24')
+  })
+
+  describe('the fold', () => {
+    const seven: ChangeHistoryEntry[] = Array.from({ length: 7 }, (_, i) => ({
+      id: `e${i}`,
+      actor: { name: 'Arash Barbery' },
+      at: new Date(2026, 10, 30 - i, 9, 0),
+      label: 'Stage:',
+      value: `Stage ${i}`,
+    }))
+
+    it('shows three entries and a button that opens all of them, then folds them back', async () => {
+      const onExpandedChange = vi.fn()
+      const { user } = renderWithSatin(<ChangeHistory entries={seven} onExpandedChange={onExpandedChange} />)
+      expect(screen.getAllByRole('listitem')).toHaveLength(3)
+      const button = screen.getByRole('button', { name: 'Show all 7 changes' })
+      expect(button.getAttribute('aria-expanded')).toBe('false')
+      expect(button.getAttribute('aria-controls')).toBe(screen.getByRole('list').id)
+      await user.click(button)
+      expect(screen.getAllByRole('listitem')).toHaveLength(7)
+      expect(button.getAttribute('aria-expanded')).toBe('true')
+      expect(button.textContent).toBe('Show less')
+      expect(onExpandedChange).toHaveBeenLastCalledWith(true)
+      await user.click(button)
+      await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
+    })
+
+    it('scrolls past five entries in a focusable window named by the title, and not before', async () => {
+      const { container, rerender } = renderWithSatin(<ChangeHistory entries={seven} defaultExpanded />)
+      const window = container.querySelector('[data-slot="change-history-scroll"]')!
+      expect(window.hasAttribute('data-scrolls')).toBe(true)
+      expect(window.getAttribute('tabindex')).toBe('0')
+      expect(screen.getByRole('group', { name: 'Change history, 7 changes' })).toBe(window)
+      rerender(<ChangeHistory entries={seven.slice(0, 5)} defaultExpanded />)
+      expect(container.querySelector('[data-slot="change-history-scroll"]')!.hasAttribute('data-scrolls')).toBe(false)
+    })
+
+    it('is controlled with expanded, and turned off with collapsedCount or maxVisible false', async () => {
+      const { container, rerender } = renderWithSatin(<ChangeHistory entries={seven} expanded collapsedCount={2} />)
+      expect(screen.getAllByRole('listitem')).toHaveLength(7)
+      rerender(<ChangeHistory entries={seven} expanded={false} collapsedCount={2} />)
+      // The entries stay while the box eases up, and go when it lands.
+      await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+      rerender(<ChangeHistory entries={seven} collapsedCount={false} maxVisible={false} />)
+      expect(screen.getAllByRole('listitem')).toHaveLength(7)
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(container.querySelector('[data-scrolls]')).toBeNull()
+    })
+
+    it('translates its words', () => {
+      renderWithSatin(<ChangeHistory entries={seven} />, { labels: { showAllChanges: (n) => `Pokaż wszystkie (${n})` } })
+      expect(screen.getByRole('button', { name: 'Pokaż wszystkie (7)' })).toBeTruthy()
+    })
+
+    it.each(['light', 'dark'] as const)('has no axe violations open and scrolling, in %s', async (theme) => {
+      renderWithSatin(<ChangeHistory entries={seven} defaultExpanded />, { theme })
+      await expectNoAxeViolations()
+    })
   })
 
   it('passes ref and other props to the section', () => {
