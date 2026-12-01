@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { flushSync } from 'react-dom'
 import { Calendar, NavArrowDown } from 'iconoir-react'
 import { Avatar } from '@uisatin/ui/avatar'
 import { Badge } from '@uisatin/ui/badge'
@@ -299,9 +300,11 @@ export function ChangeHistory({
     const animation = easeSize(box, { from, to, duration: FOLD_MS, ease: FOLD })
     if (expanded) return
     if (!animation) return setClosing(false)
+    // Landed: easeSize has just put the box's own overflow back, so drop the folded entries in this
+    // same microtask, before a paint shows the five-entry scroll window (and its scrollbar) again.
     // Cancelled by a new call (opened again mid-way): that call owns the box, nothing to drop.
     animation.finished.then(
-      () => setClosing(false),
+      () => flushSync(() => setClosing(false)),
       () => {},
     )
   }, [expanded, scrolls, maxVisible, collapsedCount, heightThrough])
