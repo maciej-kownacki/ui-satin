@@ -1929,6 +1929,18 @@
       "props": []
     }
   },
+  "button-swap": {
+    "ButtonSwap": {
+      "type": "ButtonSwapProps",
+      "extends": [
+        "ButtonSwapBase",
+        "({ label: string; 'aria-label'?: string } | { label: Exclude<React.ReactNode, string>; 'aria-label': string })",
+        "ButtonSwapBase",
+        "({ label: string; 'aria-label'?: string } | { label: Exclude<React.ReactNode, string>; 'aria-label': string })"
+      ],
+      "props": []
+    }
+  },
   "button": {
     "Button": {
       "type": "ButtonProps",

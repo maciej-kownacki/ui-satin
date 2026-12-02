@@ -55,7 +55,7 @@
     "name": "Satin Pro styles.css (on top of Free's)",
     "path": "packages/ui-pro/dist/styles.css",
     "gzip": true,
-    "limit": "10.5 kB",
+    "limit": "11 kB",
     "rolldown": false
   },
   {
@@ -307,6 +307,18 @@
     ],
     "gzip": true,
     "limit": "4 kB"
+  },
+  {
+    "name": "Button swap (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/button-swap.js",
+    "import": "{ ButtonSwap }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "0.5 kB"
   },
   {
     "name": "Change history (Satin Pro; @uisatin/ui left out, it is the peer)",

@@ -2700,6 +2700,30 @@
       ]
     },
     {
+      "name": "button-swap",
+      "type": "registry:ui",
+      "title": "Button swap",
+      "description": "A button whose label slides to a second one on hover, at the same width: the action, then its price.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json"
+      ],
+      "docs": "Button swap docs: https://uisatin.dev/components/button-swap",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/button-swap.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "change-history",
       "type": "registry:ui",
       "title": "Change history",
@@ -4701,6 +4725,21 @@
       "files": [
         {
           "path": "registry/satin/examples/bulk-action-bar-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "button-swap-demo",
+      "type": "registry:example",
+      "title": "Button swap example",
+      "description": "The shortest use of Button swap, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/button-swap.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/button-swap-demo.tsx",
           "type": "registry:example"
         }
       ]

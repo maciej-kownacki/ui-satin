@@ -183,6 +183,13 @@ export const allNav: NavGroup[] = [
           { id: 'button-group', title: 'Button group', href: '/components/button-group', description: 'Buttons that belong together, joined into one block or spaced as a toolbar.' },
           { id: 'split-button', title: 'Split button', href: '/components/split-button', description: 'The usual action, with an arrow that opens its variations.' },
           { id: 'action-button', title: 'Action button', href: '/components/action-button', description: 'Runs an action and shows how it went in place: a spinner, then a checkmark.' },
+          {
+            id: 'button-swap',
+            title: 'Button swap',
+            href: '/components/button-swap',
+            description: 'A button whose label slides to a second one on hover, at the same width: the action, then its price.',
+            edition: 'pro',
+          },
         ],
       },
       { id: 'card', title: 'Card', href: '/components/card', description: 'Groups related content and actions under a title, with an optional footer.' },
@@ -443,6 +450,7 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'button-swap',
 ])
 
 /**

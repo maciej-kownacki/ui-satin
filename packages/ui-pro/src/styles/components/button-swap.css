@@ -1,0 +1,121 @@
+/*
+ * Button swap (components/button-swap.tsx): a Button whose label swaps on hover at the same width.
+ *
+ * - Both labels sit in one grid cell (grid-area 1 / 1), so the button is as wide as the wider
+ *   label and nothing is measured. They wrap, balanced, and the button grows taller from its
+ *   size's height (height auto, min-height the control height, padding that adds up to it on one
+ *   line) instead of clipping them.
+ * - The resting label slides down 120% of its own height and fades out; the next one comes from
+ *   120% above. The hidden one is blurred 5px, so both are blurred while they cross. The button
+ *   clips them (Button's overflow-clip).
+ * - --swap-state is 0 at rest and 1 on hover, and the duration reads it: 220 ms for the swap,
+ *   160 ms back, on --ease-out. Transitions, not keyframes, so leaving mid-swap turns back from
+ *   where the labels are.
+ * - Hover swaps only for a fine pointer that hovers. Keyboard focus shows the next label at once,
+ *   with no transition; the focus ring is Button's.
+ * - Pressing (and Space held on it, data-pressed) squeezes the button to 0.97 over 160 ms on the
+ *   `scale` property, which Button's own transition doesn't list. An open menu's trigger doesn't.
+ * - These rules have no layer, so they win over Button's utilities: a class can't change the
+ *   button's height, vertical padding or transition.
+ * - Reduced motion: the labels crossfade over 150 ms on --ease-out, nothing slides, blurs or
+ *   squeezes. Satin's reset (motion.css) cuts every transition to 0.01 ms with !important in the
+ *   base layer, so the crossfade's duration goes back in that layer, where this selector
+ *   outranks the reset's :where().
+ */
+[data-slot='button-swap'] {
+  --swap-state: 0;
+  height: auto;
+  min-height: var(--control-height);
+  /* One line fills the size's height exactly: 20px of text, the 1px border, 3px either side. */
+  padding-block: 3px;
+  white-space: normal;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
+}
+[data-slot='button-swap'][data-size='xs'] {
+  min-height: var(--control-height-xs);
+  padding-block: 1px;
+}
+[data-slot='button-swap'][data-size='lg'] {
+  min-height: var(--control-height-lg);
+}
+[data-slot='button-swap'][data-size='xl'] {
+  min-height: var(--control-height-xl);
+}
+
+/* Not on an open menu's trigger (as Button): the menu measures the button's real edge. */
+[data-slot='button-swap'][data-pressed]:not([data-disabled], :disabled, [aria-expanded='true']),
+[data-slot='button-swap']:active:not([data-disabled], :disabled, [aria-expanded='true']) {
+  scale: 0.97;
+}
+[data-slot='button-swap'][aria-expanded='true'] {
+  transition-property: background-color, border-color, color, box-shadow;
+}
+
+[data-slot='button-swap-labels'] {
+  display: grid;
+  min-width: 0;
+  gap: inherit;
+}
+
+[data-slot='button-swap-label'] {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  text-align: center;
+  text-wrap: balance;
+  transition-property: transform, opacity, filter;
+  transition-duration: calc(160ms + var(--swap-state) * 60ms);
+  transition-timing-function: var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-slot='button-swap']:hover:not([data-disabled]) {
+    --swap-state: 1;
+  }
+}
+[data-slot='button-swap'][data-force='hover'],
+[data-slot='button-swap']:focus-visible {
+  --swap-state: 1;
+}
+[data-slot='button-swap']:focus-visible [data-slot='button-swap-label'][data-label] {
+  transition: none;
+}
+
+/* The swap itself: the state flips, the labels trade places. */
+[data-slot='button-swap'] [data-slot='button-swap-label'][data-label='current'] {
+  transform: translateY(calc(var(--swap-state) * 120%));
+  opacity: calc(1 - var(--swap-state));
+  filter: blur(calc(var(--swap-state) * 5px));
+}
+[data-slot='button-swap'] [data-slot='button-swap-label'][data-label='next'] {
+  transform: translateY(calc((1 - var(--swap-state)) * -120%));
+  opacity: var(--swap-state);
+  filter: blur(calc((1 - var(--swap-state)) * 5px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='button-swap'] [data-slot='button-swap-label'][data-label] {
+    transform: none;
+    filter: none;
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+  }
+  /* !important: the press rules above and Button's own active:scale outrank a plain rule. */
+  [data-slot='button-swap'] {
+    scale: none !important;
+  }
+}
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot='button-swap-label'] {
+      transition-duration: var(--duration-fast) !important;
+    }
+  }
+}

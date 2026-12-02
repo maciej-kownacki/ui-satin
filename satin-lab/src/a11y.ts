@@ -101,6 +101,14 @@ export const a11y: Record<string, A11y> = {
       'A Button. While the action runs it has `aria-busy` and `aria-disabled`, keeps focus and ignores clicks; on success a polite live region says "Done" (`done` in SatinLabels). The spinner and checkmark are hidden. A failed action goes back to idle silently, so announce the error yourself.',
     keyboard: [{ keys: ['Enter', 'Space'], action: 'Runs `onAction`. Does nothing while busy or done.' }],
   },
+  'button-swap': {
+    summary:
+      'A `button` named by its `aria-label`, which says what it does, includes the visible label and never changes during the swap ("Upgrade for $12 a month"); both labels are `aria-hidden`, so a screen reader reads one stable name. Keyboard focus shows the next label at once, with no motion, and adds the focus ring. Only a fine pointer that hovers swaps on hover, so a tap on a touch screen presses the button without flashing the other label. The default name is `label` alone, so when the swap shows information (a price, terms) put it in `aria-label` too. Under reduced motion the labels crossfade over 150 ms on an ease-out curve, so they overlap only briefly; nothing slides, blurs or scales. In a narrow column the labels wrap instead of being clipped, so a translated label or 200% text still reads in full.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Focuses the button and shows the next label.' },
+      { keys: ['Enter', 'Space'], action: 'Presses it; held Space squeezes it to 0.97.' },
+    ],
+  },
   card: {
     summary:
       'With a `title` the card is `role="group"` labelled by it; without one it is a plain `div`. The title is not a heading. The close button is named "Close" (`closeLabel`).',

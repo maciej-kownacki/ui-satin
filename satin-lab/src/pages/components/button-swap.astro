@@ -1,0 +1,29 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ButtonSwapDemo, { options } from '../../demos/button-swap'
+import ButtonSwapWrapDemo, { options as wrapOptions } from '../../demos/button-swap-wrap'
+import Chip from '../../components/Chip.astro'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+const wrapHtml = await highlight(wrapOptions)
+---
+
+<Docs current="button-swap">
+  <DocSection item={page('button-swap')} api={api['button-swap']}>
+    <ButtonSwapDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="wrap-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="wrap-title" class="text-lg font-medium text-text-default">In a narrow column</h2>
+      <p class="text-base leading-6 text-text-muted">
+        Both labels share one grid cell, so the button is as wide as the wider one and its width never moves on hover.
+        When a label is long or translated and the column is narrow, the labels wrap with balanced lines and the button
+        grows taller instead of cutting them off. Nothing measures them: <Chip>ButtonSwap</Chip> has no script for its size.
+      </p>
+      <ButtonSwapWrapDemo client:load codeHtml={wrapHtml} />
+    </section>
+  </DocSection>
+</Docs>

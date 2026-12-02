@@ -43,6 +43,9 @@ The tokens live in `src/styles/motion.css`.
    - Toast and Notification stacks: a card's height eases between its own and the one in front as the stack opens
      and closes, and the toast viewport follows the stack; a scale would stretch text and corners. The heights come
      from computed style, unrounded, since the cards behind are scaled.
+   - Button swap (Satin Pro) blurs its labels up to 5px as they cross (`filter`, not a layout property), so the
+     two words don't read as one while they overlap. Under reduced motion it keeps a 150 ms opacity crossfade on
+     `--ease-out` (rule 7's one fade): the label changes meaning, and a cut on hover reads as a flicker.
    - Agent presence (Satin Pro): the layer's width and height glide with its transform to the next target, since an
      edge can't be scaled without stretching its line and corners. Not yet on the pixel grid; to revisit.
 2. **Ease-out for anything the user starts.** It moves fast at first, so the interface answers the click at once.

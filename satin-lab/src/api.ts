@@ -107,6 +107,20 @@ export const api: Record<string, Api> = {
       { name: 'onError', type: ['(error) => void'] },
     ],
   },
+  'button-swap': {
+    description:
+      'The `ButtonSwap` component (Satin Pro, `@uisatin/pro/button-swap`) is a Button whose `label` swaps for `swapLabel` on hover without changing its width. Both labels sit in the same grid cell, so the button is as wide as the wider one, and nothing measures them. On hover the label slides down by 120% of its height and fades out while the next slides in from above, both blurred up to 5px while they cross: 220 ms in, 160 ms back, on `cubic-bezier(0.23, 1, 0.32, 1)`, with CSS transitions, so leaving mid-swap turns back from where it is. It swaps on hover only for a fine pointer; keyboard focus shows the next label at once, with the focus ring. Labels wrap with balanced lines, so a long or translated label makes the button taller in a narrow column instead of being cut off. Pressing, or holding Space on it, squeezes it to 0.97 over 160 ms. Under reduced motion the labels crossfade over 150 ms on the same curve, with no slide, blur or squeeze. The button is named by `aria-label`, which stays put through the swap; both labels are hidden from screen readers. It defaults to `label` when that is a string, which leaves `swapLabel` out of the name, so pass one that includes both when the swap shows information ("Upgrade for $12 a month"); with a `label` that isn\'t a string it is required. Labels wrap where the button\'s width is limited (a narrow column); in a flex row it keeps its width, like Button. It takes every Button prop (`variant`, `size`, `shape`, `loading`, `aria-disabled`, a ButtonGroup\'s defaults) except `asChild`, `iconOnly` and `children`.',
+    props: [
+      { name: 'label', type: ['ReactNode'] },
+      { name: 'swapLabel', type: ['ReactNode'] },
+      { name: 'aria-label', type: ['string'], default: 'label, when a string' },
+      { name: 'variant', type: ['"primary"', '"secondary"', '"tertiary"', '"inverse"', '"destructive"'], default: '"primary"' },
+      { name: 'size', type: ['"xs"', '"md"', '"lg"', '"xl"'], default: '"md"' },
+      { name: 'shape', type: ['"default"', '"rounded"'], default: '"default"' },
+      { name: 'loading', type: ['boolean'], default: 'false' },
+      { name: 'onClick', type: ['(event) => void'] },
+    ],
+  },
   'tile': {
     description: 'The `Tile` component is one item in a grid of its kind, a source, an integration or a template: a 14px icon in a raised box, a Badge across from it, and a title over a line or two of description at the foot. With `href` the whole card is a link, with `onClick` a button; both take a border/strong hover on a lighter fill and a bg/muted press.',
     props: [

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "button-swap",
+  "type": "registry:ui",
+  "title": "Button swap",
+  "description": "A button whose label slides to a second one on hover, at the same width: the action, then its price.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://uisatin.dev/r/satin-styles.json",
+    "https://uisatin.dev/r/satin-pro-styles.json",
+    "https://uisatin.dev/r/utils.json",
+    "https://uisatin.dev/r/button.json"
+  ],
+  "files": [
+    {
+      "path": "registry/satin/ui/button-swap.tsx",
+      "type": "registry:ui",
+      "content": "'use client'\n\nimport * as React from 'react'\nimport { Button, ButtonDefaultsContext, type ButtonProps } from '@/registry/satin/ui/button'\n\n/**\n * ButtonSwap: a Button whose label swaps for another on hover, at the same width. Both labels\n * sit in one grid cell, so the button is always as wide as the wider one, and nothing is\n * measured. On hover the label slides down and fades out while the next one slides in from\n * above (220 ms; back in 160 ms), on CSS transitions, so leaving mid-swap turns back from\n * where it is. Labels wrap (balanced) when the button runs out of room, and the button grows\n * taller rather than clipping them.\n *\n * Only fine pointers swap on hover; keyboard focus shows the next label at once. The button is\n * named by `aria-label` (the label itself when it's a string) and both labels are hidden from\n * screen readers, so its name never changes under the reader. Under reduced motion the labels\n * crossfade over 150 ms and nothing slides, blurs or squeezes. Motion and layout live in\n * styles/components/button-swap.css.\n *\n * Every Button prop works (variant, size, shape, loading, aria-disabled) except `asChild`,\n * `iconOnly` and `children`. Other props, `ref` included, go to the `button`.\n */\ntype ButtonSwapBase = Omit<ButtonProps, 'children' | 'asChild' | 'iconOnly' | 'aria-label'> & {\n  /** The label that slides in on hover and shows on keyboard focus: \"$12 a month\". */\n  swapLabel: React.ReactNode\n}\n\n/**\n * `label` is the label at rest (\"Upgrade\"). `aria-label` is the button's name, stable through the\n * swap: it says what the button does and includes the visible `label`. It defaults to `label`\n * when that is a string, which leaves `swapLabel` out of the name: when the swap shows\n * information (a price, terms), put it in `aria-label` too (\"Upgrade for $12 a month\"). With a\n * `label` that isn't a string, `aria-label` is required.\n */\nexport type ButtonSwapProps = ButtonSwapBase &\n  ({ label: string; 'aria-label'?: string } | { label: Exclude<React.ReactNode, string>; 'aria-label': string })\n\nexport function ButtonSwap({ label, swapLabel, size, 'aria-label': ariaLabel, onKeyDown, onKeyUp, onBlur, ...props }: ButtonSwapProps) {\n  const group = React.useContext(ButtonDefaultsContext)\n  // Space held on the focused button squeezes it like a press: browsers don't all set :active for it.\n  const [pressed, setPressed] = React.useState(false)\n  const name = ariaLabel ?? (typeof label === 'string' ? label : undefined)\n  return (\n    <Button\n      data-slot=\"button-swap\"\n      data-size={size ?? group?.size ?? 'md'}\n      data-pressed={pressed || undefined}\n      size={size}\n      aria-label={name}\n      onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {\n        if (event.key === ' ' && !event.repeat) setPressed(true)\n        onKeyDown?.(event)\n      }}\n      onKeyUp={(event: React.KeyboardEvent<HTMLButtonElement>) => {\n        if (event.key === ' ') setPressed(false)\n        onKeyUp?.(event)\n      }}\n      onBlur={(event: React.FocusEvent<HTMLButtonElement>) => {\n        setPressed(false)\n        onBlur?.(event)\n      }}\n      {...props}\n    >\n      <span data-slot=\"button-swap-labels\">\n        <span data-slot=\"button-swap-label\" data-label=\"current\" aria-hidden=\"true\">\n          {label}\n        </span>\n        <span data-slot=\"button-swap-label\" data-label=\"next\" aria-hidden=\"true\">\n          {swapLabel}\n        </span>\n      </span>\n    </Button>\n  )\n}\n"
+    }
+  ],
+  "docs": "Button swap docs: https://uisatin.dev/components/button-swap",
+  "meta": {
+    "version": "0.7.1",
+    "edition": "pro",
+    "props": {
+      "ButtonSwap": {
+        "type": "ButtonSwapProps",
+        "extends": [
+          "ButtonSwapBase",
+          "({ label: string; 'aria-label'?: string } | { label: Exclude<React.ReactNode, string>; 'aria-label': string })",
+          "ButtonSwapBase",
+          "({ label: string; 'aria-label'?: string } | { label: Exclude<React.ReactNode, string>; 'aria-label': string })"
+        ],
+        "props": []
+      }
+    }
+  }
+}
