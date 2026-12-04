@@ -2,11 +2,13 @@ import { Chip } from '@uisatin/ui/chip'
 
 /**
  * Chip states laid out like the uiKit `Chip` set (3206:79959): rows are states, columns are
- * Outline and Subtle in md and sm, for every tone. Hover, Pressed and Focus use data-force.
+ * Outline and Subtle in md and sm, for every tone. Hover, Pressed and Focus use data-force;
+ * Selected is the `selected` prop, alone and with focus forced on top.
  */
 const tones = ['neutral', 'brand', 'sky', 'green', 'amber', 'red', 'fuchsia', 'plum'] as const
-const states = ['default', 'hover', 'pressed', 'focus', 'disabled'] as const
-const force = (s: string) => (s === 'hover' || s === 'pressed' || s === 'focus' ? s : undefined)
+const states = ['default', 'hover', 'pressed', 'focus', 'selected', 'selected focus', 'disabled'] as const
+const force = (s: string) =>
+  s === 'hover' || s === 'pressed' || s === 'focus' ? s : s === 'selected focus' ? 'focus' : undefined
 
 export function ChipGrid() {
   return (
@@ -30,6 +32,7 @@ export function ChipGrid() {
                       size={size}
                       dot
                       disabled={state === 'disabled'}
+                      selected={state.startsWith('selected') || undefined}
                       data-force={force(state)}
                       onRemove={() => {}}
                     >

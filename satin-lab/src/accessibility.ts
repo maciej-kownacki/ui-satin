@@ -51,6 +51,16 @@ export const knownIssues: KnownIssue[] = [
     wcag: ['1.4.11'],
   },
   {
+    id: 'chip-selected',
+    components: ['chip'],
+    title: 'Selected Chip marked by fill and edge only',
+    problem:
+      'A selected Chip keeps its pressed look: a bg/pressed fill with a border/strong edge (Subtle) or that fill on a border/strong edge with no shadow (Outline), and a toned chip fills with its tone border. Against an unselected chip those read about 1.1–1.5:1, there is no check mark or weight change, so in a row of filter pills the selected one is hard to tell apart without colour.',
+    affects: 'People with low vision or colour-vision differences, and anyone on a bright screen.',
+    workaround: 'The state is exposed to screen readers (aria-checked in a radiogroup, aria-pressed otherwise). To show it without colour, put a Check icon or a count in the selected chip\'s label, or repeat the choice nearby ("Showing: Design").',
+    wcag: ['1.4.1', '1.4.11'],
+  },
+  {
     id: 'product-swatch-edges',
     components: ['product-card'],
     title: 'Product card swatch edges below 3:1',
@@ -62,10 +72,10 @@ export const knownIssues: KnownIssue[] = [
   },
   {
     id: 'forced-colors-states',
-    components: ['switch', 'radio', 'checkbox', 'toggle', 'segmented-control', 'sidebar'],
+    components: ['switch', 'radio', 'checkbox', 'toggle', 'segmented-control', 'sidebar', 'chip'],
     title: 'Selected states in forced colors',
     problem:
-      'Windows High Contrast and other forced-colors modes replace fills with system colours. Keyboard focus shows there (a system outline), but states drawn only with a fill, a switch that is on, the current sidebar row, a selected segment or a pressed toggle, may look the same as the unselected ones.',
+      'Windows High Contrast and other forced-colors modes replace fills with system colours. Keyboard focus shows there (a system outline), but states drawn only with a fill, a switch that is on, the current sidebar row, a selected segment, a pressed toggle or a selected chip, may look the same as the unselected ones.',
     affects: 'People who use a high-contrast theme.',
     workaround: 'None in the components yet. The state is always exposed to screen readers (aria-checked, aria-pressed, aria-current).',
   },

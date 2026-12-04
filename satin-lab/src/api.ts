@@ -433,6 +433,7 @@ export const api: Record<string, Api> = {
       { name: 'onRemove', type: ['() => void'] },
       { name: 'removeLabel', type: ['string'], default: '"Remove {label}"' },
       { name: 'disabled', type: ['boolean'], default: 'false' },
+      { name: 'selected', type: ['boolean'] },
       { name: 'children', type: ['string'] },
     ],
   },

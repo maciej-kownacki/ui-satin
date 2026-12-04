@@ -181,8 +181,12 @@ export const a11y: Record<string, A11y> = {
   },
   chip: {
     summary:
-      'Without `onRemove` the chip is a native `button`. With `onRemove` it is a `span` holding a remove button named "Remove <label>" (`removeLabel`), and only that button takes focus. The dot is hidden, and the tone is colour only.',
-    keyboard: [{ keys: ['Enter', 'Space'], action: 'Activates the chip, or removes it from the remove button.' }],
+      'Without `onRemove` the chip is a native `button`. With `onRemove` it is a `span` holding a remove button named "Remove <label>" (`removeLabel`), and only that button takes focus. The dot is hidden, and the tone is colour only. With `selected` the chip sets `aria-pressed`, or `aria-checked` when you give it `role="radio"` or `"menuitemradio"`; with `aria-haspopup` it sets neither, since the menu holds the choice. Left undefined, it sets no state. On the `onRemove` span, `selected` is only the look. As a filter, put `role="radio"` chips in a `radiogroup` with a label and one tab stop (the selected chip).',
+    keyboard: [
+      { keys: ['Enter', 'Space'], action: 'Activates the chip, or removes it from the remove button. In a filter row, picks the focused chip.' },
+      { keys: ['←', '→', '↑', '↓'], action: 'In a filter row (your code, see "As a filter"): moves focus to the previous or next chip; Left and Right follow the reading direction.' },
+      { keys: ['Home', 'End'], action: 'In a filter row: moves focus to the first or last chip.' },
+    ],
   },
   'code-block': {
     summary:

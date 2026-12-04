@@ -2,15 +2,29 @@
 import Docs from '../../layouts/Docs.astro'
 import DocSection from '../../components/DocSection.astro'
 import ChipDemo, { options } from '../../demos/chip'
+import ChipFilterDemo, { options as filterOptions } from '../../demos/chip-filter'
+import Chip from '../../components/Chip.astro'
 import { api } from '../../api'
 import { page } from '../../nav'
 import { highlight } from '../../lib/highlight'
 
 const codeHtml = await highlight(options)
+const filterHtml = await highlight(filterOptions)
 ---
 
 <Docs current="chip">
   <DocSection item={page('chip')} api={api['chip']}>
     <ChipDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="filter-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="filter-title" class="text-lg font-medium text-text-default">As a filter</h2>
+      <p class="text-base leading-6 text-text-muted">
+        A row of chips with <Chip>role="radio"</Chip> inside a <Chip>radiogroup</Chip> picks one category. The
+        <Chip>selected</Chip> chip keeps the pressed fill and reads as checked; it is also the row’s only tab stop. The arrow
+        keys move focus along the row (Left and Right follow the reading direction), Home and End jump to the ends, and Enter
+        or Space picks the focused chip.
+      </p>
+      <ChipFilterDemo client:load codeHtml={filterHtml} />
+    </section>
   </DocSection>
 </Docs>
