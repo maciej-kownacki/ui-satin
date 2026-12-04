@@ -76,8 +76,8 @@ The tokens live in `src/styles/motion.css`.
      out over 150 ms.
    - Progress: the bar slides to a new value over 300 ms on `--ease-out`. It follows work, not a click; nobody waits
      for it.
-   - The step slide (`step-slide.tsx`: Decision card's questions; in Satin Pro, Command pages, CSV import's steps and
-     Review queue's items): the old and new content cross on one track a whole frame wide while their box eases to the
+   - The step slide (`step-slide.tsx`: Decision card's questions; in Satin Pro, Command pages, CSV import's steps,
+     Review queue's items and Profile menu's tips): the old and new content cross on one track a whole frame wide while their box eases to the
      new height, 360 ms on `cubic-bezier(0.22, 1, 0.36, 1)`, since the content trades places across the full width
      rather than settling a few pixels. It moves in whole device pixels (keyframes held at each one, from and to exact
      layout values) and holds the moving parts at their measured size, so only the box's height is laid out on the way
@@ -86,6 +86,9 @@ The tokens live in `src/styles/motion.css`.
      the toast viewport's height follows. A card travels its own height or more; `--ease-out` covers more than four
      fifths of it in the first 150 ms, so the stack answers at once and the rest only settles it.
    - Decision card's count rolls its changed digits over 350 ms, an odometer turning one line (transform only).
+   - Profile menu's tip bar (Satin Pro) fills over the tip's whole time (6 s by default), linear, transform only: a
+     clock, not a transition, so it shows the time left to the frame and stops in place while the banner is hovered or
+     focused. Under reduced motion it doesn't run and tips change only when asked.
    - The changed highlight on a Kanban card (Satin Pro) fades in over 150 ms on `--ease-out`, holds about a second
      and fades out over 250 ms, opacity only: it marks something the agent or a teammate changed, found by the eye;
      nobody waits for it. Under reduced motion it doesn't show; the card's status and an announcement still say it.

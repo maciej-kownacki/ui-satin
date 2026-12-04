@@ -278,6 +278,13 @@ export const allNav: NavGroup[] = [
         children: [
           { id: 'dropdown', title: 'Dropdown', href: '/components/dropdown', description: 'Opens a short list of actions or values from a button.' },
           { id: 'context-menu', title: 'Context menu', href: '/components/context-menu', description: 'The actions for one thing, at the pointer, on right-click or a long press.' },
+          {
+            id: 'profile-menu',
+            title: 'Profile menu',
+            href: '/components/profile-menu',
+            description: 'The account menu: who is signed in, their workspaces, the theme, and tips that change on their own.',
+            edition: 'pro',
+          },
         ],
       },      { id: 'empty-state', title: 'Empty state', href: '/components/empty-state', description: 'Fills a space with no content yet: says why it is empty and offers the first step.' },
       { id: 'file-upload', title: 'File upload', href: '/components/file-upload', description: 'Takes files by drop or browse, shows each upload and what failed, then the attached files.' },
@@ -450,6 +457,7 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'profile-menu',
 ])
 
 /**

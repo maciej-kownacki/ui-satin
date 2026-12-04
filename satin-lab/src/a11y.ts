@@ -109,6 +109,16 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Enter', 'Space'], action: 'Presses it; held Space squeezes it to 0.97.' },
     ],
   },
+  'profile-menu': {
+    summary:
+      'A Radix dropdown menu, as Dropdown: the trigger gets `aria-haspopup="menu"` and `aria-expanded`, the panel is a `menu` (name it with `aria-label`, "Your account"). The person at the top is the menu\'s label, not an item. Workspaces are a `group` named by their header, each one a `menuitem`; the rules between sections are `separator`s. The theme row is a `group` named "Theme" holding two `menuitemradio`s named "Light" and "Dark" with `aria-checked`, so ↑ and ↓ reach them like any row; picking one keeps the menu open. The tips banner is a `group` named "Tips"; its previous, next and close buttons are `menuitem`s too (named "Previous tip", "Next tip", "Hide tips", all in SatinLabels), since a menu takes no Tab stops, and pressing them keeps the menu open. Hiding the tips leaves focus on the menu. Tips that change on their own are not announced; while focus is in the banner the clock stops and a changed tip is read politely. Hovering the banner stops it too, so a tip never changes under the pointer or while it is being read, and under reduced motion tips change only when asked.',
+    keyboard: [
+      { keys: ['Enter', 'Space', '↓'], action: 'On the trigger: opens the menu and focuses the first item.' },
+      { keys: ['↑', '↓'], action: 'Moves through the workspaces, the theme segments, the rows and the tips buttons.' },
+      { keys: ['Enter', 'Space'], action: 'Runs the focused row and closes the menu. On a theme segment: picks it and keeps the menu open. On previous or next: shows that tip and keeps the menu open.' },
+      { keys: ['Esc'], action: 'Closes the menu and returns focus to the trigger.' },
+    ],
+  },
   card: {
     summary:
       'With a `title` the card is `role="group"` labelled by it; without one it is a plain `div`. The title is not a heading. The close button is named "Close" (`closeLabel`).',

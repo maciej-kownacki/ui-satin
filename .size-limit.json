@@ -55,7 +55,7 @@
     "name": "Satin Pro styles.css (on top of Free's)",
     "path": "packages/ui-pro/dist/styles.css",
     "gzip": true,
-    "limit": "11 kB",
+    "limit": "11.5 kB",
     "rolldown": false
   },
   {
@@ -319,6 +319,19 @@
     ],
     "gzip": true,
     "limit": "0.5 kB"
+  },
+  {
+    "name": "Profile menu (Satin Pro), its own code with the tips banner's two inlined glows (about 3.4 kB) and five iconoir icons: Avatar, Button and DropdownMenu come from @uisatin/ui, the peer, and Radix DropdownMenu is shared with Free, both left out",
+    "path": "packages/ui-pro/dist/components/profile-menu.js",
+    "import": "{ ProfileMenu, ProfileMenuItem }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui",
+      "radix-ui"
+    ],
+    "gzip": true,
+    "limit": "8.5 kB"
   },
   {
     "name": "Change history (Satin Pro; @uisatin/ui left out, it is the peer)",

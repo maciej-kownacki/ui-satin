@@ -7793,6 +7793,91 @@
       ]
     }
   },
+  "profile-menu": {
+    "ProfileMenu": {
+      "type": "ProfileMenuProps",
+      "extends": [
+        "Omit<DropdownMenuProps, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "user",
+          "type": "ProfileMenuUser",
+          "required": true,
+          "description": "Who is signed in, at the top."
+        },
+        {
+          "name": "workspaces",
+          "type": "ProfileMenuWorkspace[]",
+          "required": false,
+          "description": "The workspaces to switch between, under a \"Workspaces\" header."
+        },
+        {
+          "name": "onWorkspaceSelect",
+          "type": "(id: string) => void",
+          "required": false
+        },
+        {
+          "name": "theme",
+          "type": "ProfileMenuTheme",
+          "required": false,
+          "default": "'light'",
+          "description": "The theme the segmented control shows."
+        },
+        {
+          "name": "onThemeChange",
+          "type": "(theme: ProfileMenuTheme) => void",
+          "required": false,
+          "description": "Shows the theme row; runs with the theme picked there. The menu stays open."
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The menu's own rows: `ProfileMenuItem`s (Help, Settings, Sign out)."
+        },
+        {
+          "name": "tips",
+          "type": "React.ReactNode[]",
+          "required": false,
+          "description": "Tips for the banner at the foot, one at a time. Leave out for no banner."
+        },
+        {
+          "name": "tipInterval",
+          "type": "number",
+          "required": false,
+          "default": "TIP_MS",
+          "description": "How long each tip shows before the next one comes in, ms."
+        },
+        {
+          "name": "onTipsDismiss",
+          "type": "() => void",
+          "required": false,
+          "description": "Shows the banner's close button; runs when it's pressed. Stop passing `tips` to hide it."
+        }
+      ]
+    },
+    "ProfileMenuItem": {
+      "description": "One of the menu's own rows (Figma `DropdownMenu/Item`): 32 high, a 16px icon, a 13px medium label.",
+      "type": "ProfileMenuItemProps",
+      "extends": [
+        "Omit<React.ComponentProps<typeof DropdownPrimitive.Item>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "icon",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A 16px icon before the label."
+        }
+      ]
+    }
+  },
   "progress": {
     "Progress": {
       "type": "ProgressProps",

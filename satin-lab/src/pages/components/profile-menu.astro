@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ProfileMenuDemo, { options } from '../../demos/profile-menu'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="profile-menu">
+  <DocSection item={page('profile-menu')} api={api['profile-menu']}>
+    <ProfileMenuDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

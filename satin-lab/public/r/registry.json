@@ -3157,6 +3157,38 @@
       ]
     },
     {
+      "name": "profile-menu",
+      "type": "registry:ui",
+      "title": "Profile menu",
+      "description": "The account menu: who is signed in, their workspaces, the theme, and tips that change on their own.",
+      "dependencies": [
+        "iconoir-react@^7.12.2",
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/avatar.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/sliding-indicator.json",
+        "https://uisatin.dev/r/step-slide.json"
+      ],
+      "docs": "Profile menu docs: https://uisatin.dev/components/profile-menu",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/profile-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "review-queue",
       "type": "registry:ui",
       "title": "Review queue",
@@ -4920,6 +4952,21 @@
       "files": [
         {
           "path": "registry/satin/examples/product-card-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "profile-menu-demo",
+      "type": "registry:example",
+      "title": "Profile menu example",
+      "description": "The shortest use of Profile menu, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/profile-menu.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/profile-menu-demo.tsx",
           "type": "registry:example"
         }
       ]

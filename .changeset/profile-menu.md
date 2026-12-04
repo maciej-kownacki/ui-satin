@@ -1,0 +1,5 @@
+---
+'@uisatin/pro': minor
+---
+
+Profile menu (`@uisatin/pro/profile-menu`): the Dropdown menu an account button opens, in the Free menu's surface. The person signed in (a 32px picture or their initials, name and email), their `workspaces` with a logo and Badges (`onWorkspaceSelect`), a Theme row with a sun and a moon whose selected card slides between them (`theme`, `onThemeChange`; menu radio items, so the arrows reach them and the menu stays open), the menu's own `ProfileMenuItem` rows, and a tips banner across its foot, each section split by a border/subtle rule from edge to edge. The banner shows one of `tips` at a time under "1/3 tips", with previous and next buttons and a close (`onTipsDismiss`); tips change on their own every `tipInterval` ms (6000) while a 4px action/primary/bg bar fills along its bottom edge, and move with Decision card's step slide (360 ms on `cubic-bezier(0.22, 1, 0.36, 1)`). Hovering the banner or focusing into it stops the bar where it is; under reduced motion tips change only from the buttons and the bar shows how far through them you are. Its words (`profileWorkspaces`, `profileTipCount`, `profileNextTip`…) join SatinLabels.

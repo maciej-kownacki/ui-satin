@@ -121,6 +121,28 @@ export const api: Record<string, Api> = {
       { name: 'onClick', type: ['(event) => void'] },
     ],
   },
+  'profile-menu': {
+    description:
+      'The `ProfileMenu` component (Satin Pro, `@uisatin/pro/profile-menu`) is the Dropdown menu an account button opens, in the Free menu\'s surface: the person signed in (a 32px picture, their name and email), their `workspaces` to switch between (a 16px logo, the name and Badges), a theme row with a sun and a moon, the menu\'s own `ProfileMenuItem` rows, and a tips banner across its foot, each section split from the next by a rule from edge to edge. Leave out `workspaces`, `onThemeChange` or `tips` and that section goes. The theme segments are menu radio items, so the arrow keys reach them and picking one keeps the menu open; the selected one\'s card slides between them as in Segmented control. The banner shows one of `tips` at a time, with "1/3 tips" over it, previous and next buttons, and a close when `onTipsDismiss` is passed. Tips change on their own every `tipInterval` ms while a 4px bar along the banner\'s bottom edge fills; they move with Decision card\'s step slide (the old and new tip cross on one track a banner wide while the banner eases to the new height, 360 ms on `cubic-bezier(0.22, 1, 0.36, 1)`), and so do previous and next, which start the bar again. Hovering the banner or moving focus into it stops the bar where it is. Under reduced motion tips change only from the buttons, at once, and the bar shows how far through them you are. Every DropdownMenu prop works (`trigger`, `open`, `side`, `align`, `container`); the `item.*` props belong to `ProfileMenuItem`, which also takes Radix\'s item props (`onSelect`, `disabled`).',
+    props: [
+      { name: 'trigger', type: ['ReactNode'] },
+      { name: 'user', type: ['{ name: string; email?: string; avatar?: ReactNode }'] },
+      { name: 'workspaces', type: ['{ id: string; name: string; logo?: ReactNode; badges?: ReactNode }[]'] },
+      { name: 'onWorkspaceSelect', type: ['(id: string) => void'] },
+      { name: 'theme', type: ['"light"', '"dark"'], default: '"light"' },
+      { name: 'onThemeChange', type: ['(theme: "light" | "dark") => void'] },
+      { name: 'children', type: ['ProfileMenuItem[]'] },
+      { name: 'tips', type: ['ReactNode[]'] },
+      { name: 'tipInterval', type: ['number'], default: '6000' },
+      { name: 'onTipsDismiss', type: ['() => void'] },
+      { name: 'open', type: ['boolean'] },
+      { name: 'onOpenChange', type: ['(open: boolean) => void'] },
+      { name: 'item.label', type: ['string'] },
+      { name: 'item.icon', type: ['ReactNode'] },
+      { name: 'item.onSelect', type: ['(event: Event) => void'] },
+      { name: 'item.disabled', type: ['boolean'], default: 'false' },
+    ],
+  },
   'tile': {
     description: 'The `Tile` component is one item in a grid of its kind, a source, an integration or a template: a 14px icon in a raised box, a Badge across from it, and a title over a line or two of description at the foot. With `href` the whole card is a link, with `onClick` a button; both take a border/strong hover on a lighter fill and a bg/muted press.',
     props: [

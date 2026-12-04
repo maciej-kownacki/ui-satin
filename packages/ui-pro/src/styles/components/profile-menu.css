@@ -1,0 +1,15 @@
+/*
+ * Profile menu (components/profile-menu.tsx): the tips banner's bar fills while a tip shows. One
+ * CSS animation is the clock: it stops in place (`animation-play-state`) while the banner is
+ * hovered or focused, and its end brings the next tip. Transform only. Under reduced motion the
+ * component doesn't run it: the bar stands still at how far through the tips you are.
+ */
+.satin-profile-tip {
+  animation-name: satin-profile-tip;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes satin-profile-tip {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
