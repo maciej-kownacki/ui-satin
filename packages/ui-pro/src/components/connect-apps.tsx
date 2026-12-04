@@ -811,7 +811,8 @@ export type ConnectAppsTriggerProps = ButtonProps
 export function ConnectAppsTrigger({ children, disabled, ...props }: ConnectAppsTriggerProps) {
   const ctx = useConnectApps('ConnectAppsTrigger')
   return (
-    <Button variant="secondary" data-slot="connect-apps-trigger" disabled={disabled ?? ctx.disabled} {...props}>
+    // data-slot after the props: DialogTrigger's asChild passes its own, which would win otherwise.
+    <Button variant="secondary" disabled={disabled ?? ctx.disabled} {...props} data-slot="connect-apps-trigger">
       {children ?? ctx.labels.connectApps}
     </Button>
   )
