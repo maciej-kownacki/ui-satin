@@ -358,6 +358,18 @@
     "limit": "4 kB"
   },
   {
+    "name": "Connect apps (Satin Pro, with Radix DropdownMenu for the Manage link, which an app shares with Free; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/connect-apps.js",
+    "import": "{ ConnectApps }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "15 kB"
+  },
+  {
     "name": "Permission request (Satin Pro; @uisatin/ui left out, it is the peer)",
     "path": "packages/ui-pro/dist/components/agent-permissions.js",
     "import": "{ AgentPermissionRequest }",

@@ -1,0 +1,20 @@
+/*
+ * Connect apps (components/connect-apps.tsx): the rows "View all" adds fade up 4px into place,
+ * --duration-base on --ease-out, opacity and transform only; the list's height just changes, it
+ * isn't animated. Nothing moves on search or filter. Under reduced motion they appear at once
+ * (the component leaves data-reveal off too).
+ */
+[data-slot='connect-apps-item'][data-reveal] {
+  animation: satin-connect-apps-reveal var(--duration-base) var(--ease-out) both;
+}
+@keyframes satin-connect-apps-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='connect-apps-item'][data-reveal] {
+    animation: none;
+  }
+}
