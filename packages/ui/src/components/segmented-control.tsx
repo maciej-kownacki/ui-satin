@@ -62,6 +62,10 @@ const segment = cva(
   [
     'relative z-10 inline-flex items-center justify-center font-medium whitespace-nowrap text-text-muted select-none',
     'transition-[color,background-color,box-shadow] duration-(--duration-fast) ease-(--ease-out)',
+    // The selected segment eases its colour only. Its own fill and shadow stand in for the pill
+    // until the pill is measured, and go the moment it is: faded, they lay a second fill and
+    // shadow over the pill for 150 ms each time a control mounts (a blink).
+    'data-[state=on]:transition-[color]',
     'satin-hover:text-text-default data-[state=on]:text-text-default',
     'satin-pressed:bg-component-segmented-pressed satin-pressed:text-text-default',
     'focus-visible:outline-none satin-focus:text-text-default satin-focus:[box-shadow:0_0_0_2px_var(--action-focus-ring)]',
