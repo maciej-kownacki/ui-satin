@@ -3267,6 +3267,286 @@
       ]
     }
   },
+  "connect-apps": {
+    "ConnectApps": {
+      "type": "ConnectAppsProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "items",
+          "type": "ConnectAppsItem[]",
+          "required": true,
+          "description": "Every app and skill."
+        },
+        {
+          "name": "categories",
+          "type": "ConnectAppsCategory[]",
+          "required": false,
+          "description": "The filter chips after All, in order. Left out, one per distinct `category` of the items, labelled with it."
+        },
+        {
+          "name": "sections",
+          "type": "ConnectAppsSection[]",
+          "required": false,
+          "description": "The sections, in order. Left out: \"Recommended for you\" (`recommended`) and \"This Mac\" (`this-mac`)."
+        },
+        {
+          "name": "visibleCategoryCount",
+          "type": "number",
+          "required": false,
+          "default": "7",
+          "description": "How many chips show before the More menu, All included. Defaults to 7."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Controlled: whether the dialog is open."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Open at first, when uncontrolled."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false,
+          "description": "Called when the dialog opens or closes."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "description": "Controlled: the search text."
+        },
+        {
+          "name": "defaultQuery",
+          "type": "string",
+          "required": false,
+          "default": "''",
+          "description": "The search text at first, when uncontrolled."
+        },
+        {
+          "name": "onQueryChange",
+          "type": "(query: string) => void",
+          "required": false,
+          "description": "Called as the search text changes."
+        },
+        {
+          "name": "category",
+          "type": "ConnectAppsCategoryValue",
+          "required": false,
+          "description": "Controlled: the picked filter."
+        },
+        {
+          "name": "defaultCategory",
+          "type": "ConnectAppsCategoryValue",
+          "required": false,
+          "default": "'all'",
+          "description": "The filter at first, when uncontrolled. Defaults to `all`."
+        },
+        {
+          "name": "onCategoryChange",
+          "type": "(category: ConnectAppsCategoryValue) => void",
+          "required": false,
+          "description": "Called when a chip, the More menu, the summary or Clear filters changes the filter."
+        },
+        {
+          "name": "expandedSections",
+          "type": "string[]",
+          "required": false,
+          "description": "Controlled: the ids of sections showing every row."
+        },
+        {
+          "name": "defaultExpandedSections",
+          "type": "string[]",
+          "required": false,
+          "default": "[]",
+          "description": "The expanded sections at first, when uncontrolled."
+        },
+        {
+          "name": "onExpandedChange",
+          "type": "(expandedSections: string[]) => void",
+          "required": false,
+          "description": "Called with the new list when \"View all\" expands a section."
+        },
+        {
+          "name": "onConnect",
+          "type": "(item: ConnectAppsItem) => Promise<void>",
+          "required": true,
+          "description": "Connects an item. The button spins until it settles: resolved, the row is connected; rejected, it shows Retry."
+        },
+        {
+          "name": "onDisconnect",
+          "type": "(item: ConnectAppsItem) => Promise<void>",
+          "required": false,
+          "description": "Disconnects an item, from its Connected menu. Left out, the menu has no Disconnect."
+        },
+        {
+          "name": "onOpenSettings",
+          "type": "(item: ConnectAppsItem) => void",
+          "required": false,
+          "description": "Runs from a settings row's \"Open settings\" (`action: 'settings'`)."
+        },
+        {
+          "name": "onManage",
+          "type": "(item: ConnectAppsItem) => void",
+          "required": false,
+          "description": "Adds Manage to the Connected menu. An item's `href` makes Manage a link as well."
+        },
+        {
+          "name": "onConnectedClick",
+          "type": "(event: React.MouseEvent<HTMLButtonElement>) => void",
+          "required": false,
+          "description": "Runs when \"N connected\" is pressed; call `event.preventDefault()` to keep the Connected filter off."
+        },
+        {
+          "name": "toolbarAction",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Beside the search field: a Button, say a link to templates."
+        },
+        {
+          "name": "trigger",
+          "type": "React.ReactNode | null",
+          "required": false,
+          "description": "What opens the dialog, rendered `asChild` (pass a Button). Defaults to `ConnectAppsTrigger`. `null` renders the panel in place, with no dialog."
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The title. Defaults to \"Connect apps\"."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Shows skeleton rows in place of the list and marks it `aria-busy`."
+        },
+        {
+          "name": "searchShortcut",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "\"/\" focuses the search while the panel is open. Defaults to true."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Disables the default trigger."
+        },
+        {
+          "name": "shell",
+          "type": "ConnectAppsShell",
+          "required": false,
+          "default": "'auto'",
+          "description": "The Dialog, the bottom Sheet, or `auto`: the Dialog from 768px wide. Defaults to `auto`."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target for the dialog and its menus. Defaults to `document.body`."
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Replaces the panel's body (search, filters and list): compose it from the parts. The header stays."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false,
+          "description": "Classes for the panel."
+        }
+      ]
+    },
+    "ConnectAppsTrigger": {
+      "description": "The default trigger: a secondary Button saying \"Connect apps\", disabled by ConnectApps' `disabled`. Pass it (or your own Button) as `trigger`; it opens the dialog from there. Other props, `ref` included, go to the Button.",
+      "type": "ConnectAppsTriggerProps",
+      "extends": [
+        "ButtonProps"
+      ],
+      "props": []
+    },
+    "ConnectAppsContent": {
+      "description": "The panel's body: the search, the filters and the list, which scrolls on its own under them. ConnectApps renders it unless given children. Other props, `ref` included, go to its root.",
+      "type": "ConnectAppsContentProps",
+      "extends": [
+        "React.ComponentProps<'div'>"
+      ],
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Replaces the search, filters and list."
+        }
+      ]
+    },
+    "ConnectAppsSearch": {
+      "description": "The search field (`type=\"search\"`, named \"Search across apps and skills\"), with \"/\" as its hint while the shortcut is on, and ConnectApps' `toolbarAction` beside it. Other props, `ref` included, go to the row around them.",
+      "type": "ConnectAppsSearchProps",
+      "extends": [
+        "React.ComponentProps<'div'>"
+      ],
+      "props": []
+    },
+    "ConnectAppsFilters": {
+      "description": "The filter chips: a radiogroup of All, the visible categories and, while it's on, Connected; then the More menu for the rest. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End move focus, Enter or Space picks. Other props, `ref` included, go to the row around them.",
+      "type": "ConnectAppsFiltersProps",
+      "extends": [
+        "React.ComponentProps<'div'>"
+      ],
+      "props": []
+    },
+    "ConnectAppsSection": {
+      "description": "A titled list of rows: the heading, \"View all\" while rows are left out, and the list (two columns wide, one in the Sheet), named by the heading. Nothing when it has no rows. Other props, `ref` included, go to its root.",
+      "type": "ConnectAppsSectionProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "section",
+          "type": "ConnectAppsSection",
+          "required": true,
+          "description": "The section: its heading, and how many rows show before \"View all\"."
+        },
+        {
+          "name": "items",
+          "type": "ConnectAppsItem[]",
+          "required": false,
+          "description": "Its rows. Defaults to the items whose `section` is this one's `id`."
+        }
+      ]
+    },
+    "ConnectAppsItem": {
+      "description": "One row (`li`, so put it in a `ul`): the logo on its tile, the name, a muted description and the action for its status. Focus stays on the action as it changes from Connect to Connected and back. Other props, `ref` included, go to the `li`.",
+      "type": "ConnectAppsItemProps",
+      "extends": [
+        "Omit<React.ComponentProps<'li'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "item",
+          "type": "ConnectAppsItem",
+          "required": true,
+          "description": "The app or skill on this row."
+        }
+      ]
+    }
+  },
   "context-menu": {
     "ContextMenu": {
       "type": "ContextMenuProps",

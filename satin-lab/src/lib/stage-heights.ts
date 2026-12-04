@@ -57,6 +57,8 @@ export const stageHeights: Record<string, [number, number]> = {
   'Review queue': [764, 764],
   'Chat widget': [764, 764],
   'Dialog': [352, 352],
+  'Connect apps': [600, 600],
+  'Connect apps, empty and loading': [528, 528],
   'Dot': [280, 280],
   'Dropdown': [447, 447],
   'Empty state': [280, 280],

@@ -2864,6 +2864,43 @@
       ]
     },
     {
+      "name": "connect-apps",
+      "type": "registry:ui",
+      "title": "Connect apps",
+      "description": "A catalogue of apps and skills to search, filter by category and connect, in a dialog or a bottom sheet.",
+      "dependencies": [
+        "iconoir-react@^7.12.2",
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/chip.json",
+        "https://uisatin.dev/r/dialog.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/empty-state.json",
+        "https://uisatin.dev/r/input.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/rolling-number.json",
+        "https://uisatin.dev/r/sheet.json",
+        "https://uisatin.dev/r/skeleton.json"
+      ],
+      "docs": "Connect apps docs: https://uisatin.dev/components/connect-apps",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/connect-apps.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "csv-import",
       "type": "registry:ui",
       "title": "CSV import",
@@ -4832,6 +4869,21 @@
       "files": [
         {
           "path": "registry/satin/examples/comments-thread-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "connect-apps-demo",
+      "type": "registry:example",
+      "title": "Connect apps example",
+      "description": "The shortest use of Connect apps, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/connect-apps.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/connect-apps-demo.tsx",
           "type": "registry:example"
         }
       ]

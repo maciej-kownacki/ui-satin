@@ -260,6 +260,13 @@ export const allNav: NavGroup[] = [
         description: 'A discussion on a record: replies one level deep, @mentions, sending with Retry and delete with Undo.',
         edition: 'pro',
       },
+      {
+        id: 'connect-apps',
+        title: 'Connect apps',
+        href: '/components/connect-apps',
+        description: 'A catalogue of apps and skills to search, filter by category and connect, in a dialog or a bottom sheet.',
+        edition: 'pro',
+      },
       { id: 'cookie-consent', title: 'Cookie consent', href: '/components/cookie-consent', description: 'Asks once what the site may store: Customize, Reject all or Accept all.' },
       {
         id: 'csv-import',
@@ -457,6 +464,7 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'connect-apps',
 ])
 
 /**

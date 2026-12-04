@@ -1,0 +1,47 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ConnectAppsDemo, { options } from '../../demos/connect-apps'
+import ConnectAppsEmptyDemo, { options as emptyOptions } from '../../demos/connect-apps-empty'
+import Chip from '../../components/Chip.astro'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+const emptyHtml = await highlight(emptyOptions)
+---
+
+<Docs current="connect-apps">
+  <DocSection item={page('connect-apps')} api={api['connect-apps']}>
+    <ConnectAppsDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="empty-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="empty-title" class="text-lg font-medium text-text-default">Loading and no matches</h2>
+      <p class="text-base leading-6 text-text-muted">
+        While the catalogue loads, <Chip>loading</Chip> shows skeleton rows in the list’s shape and marks the list busy; the
+        search and the chips stay usable. When a search or a chip finds nothing, an empty state says so and offers Clear
+        filters, which empties the search, picks All and puts focus back in the search.
+      </p>
+      <ConnectAppsEmptyDemo client:load codeHtml={emptyHtml} />
+    </section>
+
+    <section aria-labelledby="marks-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="marks-title" class="text-lg font-medium text-text-default">Brand marks</h2>
+      <p class="text-base leading-6 text-text-muted">
+        The component ships no brand marks: the app supplies each item’s <Chip>logo</Chip>, an svg or an img drawn at 20px
+        on a neutral tile. The examples here draw them from the simple-icons package in each brand’s own colour; a mark
+        under 3:1 against the tile in light or dark, such as Notion’s, GitHub’s or Vercel’s black, takes the text colour
+        instead. The Mac’s own apps are monochrome glyphs.
+      </p>
+      <p class="text-base leading-6 text-text-muted">
+        Slack and Outlook have no marks in simple-icons, so in these examples Discord stands in for Slack and Gmail for
+        Outlook.
+      </p>
+      <p class="text-base leading-6 text-text-muted">
+        Logos are trademarks of their respective owners, used in the examples for identification only. Satin is not
+        affiliated with or endorsed by those brands.
+      </p>
+    </section>
+  </DocSection>
+</Docs>

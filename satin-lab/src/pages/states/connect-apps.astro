@@ -1,0 +1,11 @@
+---
+/** Hidden QA page: every Connect apps state, rendered in place. Not in the nav. */
+import Layout from '../../layouts/Layout.astro'
+import { ConnectAppsGrid } from '../../states/ConnectAppsGrid'
+---
+
+<Layout title="Connect apps states · Satin" description="Every Connect apps state: connected counts, picked chips and More, searches, row statuses, loading, phone width and right to left.">
+  <main class="min-h-dvh bg-bg-card">
+    <ConnectAppsGrid client:load />
+  </main>
+</Layout>
