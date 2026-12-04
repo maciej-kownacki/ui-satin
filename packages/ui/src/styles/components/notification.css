@@ -1,0 +1,46 @@
+/*
+ * Notification (components/notification.tsx): a plain row's actions and close button, one
+ * cluster (data-slot notification-controls). While it lies over the end of the row
+ * (data-overlay), it takes the row's own colour (background-color: inherit) so it covers the time
+ * and dot under it, and shows only while the row is hovered, has keyboard focus or has its menu
+ * open; opacity only. Presses between its buttons go through to the row. Touch screens can't
+ * hover: there it sits in the row, shown, and the row makes room for it.
+ */
+[data-slot='notification-controls'][data-overlay] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  padding-inline: 4px 12px;
+  border-start-end-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+  background-color: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+[data-slot='notification-controls'][data-overlay] > * {
+  pointer-events: auto;
+}
+[data-slot='notification']:is(:hover, :has(:focus-visible), :has([data-state='open'])) [data-slot='notification-controls'][data-overlay] {
+  opacity: 1;
+}
+/* The time is wider than the cluster, so it steps out rather than peek from under it. */
+[data-slot='notification'] [data-slot='notification-time'] {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+[data-slot='notification']:has([data-slot='notification-controls'][data-overlay]):is(:hover, :has(:focus-visible), :has([data-state='open'])) [data-slot='notification-time'] {
+  opacity: 0;
+}
+@media (hover: none) {
+  [data-slot='notification'] [data-slot='notification-time'] {
+    opacity: 1 !important;
+  }
+  [data-slot='notification-controls'][data-overlay] {
+    position: static;
+    align-self: center;
+    padding-inline: 12px 0;
+    background-color: transparent;
+    pointer-events: auto;
+    opacity: 1;
+  }
+}

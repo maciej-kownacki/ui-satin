@@ -112,6 +112,8 @@ export const defaultLabels = {
   breadcrumb: 'Breadcrumb',
   pagination: 'Pagination',
   notifications: 'Notifications',
+  /** The dot on an unread Notification. */
+  unread: 'Unread',
   dismissAnnouncement: 'Dismiss announcement',
   optional: '(Optional)',
   charactersUsed: 'Characters used',

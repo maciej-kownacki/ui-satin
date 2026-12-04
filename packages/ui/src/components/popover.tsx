@@ -12,7 +12,9 @@ import { useSatinLabels } from './labels'
  * 10px from the top-right corner; an optional body slot 16px below the header. It opens 8px below its trigger, aligned to the trigger's start.
  *
  * Built on the Radix Popover. `children` is the trigger (rendered with `asChild`, so pass a
- * Button); `body` fills the body slot. Pass `container` to portal it into the docs stage.
+ * Button); `body` fills the body slot. Pass `container` to portal it into the docs stage. The header
+ * and the body carry `data-slot` (`popover-header`, `popover-body`), so a panel that needs other
+ * insets can set them from its `className`.
  *
  * Other props, `ref` included, go to the popover's panel (the Radix Content).
  */
@@ -70,11 +72,15 @@ const closeIcon = (
 function PanelBody({ titleId, title, description, body, closeButton }: { titleId: string } & Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton'>) {
   return (
     <>
-      <div className="flex flex-col gap-0.5 px-2.5 pt-2.5 text-sm">
+      <div data-slot="popover-header" className="flex flex-col gap-0.5 px-2.5 pt-2.5 text-sm">
         <p id={titleId} className={cn('leading-[18px] font-medium text-text-default', closeButton && 'pe-6')}>{title}</p>
         {description ? <p className="text-text-muted">{description}</p> : null}
       </div>
-      {body ? <div className="flex flex-col gap-4 px-2.5 pt-4">{body}</div> : null}
+      {body ? (
+        <div data-slot="popover-body" className="flex flex-col gap-4 px-2.5 pt-4">
+          {body}
+        </div>
+      ) : null}
     </>
   )
 }

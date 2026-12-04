@@ -27,6 +27,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Password input': [280, 280],
   'Password strength': [280, 280],
   'List': [320, 320],
+  'Notification list': [408, 408],
   'Split button': [280, 280],
   'Card': [296, 312],
   'Tile': [280, 348],

@@ -2,7 +2,7 @@ import * as React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
-import { RelativeTime, dateTimeFormat, relativeTimeFormat, useRelativeClock } from '../components/relative-time'
+import { RelativeTime, dateTimeFormat, dayName, daysBetween, relativeTimeFormat, useRelativeClock } from '../components/relative-time'
 
 const MIN = 60_000
 /** Noon today, so "minutes ago" never crosses midnight. */
@@ -117,6 +117,22 @@ describe('RelativeTime', () => {
     expect(dateTimeFormat('en-US', { hour: 'numeric' })).toBe(dateTimeFormat('en-US', { hour: 'numeric' }))
     expect(relativeTimeFormat('pl-PL', { numeric: 'auto' })).toBe(relativeTimeFormat('pl-PL', { numeric: 'auto' }))
     expect(relativeTimeFormat('pl-PL', { numeric: 'auto' })).not.toBe(relativeTimeFormat('de-DE', { numeric: 'auto' }))
+  })
+})
+
+describe('dayName and daysBetween', () => {
+  it('counts calendar days, not 24-hour spans', () => {
+    expect(daysBetween(new Date(2026, 10, 16, 23, 0), new Date(2026, 10, 17, 1, 0))).toBe(1)
+    expect(daysBetween(new Date(2026, 10, 16, 1, 0), new Date(2026, 10, 16, 23, 0))).toBe(0)
+  })
+
+  it('says Today, Yesterday, then the weekday and date, with the year when it is not this one', () => {
+    const now = new Date(2026, 10, 18, 12, 0).getTime()
+    expect(dayName(new Date(2026, 10, 18, 8, 0), now, 'en-US')).toBe('Today')
+    expect(dayName(new Date(2026, 10, 17, 23, 0), now, 'en-US')).toBe('Yesterday')
+    expect(dayName(new Date(2026, 10, 16, 9, 0), now, 'en-US')).toBe('Monday, November 16')
+    expect(dayName(new Date(2025, 10, 16, 9, 0), now, 'en-US')).toBe('Sunday, November 16, 2025')
+    expect(dayName(new Date(2026, 10, 18, 8, 0), now, 'pl-PL')).toBe('Dzisiaj')
   })
 })
 

@@ -6966,7 +6966,7 @@
     "Notification": {
       "type": "NotificationProps",
       "extends": [
-        "Omit<React.ComponentProps<'article'>, 'title'>"
+        "Omit<React.ComponentProps<'article'>, 'title' | 'onClick'>"
       ],
       "props": [
         {
@@ -6977,7 +6977,8 @@
         {
           "name": "description",
           "type": "React.ReactNode",
-          "required": false
+          "required": false,
+          "description": "Under the title, muted: one line on a card, up to two on a plain row, cut with an ellipsis."
         },
         {
           "name": "media",
@@ -6992,24 +6993,67 @@
           "description": "On the right of the title. A string becomes a small rounded neutral Badge."
         },
         {
+          "name": "variant",
+          "type": "'card' | 'plain'",
+          "required": false,
+          "default": "'card'",
+          "description": "`card` (default): the popover surface with an edge and a shadow. `plain`: no surface, 12px by 10px padding and radius-lg, for rows in a list; the title and description each wrap to two lines, and `actions` and the close button show over the end of the row on hover or focus. `stacked` is ignored."
+        },
+        {
+          "name": "time",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "When it happened, at the end of the title row after the badge: a RelativeTime, or a `time` of your own. It describes the link or button."
+        },
+        {
+          "name": "unread",
+          "type": "boolean",
+          "required": false,
+          "description": "An 8px sky Dot named \"Unread\" (`unread` in SatinLabels) at the end of the title row, after the time. `false` keeps its place, invisible and hidden from screen readers, and mutes the title, so marking it read fades the dot out without moving anything; leave it out (`undefined`) for no dot."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Makes the title a link whose target covers the whole notification."
+        },
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLElement>",
+          "required": false,
+          "description": "Without `href`, makes the title a button whose target covers the whole notification; with `href`, runs on the link's click before it's followed. It goes to that link or button, not the `article`, so the event's target is it, and presses on `actions` and the close button don't reach it."
+        },
+        {
+          "name": "actions",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "After the text, above the link's target, so they stay their own controls: a DropdownMenu `⋯`."
+        },
+        {
           "name": "stacked",
           "type": "0 | 1 | 2",
           "required": false,
           "default": "0",
-          "description": "Plain cards peeking below it, for a folded group: 0, 1 or 2. Ignored inside a NotificationStack."
+          "description": "Plain cards peeking below it, for a folded group: 0, 1 or 2. Ignored inside a NotificationStack and on a plain row."
         },
         {
           "name": "onDismiss",
           "type": "() => void",
           "required": false,
-          "description": "Shows the close button on the top-right corner; called when it is pressed."
+          "description": "Shows the close button (on the top-right corner of a card, at the end of a plain row); called when it is pressed."
         },
         {
           "name": "dismissVisibility",
           "type": "'hover' | 'always'",
           "required": false,
           "default": "'hover'",
-          "description": "`hover` (default) shows the close button on hover and focus, `always` keeps it on."
+          "description": "`hover` (default) shows the close button on hover and focus, `always` keeps it on. On a plain row it applies to `actions` too, and `always` makes room for them at the end of the row."
+        },
+        {
+          "name": "dismissLabel",
+          "type": "string",
+          "required": false,
+          "description": "The close button's accessible name, for what dismissing does here (\"Archive\"). Defaults to `dismiss` in SatinLabels (\"Dismiss\")."
         }
       ]
     },

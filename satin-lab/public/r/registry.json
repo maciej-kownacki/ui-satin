@@ -1321,6 +1321,7 @@
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/dot.json",
         "https://uisatin.dev/r/labels.json"
       ],
       "docs": "Notification docs: https://uisatin.dev/components/notification",

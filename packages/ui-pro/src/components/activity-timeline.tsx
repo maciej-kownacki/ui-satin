@@ -7,7 +7,7 @@ import { Avatar } from '@uisatin/ui/avatar'
 import { Button } from '@uisatin/ui/button'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
-import { RelativeTime, dateTimeFormat, relativeTimeFormat, useRelativeClock, type RelativeTimeProps } from '@uisatin/ui/relative-time'
+import { RelativeTime, dayName, useRelativeClock, type RelativeTimeProps } from '@uisatin/ui/relative-time'
 import { Skeleton } from '@uisatin/ui/skeleton'
 import { toast } from '@uisatin/ui/toast'
 
@@ -123,28 +123,6 @@ export type ActivityGroupBy = 'day' | 'none'
 const toDate = (at: ActivityItem['at']) => (at instanceof Date ? at : new Date(at))
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-
-/** Whole days from `a` to `b`, by the calendar (not 24-hour spans). */
-function daysBetween(a: Date, b: Date) {
-  const start = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  return Math.round((start(b) - start(a)) / 86_400_000)
-}
-
-/** "Today", "Yesterday", then "Monday, November 16" (with the year when it isn't this one). */
-function dayName(day: Date, now: number, locale: string) {
-  const nowDate = new Date(now)
-  const ago = daysBetween(day, nowDate)
-  if (ago === 0 || ago === 1) {
-    const word = relativeTimeFormat(locale, { numeric: 'auto' }).format(-ago, 'day')
-    return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1)
-  }
-  return dateTimeFormat(locale, {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    ...(day.getFullYear() !== nowDate.getFullYear() && { year: 'numeric' }),
-  }).format(day)
-}
 
 /* ---------- the time ---------- */
 

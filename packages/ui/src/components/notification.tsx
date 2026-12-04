@@ -3,39 +3,96 @@
 import * as React from 'react'
 import { cn } from '../lib/utils'
 import { Badge } from './badge'
+import { Dot } from './dot'
 import { useSatinLabels } from './labels'
 
 /**
- * Notification: a card for something the app did or heard about, in a notification centre, a
- * panel or a corner of the page. It stays until it's dismissed; for a passing message use Toast.
+ * Notification: something the app did or heard about, as a card in a panel or a corner of the
+ * page, or as a row in a notification list. It stays until it's dismissed; for a passing message
+ * use Toast.
  *
- * - `media` on the left in a 40px slot: an Avatar (`size={40}`), an app icon or an image.
- * - A 14px medium `title` over a 13px muted `description`, each cut to one line.
- * - `badge` on the right of the title: a string becomes a small rounded neutral Badge, or pass
- *   your own.
- * - `onDismiss` adds a round close button whose centre sits on the top-right corner, half over
- *   the card's edge. It shows on hover and while focus is inside the card (always on touch
+ * - `media` in a 40px slot: an Avatar (`size={40}`), an app icon or an image.
+ * - A 14px medium `title` (13px in `variant="plain"`) over a 13px muted `description`, each cut to one line (both
+ *   to two in `variant="plain"`).
+ * - On the title row, after the title: `badge` (a string becomes a small rounded neutral Badge, or
+ *   pass your own), then `time` (a RelativeTime, 12px in `variant="plain"`), then the `unread` dot.
+ *   A read notification (`unread={false}`) has a muted title.
+ * - `actions` after the text, its own controls (a DropdownMenu `⋯`).
+ * - `onDismiss` adds a round close button. On a card its centre sits on the top-right corner,
+ *   half over the card's edge, and shows on hover and while focus is inside (always on touch
  *   screens, which can't hover); `dismissVisibility="always"` keeps it on.
- * - `stacked` draws up to two plain cards peeking 8px below it, for a group shown folded. For
+ * - On a plain row, `actions` and the close button are one cluster at the end of the row. It
+ *   shows on hover, on keyboard focus in the row and while a menu of its own is open, laid over
+ *   the end of the title row on the row's hover colour, so the title keeps the whole width while
+ *   it's hidden. On touch screens, and with `dismissVisibility="always"`, it stays on and the row
+ *   makes room for it.
+ * - `stacked` draws up to two plain cards peeking 8px below a card, for a group shown folded. For
  *   real notifications that unfold, put them in a `NotificationStack`.
+ *
+ * `variant="card"` (default) is the popover surface with an edge and a shadow. `variant="plain"`
+ * has none of them, for rows in a list or a panel: 12px across, 10px down, radius-lg.
+ *
+ * With `href` the title is a link, with `onClick` (and no `href`) a button, and its ::after
+ * stretches over the whole notification, so the notification is the target: hover and pressed
+ * colours, a pointer and the focus ring around it. `actions` and the close button sit above it and
+ * stay their own controls. The link or button is named by the title and described by the unread
+ * dot, the description and the time.
  *
  * The root is an `article` named by the title and described by the description. It is not a
  * live region: when a new one should be read out, announce it from the app (or use Toast).
  * Other props, `ref` included, go to the `article`.
  */
-export interface NotificationProps extends Omit<React.ComponentProps<'article'>, 'title'> {
+export interface NotificationProps extends Omit<React.ComponentProps<'article'>, 'title' | 'onClick'> {
   title: React.ReactNode
+  /** Under the title, muted: one line on a card, up to two on a plain row, cut with an ellipsis. */
   description?: React.ReactNode
   /** The picture on the left: an Avatar at size 40, an app icon or an image. */
   media?: React.ReactNode
   /** On the right of the title. A string becomes a small rounded neutral Badge. */
   badge?: React.ReactNode
-  /** Plain cards peeking below it, for a folded group: 0, 1 or 2. Ignored inside a NotificationStack. */
+  /**
+   * `card` (default): the popover surface with an edge and a shadow. `plain`: no surface, 12px by
+   * 10px padding and radius-lg, for rows in a list; the title and description each wrap to two lines, and
+   * `actions` and the close button show over the end of the row on hover or focus. `stacked` is
+   * ignored.
+   */
+  variant?: 'card' | 'plain'
+  /**
+   * When it happened, at the end of the title row after the badge: a RelativeTime, or a `time` of
+   * your own. It describes the link or button.
+   */
+  time?: React.ReactNode
+  /**
+   * An 8px sky Dot named "Unread" (`unread` in SatinLabels) at the end of the title row, after the
+   * time. `false` keeps its place, invisible and hidden from screen readers, and mutes the title, so
+   * marking it read fades the dot out without moving anything; leave it out (`undefined`) for no dot.
+   */
+  unread?: boolean
+  /** Makes the title a link whose target covers the whole notification. */
+  href?: string
+  /**
+   * Without `href`, makes the title a button whose target covers the whole notification; with
+   * `href`, runs on the link's click before it's followed. It goes to that link or button, not the
+   * `article`, so the event's target is it, and presses on `actions` and the close button don't
+   * reach it.
+   */
+  onClick?: React.MouseEventHandler<HTMLElement>
+  /** After the text, above the link's target, so they stay their own controls: a DropdownMenu `⋯`. */
+  actions?: React.ReactNode
+  /** Plain cards peeking below it, for a folded group: 0, 1 or 2. Ignored inside a NotificationStack and on a plain row. */
   stacked?: 0 | 1 | 2
-  /** Shows the close button on the top-right corner; called when it is pressed. */
+  /** Shows the close button (on the top-right corner of a card, at the end of a plain row); called when it is pressed. */
   onDismiss?: () => void
-  /** `hover` (default) shows the close button on hover and focus, `always` keeps it on. */
+  /**
+   * `hover` (default) shows the close button on hover and focus, `always` keeps it on. On a plain
+   * row it applies to `actions` too, and `always` makes room for them at the end of the row.
+   */
   dismissVisibility?: 'hover' | 'always'
+  /**
+   * The close button's accessible name, for what dismissing does here ("Archive"). Defaults to
+   * `dismiss` in SatinLabels ("Dismiss").
+   */
+  dismissLabel?: string
 }
 
 /** How far each card behind peeks out, px, how much narrower it is per step back, the gap unfolded. */
@@ -63,14 +120,36 @@ type StackItem = {
 }
 const StackItemContext = React.createContext<StackItem | null>(null)
 
+/** The close button's 12px X, the close glyph at 1.25. */
+function DismissGlyph() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
+      <path
+        d="M4.50551 11.4951L8.0006 8M8.0006 8L11.4957 4.50491M8.0006 8L4.50551 4.50491M8.0006 8L11.4957 11.4951"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 export function Notification({
   title,
   description,
   media,
   badge,
+  variant = 'card',
+  time,
+  unread,
+  href,
+  onClick,
+  actions,
   stacked = 0,
   onDismiss,
   dismissVisibility = 'hover',
+  dismissLabel,
   className,
   style,
   ...props
@@ -80,8 +159,15 @@ export function Notification({
   const id = React.useId()
   const titleId = `${id}-title`
   const descriptionId = `${id}-description`
-  const behind = item ? 0 : Math.max(0, Math.min(2, stacked))
+  const timeId = `${id}-time`
+  const unreadId = `${id}-unread`
+  const plain = variant === 'plain'
+  const behind = item || plain ? 0 : Math.max(0, Math.min(2, stacked))
   const hidden = item ? !item.contentVisible : false
+  const interactive = href != null || onClick != null
+  const hasControls = actions != null || onDismiss != null
+  // A plain row's controls lie over the end of the row while shown, unless they always show.
+  const overlay = plain && hasControls && dismissVisibility === 'hover' && !hidden
 
   // Inside a stack, report the card's own height whatever the stack cuts it to.
   const onMeasure = item?.onMeasure
@@ -104,9 +190,103 @@ export function Notification({
     [onMeasure],
   )
 
+  // The link or button is the title; its ::after stretches over the article (the nearest
+  // positioned box, so the card's clip doesn't cut it) and draws the focus ring there.
+  const badgeNode =
+    badge == null ? null : typeof badge === 'string' ? (
+      <Badge size="sm" shape="rounded" className="shrink-0 bg-component-notification-badge-bg">
+        {badge}
+      </Badge>
+    ) : (
+      badge
+    )
+  const dotFade = 'transition-opacity duration-(--duration-base) ease-(--ease-out)'
+  const describedBy = [unread === true && unreadId, description ? descriptionId : false, time != null && timeId].filter(Boolean).join(' ')
+  const target = cn(
+    // Plain rows let the title take two lines (a 380px panel or a phone has no room for one); cards keep one.
+    plain ? 'outline-none after:absolute after:inset-0' : 'block truncate outline-none after:absolute after:inset-0',
+    'satin-focus:after:outline-2 satin-focus:after:outline-solid satin-focus:after:outline-action-focus-ring',
+    plain ? 'after:rounded-lg satin-focus:after:-outline-offset-2' : 'after:rounded-2xl satin-focus:after:outline-offset-2',
+  )
+  const titleNode =
+    href != null ? (
+      <a
+        href={href}
+        data-slot="notification-target"
+        aria-describedby={describedBy || undefined}
+        onClick={onClick}
+        className={cn(target, 'text-inherit no-underline')}
+      >
+        {title}
+      </a>
+    ) : onClick ? (
+      <button
+        type="button"
+        data-slot="notification-target"
+        aria-describedby={describedBy || undefined}
+        onClick={onClick}
+        className={cn(target, 'w-full cursor-pointer text-start')}
+      >
+        {title}
+      </button>
+    ) : (
+      title
+    )
+
+  const dismiss = onDismiss && (
+    <button
+      type="button"
+      data-slot="notification-dismiss"
+      aria-label={dismissLabel ?? labels.dismiss}
+      onClick={onDismiss}
+      className={cn(
+        'relative z-10 grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-text-muted',
+        'transition-[opacity,color,background-color] duration-(--duration-fast) ease-(--ease-out)',
+        'satin-focus:outline-2 satin-focus:outline-solid satin-focus:outline-offset-2 satin-focus:outline-action-focus-ring',
+        plain
+          ? // In the row's cluster, which shows and hides it; the row's hover is bg-hover, so its own is a step darker.
+            'hover:bg-bg-pressed hover:text-text-default active:bg-bg-selected'
+          : [
+              // 24px, centred on the corner: half above the top edge, half past the end edge.
+              'absolute end-0 top-0 -translate-y-1/2 translate-x-1/2 rtl:-translate-x-1/2',
+              'border border-strong border-border-subtle bg-bg-popover [box-shadow:0_1px_3px_0_var(--effect-shadow-sm)]',
+              'hover:bg-bg-hover hover:text-text-default active:bg-bg-selected',
+              hidden
+                ? 'opacity-0'
+                : dismissVisibility === 'hover' &&
+                    'opacity-0 group-focus-within/notification:opacity-100 group-hover/notification:opacity-100 [@media(hover:none)]:opacity-100',
+            ],
+      )}
+    >
+      <DismissGlyph />
+    </button>
+  )
+
+  const actionsNode = actions != null && (
+    // Above the stretched target, so they stay their own controls.
+    <div data-slot="notification-actions" className="relative z-10 flex shrink-0 items-center gap-1">
+      {actions}
+    </div>
+  )
+
+  // A plain row's actions and close button, one cluster at the end. Laid over the row
+  // (data-overlay), styles/components/notification.css shows and hides it and gives it the row's
+  // colour; on touch screens it sits in the row.
+  const controls = plain && hasControls && (
+    <div
+      data-slot="notification-controls"
+      data-overlay={overlay || undefined}
+      className={cn('z-10 flex shrink-0 items-center gap-1', !overlay && 'relative', hidden && 'opacity-0')}
+    >
+      {actionsNode}
+      {dismiss}
+    </div>
+  )
+
   return (
     <article
       data-slot="notification"
+      data-variant={variant}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       // The cards behind the front one show no content, so nothing in them can be reached.
@@ -128,16 +308,27 @@ export function Notification({
       ))}
       <div
         className={cn(
-          'flex items-start overflow-clip p-3',
-          surface,
-          '[box-shadow:0_4px_6px_-1px_var(--effect-shadow-sm),0_2px_4px_-2px_var(--effect-shadow-sm)]',
+          'flex items-start',
+          plain
+            ? 'rounded-lg px-3 py-2.5'
+            : [
+                'overflow-clip p-3',
+                surface,
+                '[box-shadow:0_4px_6px_-1px_var(--effect-shadow-sm),0_2px_4px_-2px_var(--effect-shadow-sm)]',
+              ],
+          (interactive || overlay) && 'transition-colors duration-(--duration-fast) ease-(--ease-out)',
+          // Hover anywhere on it; pressed only while the link or button is held, not its actions.
+          interactive && 'hover:bg-bg-hover has-[[data-slot=notification-target]:active]:bg-bg-selected',
+          // While the controls lie over the row, the row's colour is under them: on hover, on
+          // keyboard focus and while their menu is open.
+          overlay && 'hover:bg-bg-hover has-[[data-state=open]]:bg-bg-hover has-[:focus-visible]:bg-bg-hover',
         )}
         // motion-allow: the stack's cut to the front card's height (MOTION.md rule 1)
-        style={item ? { height: item.height, transition: `height 150ms ${ease}` } : undefined}
+        style={item ? { height: item.height, transition: `height 150ms ${ease}${interactive ? `, background-color 150ms ${ease}` : ''}` } : undefined}
       >
         <div
           ref={measured}
-          className="flex w-full min-w-0 items-center gap-3"
+          className={cn('flex w-full min-w-0 gap-3', plain ? 'items-start' : 'items-center')}
           style={item ? { opacity: hidden ? 0 : 1, transition: `opacity 250ms ${ease}` } : undefined}
         >
           {media && (
@@ -146,58 +337,57 @@ export function Notification({
             </div>
           )}
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex min-w-0 items-center gap-2">
-              <p id={titleId} className="min-w-0 flex-1 truncate text-base leading-5 font-medium text-text-default">
-                {title}
+            <div className={cn('flex min-w-0 gap-2', plain ? 'items-start' : 'items-center')}>
+              <p
+                id={titleId}
+                data-slot="notification-title"
+                className={cn(
+                  'min-w-0 flex-1 font-medium transition-colors duration-(--duration-base) ease-(--ease-out)',
+                  // Read rows step back: the title goes muted, so unread ones stand out without the dot.
+                  unread === false ? 'text-text-muted' : 'text-text-default',
+                  plain ? 'line-clamp-2 text-sm leading-[18px]' : 'truncate text-base leading-5',
+                )}
+              >
+                {titleNode}
               </p>
-              {badge != null &&
-                (typeof badge === 'string' ? (
-                  <Badge size="sm" shape="rounded" className="shrink-0 bg-component-notification-badge-bg">
-                    {badge}
-                  </Badge>
-                ) : (
-                  badge
-                ))}
+              {badgeNode && <span className={cn('flex shrink-0', plain && '-my-px')}>{badgeNode}</span>}
+              {time != null && (
+                <span
+                  id={timeId}
+                  data-slot="notification-time"
+                  className={cn(
+                    'shrink-0 whitespace-nowrap text-text-muted tabular-nums',
+                    // Plain rows: a 12px time on the title's 18px line, so they share a baseline and the
+                    // title keeps the width. RelativeTime sets its own size.
+                    plain ? 'text-xs leading-[18px] [&>*]:text-xs [&>*]:leading-[18px]' : 'text-sm leading-5',
+                  )}
+                >
+                  {time}
+                </span>
+              )}
+              {unread != null && (
+                // After the time, centred on the title's first line. Read, it keeps its place and
+                // fades, so the time doesn't move. Not on the picture: there it reads as presence.
+                <Dot
+                  id={unreadId}
+                  tone="sky"
+                  label={unread ? labels.unread : undefined}
+                  className={cn('-ms-1 size-2', plain && 'mt-[5px]', dotFade, !unread && 'opacity-0')}
+                />
+              )}
             </div>
             {description ? (
-              <p id={descriptionId} className="mt-0.5 truncate text-sm leading-[18px] text-text-muted">
+              <p id={descriptionId} data-slot="notification-description" className={cn('mt-0.5 text-sm leading-[18px] text-text-muted', plain ? 'line-clamp-2' : 'truncate')}>
                 {description}
               </p>
             ) : null}
           </div>
+          {!plain && actionsNode}
+          {!overlay && controls}
         </div>
+        {overlay && controls}
       </div>
-      {onDismiss && (
-        <button
-          type="button"
-          data-slot="notification-dismiss"
-          aria-label={labels.dismiss}
-          onClick={onDismiss}
-          className={cn(
-            // 24px, centred on the corner: half above the top edge, half past the end edge.
-            'absolute end-0 top-0 grid size-6 -translate-y-1/2 translate-x-1/2 cursor-pointer place-items-center rounded-full rtl:-translate-x-1/2',
-            'border border-strong border-border-subtle bg-bg-popover text-text-muted [box-shadow:0_1px_3px_0_var(--effect-shadow-sm)]',
-            'transition-[opacity,color,background-color] duration-(--duration-fast) ease-(--ease-out)',
-            'hover:bg-bg-hover hover:text-text-default active:bg-bg-selected',
-            'satin-focus:outline-2 satin-focus:outline-solid satin-focus:outline-offset-2 satin-focus:outline-action-focus-ring',
-            hidden
-              ? 'opacity-0'
-              : dismissVisibility === 'hover' &&
-                  'opacity-0 group-focus-within/notification:opacity-100 group-hover/notification:opacity-100 [@media(hover:none)]:opacity-100',
-          )}
-        >
-          {/* 12px X, the close glyph at 1.25. */}
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden>
-            <path
-              d="M4.50551 11.4951L8.0006 8M8.0006 8L11.4957 4.50491M8.0006 8L4.50551 4.50491M8.0006 8L11.4957 11.4951"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      )}
+      {!plain && dismiss}
     </article>
   )
 }
@@ -212,6 +402,9 @@ export function Notification({
  * to the front one's height with their content faded out; the rest wait behind. Hovering the
  * stack, moving focus into it, or tapping it on a touch screen unfolds it: every card one under
  * another, 8px apart at its own height, each with its own close button. Leaving it folds it again.
+ * While it is folded, a tap only unfolds it: it doesn't follow the front card's link or run its
+ * `onClick` (its close button and actions still work). A click from the keyboard or a screen
+ * reader (no pointer, `detail` 0) goes through. Your own `onClickCapture` runs first.
  *
  * Unfolded cards spill over what follows instead of pushing it down, so the page doesn't jump;
  * the stack takes only its folded height. Leave room below it, or put it in a panel.
@@ -229,7 +422,7 @@ export interface NotificationStackProps extends React.ComponentProps<'div'> {
 
 type Entry = { key: string; element: React.ReactElement; leaving: boolean }
 
-export function NotificationStack({ children, expanded: alwaysExpanded = false, className, style, ...props }: NotificationStackProps) {
+export function NotificationStack({ children, expanded: alwaysExpanded = false, className, style, onClickCapture, ...props }: NotificationStackProps) {
   const live = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement[]
 
   // A child that's gone stays one motion longer, in the place it had, to fade out.
@@ -337,8 +530,18 @@ export function NotificationStack({ children, expanded: alwaysExpanded = false, 
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false)
       }}
-      onClick={(e) => !expanded && !(e.target as HTMLElement).closest('button') && setTapped(true)}
       {...props}
+      // Folded, a tap unfolds it and does nothing else: it doesn't reach the front card's link or
+      // button. Its close button and actions still work, and so does a click with no pointer
+      // behind it (detail 0: Enter, Space, a screen reader's activate), which must follow the link.
+      onClickCapture={(e) => {
+        onClickCapture?.(e)
+        if (e.detail === 0 || expanded || live.length < 2) return
+        if ((e.target as Element).closest('[data-slot="notification-dismiss"],[data-slot="notification-actions"],[data-slot="notification-controls"]')) return
+        e.preventDefault()
+        e.stopPropagation()
+        setTapped(true)
+      }}
     >
       {/* Covers the unfolded stack, gaps included, so moving between cards never folds it. */}
       <div aria-hidden className="absolute inset-x-0 top-0 -z-10" style={{ height: expanded ? expandedHeight : foldedHeight }} />

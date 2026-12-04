@@ -525,9 +525,10 @@ export const a11y: Record<string, A11y> = {
   },
   notification: {
     summary:
-      'An `article` named by its title and described by its description; the media and the cards stacked behind are hidden from screen readers unless the media names itself (an Avatar with `name`). It is not a live region: announce a new notification from the app, or use Toast. The close button is a 24px `button` named "Dismiss" (`dismiss` in SatinLabels); it shows on hover and whenever focus is inside the card, and on touch screens always.',
+      'An `article` named by its title and described by its description; the media and the cards stacked behind are hidden from screen readers unless the media names itself (an Avatar with `name`). It is not a live region: announce a new notification from the app, or use Toast. With `href` or `onClick` the title is a link or button named by the title and described by the unread dot ("Unread", `unread` in SatinLabels), the description and the time; its focus ring goes around the whole notification. A read dot (`unread={false}`) is hidden from screen readers. The close button is a 24px `button` named "Dismiss" (`dismiss` in SatinLabels, or `dismissLabel`); it shows on hover and whenever focus is inside the card, and on touch screens always. On a plain row the ⋯ actions and the close button show together on hover, on keyboard focus anywhere in the row and while their menu is open, so tabbing reaches them. In a folded NotificationStack a pointer tap only unfolds it, but Enter or a screen reader\'s activate (a click with no pointer) opens the front card. `actions` and the close button come after the link in tab order.',
     keyboard: [
-      { keys: ['Enter', 'Space'], action: 'On the close button, dismisses the notification.' },
+      { keys: ['Enter'], action: 'On the title link or button, opens the notification (`href` or `onClick`).' },
+      { keys: ['Enter', 'Space'], action: 'On the close button, dismisses the notification; on a title button, runs `onClick`.' },
       { keys: ['Tab'], action: 'In a NotificationStack, moving focus into it unfolds it; then Tab goes through every card’s close button. Folded, the cards behind are inert and hidden from screen readers.' },
     ],
   },

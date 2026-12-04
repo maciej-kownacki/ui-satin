@@ -888,7 +888,7 @@ export const api: Record<string, Api> = {
     ],
   },
   'relative-time': {
-    description: 'The `RelativeTime` component renders a `time` element with `dateTime` set: relative today ("now", "5 min ago", "2 hr ago"), the clock time before that, and the date too with `withDate`. Every RelativeTime on the page reads one clock that ticks every 30 seconds while any is mounted, and only the ones whose text changed render. Words and formats follow `dateLocale` in SatinLabels. `useRelativeClock(text)` gives your own text from the same clock (`text` gets the time in ms), and `dateTimeFormat` and `relativeTimeFormat` hand out shared `Intl` formatters.',
+    description: 'The `RelativeTime` component renders a `time` element with `dateTime` set: relative today ("now", "5 min ago", "2 hr ago"), the clock time before that, and the date too with `withDate`. Every RelativeTime on the page reads one clock that ticks every 30 seconds while any is mounted, and only the ones whose text changed render. Words and formats follow `dateLocale` in SatinLabels. `useRelativeClock(text)` gives your own text from the same clock (`text` gets the time in ms), `dateTimeFormat` and `relativeTimeFormat` hand out shared `Intl` formatters, `dayName(day, now, locale)` names a day for a heading ("Today", "Yesterday", "Monday, November 16") and `daysBetween(a, b)` counts calendar days.',
     props: [
       { name: 'at', type: ['Date', 'string', 'number'] },
       { name: 'withDate', type: ['boolean'], default: 'false' },
@@ -1037,15 +1037,22 @@ export const api: Record<string, Api> = {
     ],
   },
   notification: {
-    description: 'The `Notification` component is an `article` named by its title, with a picture on the left, a title and description, a badge on the right, optional cards stacked behind and a close button on its top-right corner. Several go in a `NotificationStack`, newest first, each with a `key`: it folds them into a pile and unfolds them on hover, focus or a tap (`expanded` keeps it open); a removed one fades out while the rest move up.',
+    description: 'The `Notification` component is an `article` named by its title, with a picture on the left, a title and description, then a badge, a time and an unread dot on the title row (a read one, `unread={false}`, has a muted title), optional actions, cards stacked behind and a close button. `variant="plain"` drops the card\'s surface for rows in a list: the title and the description each wrap to two lines, and `actions` and the close button are one cluster laid over the end of the row on hover or keyboard focus (always on, with room made for it, on touch screens and with `dismissVisibility="always"`). `dismissLabel` renames the close button for what it does ("Archive"). `unread` puts an 8px sky dot first, before the picture; `unread={false}` keeps its place, invisible, so marking a row read doesn\'t move it and read rows line up with unread ones; leave `unread` out for no dot. With `href` the title is a link, with `onClick` (and no `href`) a button, stretched over the whole notification; `onClick` goes to that link or button, so the close button and `actions` never call it. Several cards go in a `NotificationStack`, newest first, each with a `key`: it folds them into a pile and unfolds them on hover, focus or a tap (`expanded` keeps it open); folded, the first tap only unfolds it, and a removed card fades out while the rest move up.',
     props: [
       { name: 'title', type: ['ReactNode'] },
       { name: 'description', type: ['ReactNode'] },
       { name: 'media', type: ['ReactNode'] },
       { name: 'badge', type: ['ReactNode'] },
+      { name: 'variant', type: ['"card"', '"plain"'], default: '"card"' },
+      { name: 'time', type: ['ReactNode'] },
+      { name: 'unread', type: ['boolean'] },
+      { name: 'href', type: ['string'] },
+      { name: 'onClick', type: ['MouseEventHandler<HTMLElement>'] },
+      { name: 'actions', type: ['ReactNode'] },
       { name: 'stacked', type: ['0', '1', '2'], default: '0' },
       { name: 'onDismiss', type: ['() => void'] },
       { name: 'dismissVisibility', type: ['"hover"', '"always"'], default: '"hover"' },
+      { name: 'dismissLabel', type: ['string'], default: '"Dismiss"' },
     ],
   },
   toast: {

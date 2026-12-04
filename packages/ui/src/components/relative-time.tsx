@@ -67,10 +67,31 @@ export function relativeTimeFormat(locale: string, options: Intl.RelativeTimeFor
   return f
 }
 
-/** Whole days from `a` to `b`, by the calendar (not 24-hour spans). */
-const daysBetween = (a: Date, b: Date) => {
+/** Whole days from `a` to `b`, by the calendar (not 24-hour spans): 1 from 11 PM to 1 AM the next day. */
+export function daysBetween(a: Date, b: Date): number {
   const start = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
   return Math.round((start(b) - start(a)) / 86_400_000)
+}
+
+/**
+ * A day as a heading over the things that happened on it: "Today", "Yesterday", then "Monday,
+ * November 16", with the year when it isn't this one. Words and order follow `locale`; the
+ * first letter is capitalised in it ("Dzisiaj"). `now` is a time in ms: pass it from
+ * `useRelativeClock` so the heading turns over at midnight.
+ */
+export function dayName(day: Date, now: number, locale: string): string {
+  const nowDate = new Date(now)
+  const ago = daysBetween(day, nowDate)
+  if (ago === 0 || ago === 1) {
+    const word = relativeTimeFormat(locale, { numeric: 'auto' }).format(-ago, 'day')
+    return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1)
+  }
+  return dateTimeFormat(locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    ...(day.getFullYear() !== nowDate.getFullYear() && { year: 'numeric' }),
+  }).format(day)
 }
 
 /*
