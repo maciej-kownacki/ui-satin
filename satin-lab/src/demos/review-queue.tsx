@@ -148,6 +148,9 @@ export function FollowUps({ drafts }: { drafts: FollowUp[] }) {
 ${state === 'editing' ? '  const [editing, setEditing] = React.useState(true)\n' : ''}
   const queue = (
     <ReviewQueue
+      // In the chat its frame is the panel's own fill: without the 12px in, the card lines up with
+      // the reply's text and the reactions sit 12px under it.
+      className="p-0"
       title="Packaging Expo North: follow-ups"
       items={emails}
       itemLabel={(email) => email.name}
@@ -267,6 +270,9 @@ function Preview({ state }: { state: string }) {
         artifact: (
           <ReviewQueue
             key={round}
+            // The panel's fill is the frame's own, so its 12px in would only push the reactions away
+            // from the card and indent it from the reply's text.
+            className="p-0"
             title="Packaging Expo North: follow-ups"
             items={emails}
             itemLabel={(email) => email.name}
