@@ -92,6 +92,12 @@ The tokens live in `src/styles/motion.css`.
    - The changed highlight on a Kanban card (Satin Pro) fades in over 150 ms on `--ease-out`, holds about a second
      and fades out over 250 ms, opacity only: it marks something the agent or a teammate changed, found by the eye;
      nobody waits for it. Under reduced motion it doesn't show; the card's status and an announcement still say it.
+   - The dust an archived row leaves in Satin Pro's Notification center: 26 specks (1.5–4px, `--text-muted`) drift
+     toward the end of the line, rise 10–32px and fade out over 350–600 ms on `--ease-out`, each after up to 60 ms,
+     transform and opacity only, in a fixed layer on `document.body` (no pointer events, hidden from screen readers)
+     that is removed after 800 ms. A decorative trail, not a transition: the row itself slides and fades within
+     `--duration-base` and is gone, focus has already moved on, and nobody waits for the specks. Under reduced motion
+     there is no dust.
 
    Loops that show something is going on (Spinner, the shimmer, Skeleton, Progress without a value, Prompt bar's
    recording wave, the dotted arrow in CSV import's drop zone in Satin Pro, opacity and colour only) aren't transitions and keep their own pace.
@@ -112,6 +118,12 @@ The tokens live in `src/styles/motion.css`.
    and settles 2px down over 250 ms, on `--ease-out`, transform and opacity only, on top of the expander's height and
    fade. WAAPI, started by the opening, so it never replays when an ancestor is hidden and shown; not on the first
    render, not under reduced motion, and folding has none.
+   A new row in Satin Pro's Notification center fades in from 4px above its place over `--duration-base` on
+   `--ease-out`, and an archived one slides 24px toward the end of the line (right in LTR, left in RTL) and fades out
+   over the same before it is taken away, leaving a pinch of dust (rule 3); opacity and transform only, the rows around
+   them move at once. Load more and an item put back don't fade in. Under reduced motion none of it plays. Scrolled, its
+   title row goes up with the scroll and fades out over `--duration-base` on `--ease-out` (opacity only) while the tab
+   row sticks to the top: the scroll moves them, nothing animates layout; under reduced motion the title goes without a fade.
 6. **Leave frequent, keyboard-driven actions alone.** Anything people do hundreds of times a day (typing, arrow keys,
    shortcuts) gets no motion.
 7. **Respect reduced motion.** `prefers-reduced-motion: reduce` turns transitions and animations off.

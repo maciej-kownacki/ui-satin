@@ -3096,6 +3096,44 @@
       ]
     },
     {
+      "name": "notification-center",
+      "type": "registry:ui",
+      "title": "Notification center",
+      "description": "The bell and the inbox it opens: All and Unread tabs, rows grouped by day, mark read and archive.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/empty-state.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/notification.json",
+        "https://uisatin.dev/r/popover.json",
+        "https://uisatin.dev/r/relative-time.json",
+        "https://uisatin.dev/r/sheet.json",
+        "https://uisatin.dev/r/skeleton.json",
+        "https://uisatin.dev/r/spinner.json",
+        "https://uisatin.dev/r/tabs.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Notification center docs: https://uisatin.dev/components/notification-center",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/notification-center.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "people-picker",
       "type": "registry:ui",
       "title": "People picker",
@@ -4923,6 +4961,21 @@
       "files": [
         {
           "path": "registry/satin/examples/kanban-board-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "notification-center-demo",
+      "type": "registry:example",
+      "title": "Notification center example",
+      "description": "The shortest use of Notification center, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/notification-center.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/notification-center-demo.tsx",
           "type": "registry:example"
         }
       ]

@@ -1,0 +1,11 @@
+---
+/** Hidden QA page: every Notification center state. Not in the nav. */
+import Layout from '../../layouts/Layout.astro'
+import { NotificationCenterGrid } from '../../states/NotificationCenterGrid'
+---
+
+<Layout title="Notification center states · Satin" description="Every Notification center state: the bell's badge, empty tabs, loading, load more, a new row, grouped by type and the narrow Sheet.">
+  <main class="min-h-dvh bg-bg-card">
+    <NotificationCenterGrid client:load />
+  </main>
+</Layout>

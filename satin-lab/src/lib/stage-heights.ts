@@ -97,6 +97,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Agent presence': [544, 544],
   'Activity timeline': [768, 768],
   'Change history': [485, 485],
+  'Notification center': [680, 680],
   'Change history in a table': [640, 640],
   'Pagination': [280, 280],
   'Progress': [280, 280],

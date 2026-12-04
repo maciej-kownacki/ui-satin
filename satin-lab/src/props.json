@@ -6962,6 +6962,222 @@
       ]
     }
   },
+  "notification-center": {
+    "NotificationCenter": {
+      "type": "NotificationCenterProps",
+      "extends": [
+        "NotificationCenterListProps"
+      ],
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "description": "Open (controlled)."
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Open at first (uncontrolled)."
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "trigger",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "What opens the panel, rendered with `asChild` (pass a Button that takes a ref). Left out, the bell: a `NotificationCenterTrigger` with the unread count. `null` shows the panel in place, with no trigger, no popover and no close button."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "The bell can't be pressed and the panel doesn't open."
+        },
+        {
+          "name": "shell",
+          "type": "'auto' | 'popover' | 'sheet'",
+          "required": false,
+          "default": "'auto'",
+          "description": "`auto` (default): a Popover from 640px up, a bottom Sheet below. Force one with `popover` or `sheet`."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target for the panel and the rows' menus. Defaults to `document.body`."
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "required": false
+        }
+      ]
+    },
+    "NotificationCenterTrigger": {
+      "description": "The bell: a tertiary icon button (32px) with a \"Notifications\" Tooltip and, while anything is unread, a small rounded sky Badge on its corner with the count (\"99+\" past 99, `notificationCenterCount`). The badge is hidden from screen readers; the button's name says the count (`notificationCenterTrigger`: \"Notifications, 3 unread\"). Other props, `ref` included, go to the button (not the Tooltip), so it works as a Popover's or a Sheet's trigger.",
+      "type": "NotificationCenterTriggerProps",
+      "extends": [
+        "Omit<ButtonProps, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "unread",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "How many are unread: the badge on the bell and its name. 0 hides the badge."
+        }
+      ]
+    },
+    "NotificationCenterList": {
+      "description": "The panel's body on its own: tabs, Mark all as read, the grouped rows and their states, with its own read and archive state and its own live region. For a page or a side panel of notifications, or a panel you place yourself. Other props, `ref` included, go to the root `div` (`data-slot=\"notification-center-list\"`).",
+      "type": "NotificationCenterListProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "items",
+          "type": "NotificationCenterItem[]",
+          "required": true,
+          "description": "The notifications, newest first. An item that turns up later with an id not seen before and an `at` at least as recent as the newest seen is new: it fades in and is read out. Pass `loading` while the first fetch runs, or the first batch counts as new."
+        },
+        {
+          "name": "onRead",
+          "type": "(id: string) => void",
+          "required": false,
+          "description": "A row was marked read: clicked, or Mark as read in its menu."
+        },
+        {
+          "name": "onReadAll",
+          "type": "() => void",
+          "required": false,
+          "description": "Mark all as read was pressed. Only this runs, not `onRead` for each."
+        },
+        {
+          "name": "onArchive",
+          "type": "(id: string) => void",
+          "required": false,
+          "description": "A row was archived: its close button, or Archive in its menu. Runs at once; take the item out of `items` here. The row fades out where it was either way."
+        },
+        {
+          "name": "onItemClick",
+          "type": "(id: string, item: NotificationCenterItem, event: React.MouseEvent<HTMLElement>) => void",
+          "required": false,
+          "description": "A row was clicked (after it's marked read), with the click: with `href` the link is followed afterwards, unless you call `event.preventDefault()` (to route it yourself)."
+        },
+        {
+          "name": "tabs",
+          "type": "NotificationCenterTabConfig[]",
+          "required": false,
+          "description": "The tabs, in order. Default `['all', 'unread']`."
+        },
+        {
+          "name": "tab",
+          "type": "string",
+          "required": false,
+          "description": "The selected tab's value (controlled)."
+        },
+        {
+          "name": "defaultTab",
+          "type": "string",
+          "required": false,
+          "description": "The tab selected first (uncontrolled). Default the first tab."
+        },
+        {
+          "name": "onTabChange",
+          "type": "(tab: string) => void",
+          "required": false
+        },
+        {
+          "name": "groupBy",
+          "type": "'day' | 'type' | 'none'",
+          "required": false,
+          "description": "Headers over the rows: by day (default), by `type`, or none. Past today, ungrouped rows show the date."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "The first fetch: Skeleton rows and `aria-busy`. Pass it from the start until the first items are in: the list there is when it turns false is what later items are compared with, so a first batch that arrives without it is announced as new."
+        },
+        {
+          "name": "loadingMore",
+          "type": "boolean",
+          "required": false,
+          "description": "A further page is on its way: the Load more button spins. Items that come in now aren't announced."
+        },
+        {
+          "name": "hasMore",
+          "type": "boolean",
+          "required": false,
+          "description": "Shows Load more at the foot of the list."
+        },
+        {
+          "name": "onLoadMore",
+          "type": "() => void",
+          "required": false,
+          "description": "Load more was pressed. Append the older items to `items`."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target for the rows' menus. Defaults to `document.body`."
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    "NotificationCenterItem": {
+      "description": "One row, for a list composed by hand: a plain Notification with the unread dot, the time, the item's link, a `⋯` menu (Mark as read while unread, Archive) and the close button (Archive). Clicking it marks it read, then runs `onItemClick`. Inside a NotificationCenter or a NotificationCenterList it reads and changes their state; on its own it shows `item.read` and runs its own callbacks. After Archive, focus goes to the next row, else the one before, else the selected tab. Other props, `ref` included, go to the `li`.",
+      "type": "NotificationCenterItemProps",
+      "extends": [
+        "Omit<React.ComponentProps<'li'>, 'children' | 'onClick'>"
+      ],
+      "props": [
+        {
+          "name": "item",
+          "type": "NotificationCenterItem",
+          "required": true
+        },
+        {
+          "name": "withDate",
+          "type": "boolean",
+          "required": false,
+          "description": "Past today, the date before the time. Default: when the list isn't grouped by day."
+        },
+        {
+          "name": "onRead",
+          "type": "(id: string) => void",
+          "required": false,
+          "description": "On its own, outside a NotificationCenter or NotificationCenterList: marked read. Inside, the center's runs."
+        },
+        {
+          "name": "onArchive",
+          "type": "(id: string) => void",
+          "required": false,
+          "description": "On its own: archived. Inside, the center's runs."
+        },
+        {
+          "name": "onItemClick",
+          "type": "(id: string, item: NotificationCenterItem, event: React.MouseEvent<HTMLElement>) => void",
+          "required": false,
+          "description": "On its own: clicked, with the click (`preventDefault()` keeps a link from being followed). Inside, the center's runs."
+        }
+      ]
+    }
+  },
   "notification": {
     "Notification": {
       "type": "NotificationProps",
