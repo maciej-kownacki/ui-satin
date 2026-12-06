@@ -30,13 +30,15 @@ const emptyHtml = await highlight(emptyOptions)
       <h2 id="marks-title" class="text-lg font-medium text-text-default">Brand marks</h2>
       <p class="text-base leading-6 text-text-muted">
         The component ships no brand marks: the app supplies each item’s <Chip>logo</Chip>, an svg or an img drawn at 20px
-        on a neutral tile. The examples here draw them from the simple-icons package in each brand’s own colour. Only a
-        mark that is black or white, such as Notion’s, GitHub’s or Vercel’s, takes the text colour instead, which is the
-        brand’s own inverse in dark mode. The Mac’s own apps are monochrome glyphs.
+        on a neutral tile. In the examples here, the multi-colour marks are the brands’ official files from their brand
+        pages (Google, Figma, Slack, Atlassian, ClickUp, Todoist and Obsidian), drawn as an img. The rest come from the
+        simple-icons package, for brands whose mark is one colour, drawn in that colour. Only a mark that is black or
+        white, such as Notion’s, GitHub’s or Vercel’s, takes the text colour instead, which is the brand’s own inverse
+        in dark mode.
       </p>
       <p class="text-base leading-6 text-text-muted">
-        Slack and Outlook have no marks in simple-icons, so in these examples Discord stands in for Slack and Gmail for
-        Outlook.
+        Outlook is still shown as Gmail, because Microsoft licenses its app icons. The Mac’s own apps use neutral
+        Iconoir glyphs, because Apple doesn’t publish its app icons for this use.
       </p>
       <p class="text-base leading-6 text-text-muted">
         Logos are trademarks of their respective owners, used in the examples for identification only. Satin is not

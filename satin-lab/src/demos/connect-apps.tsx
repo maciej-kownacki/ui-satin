@@ -31,24 +31,25 @@ export const controls: ShowcaseControl[] = [
 
 const none = new Set<string>()
 
-/** Discord's last attempt failed, so its row starts at Retry; retrying works. */
+/** Slack's last attempt failed, so its row starts at Retry; retrying works. */
 const withFailure = (items: ConnectAppsItem[]) =>
-  items.map((item) => (item.id === 'discord' ? { ...item, status: 'error' as const } : item))
+  items.map((item) => (item.id === 'slack' ? { ...item, status: 'error' as const } : item))
 
 const itemsCode = (connected: boolean) => {
   const on = (id: string) => (connected && ['notion', 'github', 'figma'].includes(id) ? ", status: 'connected'" : '')
   return `const items: ConnectAppsItem[] = [
-  { id: 'google-drive', name: 'Google Drive', description: 'Find and attach files', logo: <BrandLogo icon={siGoogledrive} />, category: 'storage', section: 'recommended' },
-  { id: 'gmail', name: 'Gmail', description: 'Read, search and send email', logo: <BrandLogo icon={siGmail} />, category: 'communication', section: 'recommended' },
+  // A multi-colour mark: the brand's own file from its brand page, served from /brands.
+  { id: 'google-drive', name: 'Google Drive', description: 'Find and attach files', logo: <img src="/brands/googledrive.svg" alt="" />, category: 'storage', section: 'recommended' },
+  { id: 'gmail', name: 'Gmail', description: 'Read, search and send email', logo: <img src="/brands/gmail.svg" alt="" />, category: 'communication', section: 'recommended' },
   { id: 'notion', name: 'Notion', description: 'Search pages and databases', logo: <BrandLogo icon={siNotion} mono />, category: 'productivity', section: 'recommended'${on('notion')} },
   // The last attempt failed: the row shows Retry, which runs onConnect again.
-  { id: 'discord', name: 'Discord', description: 'Read and post in channels', logo: <BrandLogo icon={siDiscord} />, category: 'communication', section: 'recommended', status: 'error' },
+  { id: 'slack', name: 'Slack', description: 'Read and post in channels', logo: <img src="/brands/slack.png" alt="" />, category: 'communication', section: 'recommended', status: 'error' },
   { id: 'github', name: 'GitHub', description: 'Issues, pull requests and code', logo: <BrandLogo icon={siGithub} mono />, category: 'developer-tools', section: 'recommended'${on('github')} },
   { id: 'messages', name: 'Messages', description: 'Read and reply to texts', logo: <BrandLogo icon={siImessage} />, category: 'mac', section: 'this-mac' },
   // A system permission rather than an account: "Open settings" calls onOpenSettings.
   { id: 'location', name: 'Location', description: 'Find places near you', logo: <MapPin className="text-text-default" />, category: 'mac', section: 'this-mac', action: 'settings' },
   // In no section: listed under "More apps".
-  { id: 'figma', name: 'Figma', description: 'Read files and leave comments', logo: <BrandLogo icon={siFigma} />, category: 'design-media'${on('figma')} },
+  { id: 'figma', name: 'Figma', description: 'Read files and leave comments', logo: <img src="/brands/figma.svg" alt="" />, category: 'design-media'${on('figma')} },
   { id: '1password', name: '1Password', description: 'Fill passwords and passkeys', logo: <BrandLogo icon={si1password} />, category: 'password-managers' },
   // A skill gets a "Skill" badge, and search finds it by that word.
   { id: 'summarize-threads', name: 'Summarize threads', description: 'Catch up on long conversations', logo: <Sparks className="text-text-default" />, category: 'communication', kind: 'skill' },
@@ -72,11 +73,12 @@ function code(v: Record<string, string>) {
     'onOpenSettings={(item) => location.assign(`/settings/privacy/${item.id}`)}',
   ]
   return `import { MapPin, Sparks } from 'iconoir-react'
-import { si1password, siDiscord, siFigma, siGithub, siGmail, siGoogledrive, siImessage, siNotion, type SimpleIcon } from 'simple-icons'
+import { si1password, siGithub, siImessage, siNotion, type SimpleIcon } from 'simple-icons'
 import { ConnectApps, type ConnectAppsCategory, type ConnectAppsItem } from '@uisatin/pro/connect-apps'
 
-// Satin ships no brand marks: the app brings each logo, in the brand's own colour.
-// A black (or white) mark takes the text colour, the brand's own inverse in dark mode.
+// Satin ships no brand marks: the app brings each logo, in the brand's own colour. A
+// multi-colour mark is the brand's own file, an <img>; a single-colour one can be drawn from
+// simple-icons. A black (or white) mark takes the text colour, the brand's own inverse in dark mode.
 function BrandLogo({ icon, mono = false }: { icon: SimpleIcon; mono?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={mono ? 'text-text-default' : undefined}>

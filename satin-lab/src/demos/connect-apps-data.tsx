@@ -5,30 +5,22 @@ import {
   siAirtable,
   siAsana,
   siAuth0,
-  siBitbucket,
   siBitwarden,
   siBox,
-  siClickup,
   siCloudflare,
   siCoda,
-  siConfluence,
   siCursor,
   siDashlane,
   siDiscord,
   siDropbox,
   siEvernote,
-  siFigma,
   siFramer,
   siGithub,
   siGitlab,
-  siGmail,
-  siGooglecalendar,
-  siGoogledrive,
   siHubspot,
   siIcloud,
   siImessage,
   siIntercom,
-  siJira,
   siKeeper,
   siLastpass,
   siLinear,
@@ -36,15 +28,12 @@ import {
   siMiro,
   siNetlify,
   siNotion,
-  siObsidian,
   siOkta,
   siSafari,
   siSentry,
   siSketch,
   siStripe,
   siTelegram,
-  siTodoist,
-  siTrello,
   siVercel,
   siWhatsapp,
   siZendesk,
@@ -54,9 +43,11 @@ import {
 import type { ConnectAppsCategory, ConnectAppsItem } from '@uisatin/pro/connect-apps'
 
 /**
- * The Connect apps docs catalogue: real apps with their simple-icons marks, the Mac's own apps
- * as iconoir glyphs, and two skills. Satin ships no brand marks; only the docs demos draw them.
- * Slack and Outlook aren't in simple-icons, so Discord and Gmail stand in for them.
+ * The Connect apps docs catalogue: real apps with their marks, the Mac's own apps as iconoir
+ * glyphs, and two skills. Satin ships no brand marks; only the docs demos draw them. The
+ * multi-colour marks are the brands' official files from their brand pages, in public/brands;
+ * the single-colour ones come from simple-icons. Gmail stands in for Outlook: Microsoft licenses
+ * its app icons.
  */
 
 /**
@@ -75,6 +66,11 @@ export function BrandLogo({ icon }: { icon: SimpleIcon }) {
       <path d={icon.path} fill={mono ? 'currentColor' : `#${icon.hex}`} />
     </svg>
   )
+}
+
+/** A brand's official full-colour file from public/brands, drawn as it is. */
+export function OfficialLogo({ file }: { file: string }) {
+  return <img src={`/brands/${file}`} alt="" className="size-5 object-contain" draggable={false} />
 }
 
 type GlyphIcon = typeof Mail
@@ -103,15 +99,16 @@ export const categories: ConnectAppsCategory[] = [
 /** Connected when the page opens: the header says "3 connected". */
 export const connectedAtStart = new Set(['notion', 'github', 'figma'])
 
-type Row = Omit<ConnectAppsItem, 'logo'> & { logo: SimpleIcon | GlyphIcon }
+/** A string logo is an official file in public/brands, such as 'slack.png'. */
+type Row = Omit<ConnectAppsItem, 'logo'> & { logo: SimpleIcon | GlyphIcon | string }
 
 const rows: Row[] = [
-  // Recommended for you: Gmail stands in for Outlook, Discord for Slack.
-  { id: 'google-drive', name: 'Google Drive', description: 'Find and attach files', logo: siGoogledrive, category: 'storage', section: 'recommended' },
-  { id: 'google-calendar', name: 'Google Calendar', description: 'See and schedule meetings', logo: siGooglecalendar, category: 'productivity', section: 'recommended' },
-  { id: 'gmail', name: 'Gmail', description: 'Read, search and send email', logo: siGmail, category: 'communication', section: 'recommended' },
+  // Recommended for you: Gmail stands in for Outlook.
+  { id: 'google-drive', name: 'Google Drive', description: 'Find and attach files', logo: 'googledrive.svg', category: 'storage', section: 'recommended' },
+  { id: 'google-calendar', name: 'Google Calendar', description: 'See and schedule meetings', logo: 'googlecalendar.svg', category: 'productivity', section: 'recommended' },
+  { id: 'gmail', name: 'Gmail', description: 'Read, search and send email', logo: 'gmail.svg', category: 'communication', section: 'recommended' },
   { id: 'notion', name: 'Notion', description: 'Search pages and databases', logo: siNotion, category: 'productivity', section: 'recommended' },
-  { id: 'discord', name: 'Discord', description: 'Read and post in channels', logo: siDiscord, category: 'communication', section: 'recommended' },
+  { id: 'slack', name: 'Slack', description: 'Read and post in channels', logo: 'slack.png', category: 'communication', section: 'recommended' },
   { id: 'github', name: 'GitHub', description: 'Issues, pull requests and code', logo: siGithub, category: 'developer-tools', section: 'recommended' },
 
   // This Mac: Messages is the iMessage mark, the rest are glyphs. Location is a system setting.
@@ -125,7 +122,7 @@ const rows: Row[] = [
   { id: 'icloud', name: 'iCloud Drive', description: 'Files in iCloud Drive', logo: siIcloud, category: 'mac', section: 'this-mac' },
 
   // In no section: listed under More apps. Dropbox always fails, to show Retry.
-  { id: 'figma', name: 'Figma', description: 'Read files and leave comments', logo: siFigma, category: 'design-media' },
+  { id: 'figma', name: 'Figma', description: 'Read files and leave comments', logo: 'figma.svg', category: 'design-media' },
   { id: 'summarize-threads', name: 'Summarize threads', description: 'Catch up on long conversations', logo: Sparks, category: 'communication', kind: 'skill' },
   { id: 'dropbox', name: 'Dropbox', description: 'Find and share files', logo: siDropbox, category: 'storage' },
   { id: '1password', name: '1Password', description: 'Fill passwords and passkeys', logo: si1password, category: 'password-managers' },
@@ -135,19 +132,20 @@ const rows: Row[] = [
   { id: 'lastpass', name: 'LastPass', description: 'Fill saved passwords', logo: siLastpass, category: 'password-managers' },
   { id: 'dashlane', name: 'Dashlane', description: 'Passwords and secure notes', logo: siDashlane, category: 'password-managers' },
   { id: 'keeper', name: 'Keeper', description: 'Shared folders and records', logo: siKeeper, category: 'password-managers' },
-  { id: 'todoist', name: 'Todoist', description: 'Add and complete tasks', logo: siTodoist, category: 'productivity' },
-  { id: 'obsidian', name: 'Obsidian', description: 'Search your vault', logo: siObsidian, category: 'productivity' },
+  { id: 'todoist', name: 'Todoist', description: 'Add and complete tasks', logo: 'todoist.svg', category: 'productivity' },
+  { id: 'obsidian', name: 'Obsidian', description: 'Search your vault', logo: 'obsidian.svg', category: 'productivity' },
   { id: 'evernote', name: 'Evernote', description: 'Search notes and notebooks', logo: siEvernote, category: 'productivity' },
   { id: 'coda', name: 'Coda', description: 'Docs, tables and automations', logo: siCoda, category: 'productivity' },
   { id: 'airtable', name: 'Airtable', description: 'Read and update bases', logo: siAirtable, category: 'productivity' },
   { id: 'zoom', name: 'Zoom', description: 'Schedule and join meetings', logo: siZoom, category: 'communication' },
+  { id: 'discord', name: 'Discord', description: 'Chat in servers and channels', logo: siDiscord, category: 'communication' },
   { id: 'telegram', name: 'Telegram', description: 'Read and send messages', logo: siTelegram, category: 'communication' },
   { id: 'whatsapp', name: 'WhatsApp', description: 'Message your contacts', logo: siWhatsapp, category: 'communication' },
   { id: 'framer', name: 'Framer', description: 'Edit and publish sites', logo: siFramer, category: 'design-media' },
   { id: 'sketch', name: 'Sketch', description: 'Inspect designs and symbols', logo: siSketch, category: 'design-media' },
   { id: 'miro', name: 'Miro', description: 'Boards, stickies and diagrams', logo: siMiro, category: 'design-media' },
   { id: 'gitlab', name: 'GitLab', description: 'Merge requests and pipelines', logo: siGitlab, category: 'developer-tools' },
-  { id: 'bitbucket', name: 'Bitbucket', description: 'Repositories and pull requests', logo: siBitbucket, category: 'developer-tools' },
+  { id: 'bitbucket', name: 'Bitbucket', description: 'Repositories and pull requests', logo: 'bitbucket.svg', category: 'developer-tools' },
   { id: 'sentry', name: 'Sentry', description: 'Errors and performance', logo: siSentry, category: 'developer-tools' },
   { id: 'vercel', name: 'Vercel', description: 'Deployments and logs', logo: siVercel, category: 'developer-tools' },
   { id: 'netlify', name: 'Netlify', description: 'Sites, deploys and forms', logo: siNetlify, category: 'developer-tools' },
@@ -155,10 +153,10 @@ const rows: Row[] = [
   { id: 'cursor', name: 'Cursor', description: 'Open the code under discussion', logo: siCursor, category: 'developer-tools' },
   { id: 'box', name: 'Box', description: 'Files and shared folders', logo: siBox, category: 'storage' },
   { id: 'asana', name: 'Asana', description: 'Tasks and projects', logo: siAsana, category: 'project-management' },
-  { id: 'trello', name: 'Trello', description: 'Boards and cards', logo: siTrello, category: 'project-management' },
-  { id: 'clickup', name: 'ClickUp', description: 'Tasks, docs and goals', logo: siClickup, category: 'project-management' },
-  { id: 'jira', name: 'Jira', description: 'Issues and sprints', logo: siJira, category: 'project-management' },
-  { id: 'confluence', name: 'Confluence', description: 'Pages and spaces', logo: siConfluence, category: 'project-management' },
+  { id: 'trello', name: 'Trello', description: 'Boards and cards', logo: 'trello.svg', category: 'project-management' },
+  { id: 'clickup', name: 'ClickUp', description: 'Tasks, docs and goals', logo: 'clickup.svg', category: 'project-management' },
+  { id: 'jira', name: 'Jira', description: 'Issues and sprints', logo: 'jira.svg', category: 'project-management' },
+  { id: 'confluence', name: 'Confluence', description: 'Pages and spaces', logo: 'confluence.svg', category: 'project-management' },
   { id: 'intercom', name: 'Intercom', description: 'Conversations with customers', logo: siIntercom, category: 'support-crm' },
   { id: 'zendesk', name: 'Zendesk', description: 'Tickets and the help center', logo: siZendesk, category: 'support-crm' },
   { id: 'hubspot', name: 'HubSpot', description: 'Contacts, deals and email', logo: siHubspot, category: 'support-crm' },
@@ -168,13 +166,13 @@ const rows: Row[] = [
   { id: 'auth0', name: 'Auth0', description: 'Logins and user profiles', logo: siAuth0, category: 'security' },
 ]
 
-const isBrand = (logo: Row['logo']): logo is SimpleIcon => typeof logo === 'object' && 'path' in logo
+const isBrand = (logo: Exclude<Row['logo'], string>): logo is SimpleIcon => typeof logo === 'object' && 'path' in logo
 
 /** The catalogue, with `connected` ids connected and everything else ready to connect. */
 export function catalogue(connected: ReadonlySet<string> = connectedAtStart): ConnectAppsItem[] {
   return rows.map(({ logo, ...row }) => ({
     ...row,
-    logo: isBrand(logo) ? <BrandLogo icon={logo} /> : <Glyph icon={logo} />,
+    logo: typeof logo === 'string' ? <OfficialLogo file={logo} /> : isBrand(logo) ? <BrandLogo icon={logo} /> : <Glyph icon={logo} />,
     ...(connected.has(row.id) ? { status: 'connected' as const } : {}),
   }))
 }
