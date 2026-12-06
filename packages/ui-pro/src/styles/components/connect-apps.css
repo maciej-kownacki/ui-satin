@@ -18,3 +18,9 @@
     animation: none;
   }
 }
+
+/* The search field sits on the panel's surface, like the row cards and their logo tiles:
+   no field fill of its own. Disabled keeps Free's muted fill. */
+[data-slot='connect-apps-search'] [data-slot='input-field']:not([data-disabled]) {
+  background: transparent;
+}
