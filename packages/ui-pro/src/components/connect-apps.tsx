@@ -35,10 +35,12 @@ import { useReducedMotion } from './rolling-number'
  * - Filters: Chips in a radiogroup. While anything is connected the first is the connected pill:
  *   up to three of their logos overlapping (first on top) and "3 connected", which picks the
  *   `'connected'` category (`onConnectedClick` runs first; `preventDefault()` there keeps the
- *   filter off), then a divider. Then "All", the first `visibleCategoryCount - 1` categories, and
- *   a "More" menu for the rest whose chip takes the picked category's name. With nothing connected
- *   the pill and the divider are left out; while the pill is picked it stays, at "0 connected",
- *   until another chip is. Arrow keys, Home and End move focus, Enter or Space picks.
+ *   filter off), then a divider. Then "All", as many categories as fit on the one line (at most
+ *   `visibleCategoryCount - 1`), and a "More" menu for the rest, opening under its own end, whose
+ *   chip takes the picked category's name and whose chevron turns up while it is open. The chips
+ *   never wrap, in any shell. With nothing connected the pill and the divider are left out; while
+ *   the pill is picked it stays, at "0 connected", until another chip is. Arrow keys, Home and End
+ *   move focus, Enter or Space picks.
  * - List: with no search and "All", the `sections` (by default "Recommended for you", "This
  *   Mac", then "More apps" for items in no known section), each showing `featuredCount` (6) rows
  *   and a "View all" that shows the rest, two columns wide, one in the Sheet. A search or a
@@ -204,7 +206,7 @@ export interface ConnectAppsProps extends Omit<React.ComponentProps<'div'>, 'tit
   categories?: ConnectAppsCategory[]
   /** The sections, in order. Left out: "Recommended for you" (`recommended`) and "This Mac" (`this-mac`). */
   sections?: ConnectAppsSection[]
-  /** How many chips show before the More menu, All included. Defaults to 7. */
+  /** At most how many chips show before the More menu, All included; fewer when they don't fit the line. Defaults to 7. */
   visibleCategoryCount?: number
   /** Controlled: whether the dialog is open. */
   open?: boolean
@@ -931,29 +933,70 @@ export function ConnectAppsSearch({ className, ...props }: ConnectAppsSearchProp
 export interface ConnectAppsFiltersProps extends React.ComponentProps<'div'> {}
 
 /**
- * The filter chips: a radiogroup of the connected pill (while anything is connected, or while it
- * is picked) and a divider, then All and the visible categories; then the More menu for the
- * rest. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End
- * move focus across every radio, the pill included, Enter or Space picks.
+ * The filter chips, on one line in every shell: a radiogroup of the connected pill (while anything
+ * is connected, or while it is picked) and a divider, then All and as many categories as fit (at
+ * most `visibleCategoryCount - 1`); then the More menu for the rest, which opens under its own end.
+ * The pill, the divider and All always show. The fit is measured on an invisible copy of every chip
+ * and again whenever the row or the chips change size; until then (on the server, or with no
+ * layout) it shows up to the cap and clips what doesn't fit. The picked chip is the tab stop (All
+ * when the pick is in More); arrows, Home and End move focus across every radio, the pill
+ * included, Enter or Space picks.
  *
  * Other props, `ref` included, go to the row around them.
  */
-export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersProps) {
-  const { labels, shell, visibleCategories, overflowCategories, category, setCategory, container, connectedItems, showConnected } =
+export function ConnectAppsFilters({ className, ref, ...props }: ConnectAppsFiltersProps) {
+  const { labels, visibleCategories, overflowCategories, category, setCategory, container, connectedItems, showConnected } =
     useConnectApps('ConnectAppsFilters')
   const count = connectedItems.length
   // Kept while picked at 0, so the tab stop doesn't vanish under focus.
   const pill = count > 0 || category === 'connected'
-  const radios: ConnectAppsCategory[] = [
+  const all = [...visibleCategories, ...overflowCategories]
+  const cap = visibleCategories.length
+  const pick = all.findIndex((c) => c.id === category)
+  // How many categories fit after All; undefined until measured.
+  const [fit, setFit] = React.useState<number>()
+  const shown = fit ?? cap
+  const lead: ConnectAppsCategory[] = [
     ...(pill ? [{ id: 'connected', label: labels.connectedCount(count) }] : []),
     { id: 'all', label: labels.allCategories },
-    ...visibleCategories,
   ]
+  const radios = [...lead, ...all.slice(0, shown)]
+  const menu = all.slice(shown)
+  const overflowPick = pick >= shown ? all[pick] : undefined
   const refs = React.useRef<(HTMLButtonElement | null)[]>([])
+  const rowRef = React.useRef<HTMLDivElement>(null)
+  const copyRef = React.useRef<HTMLDivElement>(null)
   const checked = radios.findIndex((radio) => radio.id === category)
   const stop = checked >= 0 ? checked : pill ? 1 : 0
-  const overflowPick = overflowCategories.find((c) => c.id === category)
-  const narrow = shell === 'sheet'
+
+  React.useLayoutEffect(() => {
+    const row = rowRef.current
+    const copy = copyRef.current
+    if (!row || !copy) return
+    const measure = () => {
+      const width = (key: string) => copy.querySelector(`[data-m="${key}"]`)?.getBoundingClientRect().width ?? 0
+      const room = row.getBoundingClientRect().width
+      // No layout (hidden, or not in a browser): keep the cap.
+      if (!room) return setFit(undefined)
+      const gap = parseFloat(getComputedStyle(copy).columnGap) || 0
+      let used = width('lead')
+      let next = 0
+      for (let k = 0; k <= cap; k++) {
+        if (k) used += gap + width(`c${k - 1}`)
+        // More, if anything is left for it, named after the pick when the pick is in it.
+        const more = k < all.length ? gap + width(pick >= k ? `m${pick}` : 'more') : 0
+        if (used + more <= room + 0.5) next = k
+      }
+      setFit(next)
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    // The row's width, and the copy's, which changes with the labels, the count and the font.
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    observer.observe(copy)
+    return () => observer.disconnect()
+  }, [cap, all.length, pick])
 
   function onKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
     const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
@@ -973,22 +1016,58 @@ export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersPr
     refs.current[(next + radios.length) % radios.length]?.focus()
   }
 
+  const face = (radio: ConnectAppsCategory) =>
+    radio.id === 'connected' && count ? (
+      <>
+        <span aria-hidden className="-ms-1 me-1.5 flex items-center">
+          {connectedItems.slice(0, 3).map((item, n) => (
+            <span
+              key={item.id}
+              // The first on top, each over the next by 4px.
+              style={{ zIndex: 3 - n }}
+              className="relative grid size-4 shrink-0 place-items-center rounded-sm border border-border-default bg-bg-card not-first:-ms-1 [&>*]:block [&>img]:size-3 [&>svg]:size-3"
+            >
+              {item.logo}
+            </span>
+          ))}
+        </span>
+        {radio.label}
+      </>
+    ) : (
+      radio.label
+    )
+  const moreFace = (picked?: ConnectAppsCategory) => (
+    <>
+      {picked ? picked.label : labels.moreCategories}
+      {picked ? (
+        <>
+          {' '}
+          <span className="sr-only">{labels.selected}</span>
+        </>
+      ) : null}
+      {/* After a picked category the space before "selected" already sets it off. Up while the menu is open. */}
+      <NavArrowDown
+        aria-hidden
+        className={cn('-me-1 size-4 text-text-muted [stroke-width:1.875] group-data-[state=open]/chip:rotate-180', !picked && 'ms-1')}
+      />
+    </>
+  )
+
   return (
     <div
+      ref={(node) => {
+        rowRef.current = node
+        setRef(ref, node)
+      }}
       data-slot="connect-apps-filters"
-      className={cn(
-        'flex shrink-0 gap-2',
-        // On a phone one line that scrolls sideways, padded so the focus ring isn't cut. Wider, the
-        // chips wrap inside their group and More stays at the end of the first line.
-        narrow ? '-mx-1 -my-1 flex-nowrap items-center overflow-x-auto px-1 py-1' : 'flex-nowrap items-start',
-        className,
-      )}
+      className={cn('relative flex shrink-0 flex-nowrap items-center gap-2', className)}
       {...props}
     >
       <div
         role="radiogroup"
         aria-label={labels.categories}
-        className={cn('flex items-center gap-2', narrow ? 'flex-nowrap' : 'min-w-0 flex-1 flex-wrap')}
+        // One line; padded so the focus ring isn't cut, and clipping what doesn't fit until measured.
+        className="-m-1 flex min-w-0 flex-1 flex-nowrap items-center gap-2 overflow-hidden p-1"
       >
         {radios.map((radio, i) => {
           const connected = radio.id === 'connected'
@@ -1014,54 +1093,55 @@ export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersPr
                 onClick={connected ? showConnected : () => setCategory(radio.id)}
                 onKeyDown={(event) => onKeyDown(event, i)}
               >
-                {connected && count ? (
-                  <span aria-hidden className="-ms-1 me-1.5 flex items-center">
-                    {connectedItems.slice(0, 3).map((item, n) => (
-                      <span
-                        key={item.id}
-                        // The first on top, each over the next by 4px.
-                        style={{ zIndex: 3 - n }}
-                        className="relative grid size-4 shrink-0 place-items-center rounded-sm border border-border-subtle bg-bg-card not-first:-ms-1 [&>img]:size-3 [&>svg]:size-3"
-                      >
-                        {item.logo}
-                      </span>
-                    ))}
-                  </span>
-                ) : null}
-                {radio.label}
+                {face(radio)}
               </Chip>
               {connected ? <Separator orientation="vertical" className="my-1" /> : null}
             </React.Fragment>
           )
         })}
       </div>
-      {overflowCategories.length ? (
+      {menu.length ? (
         <div data-slot="connect-apps-more" className="flex shrink-0">
           <DropdownMenu
             container={container}
+            align="end"
             aria-label={labels.categories}
-            trigger={
-              <Chip selected={!!overflowPick}>
-                {overflowPick ? overflowPick.label : labels.moreCategories}
-                {overflowPick ? (
-                  <>
-                    {' '}
-                    <span className="sr-only">{labels.selected}</span>
-                  </>
-                ) : null}
-                {/* After a picked category the space before "selected" already sets it off. */}
-                <NavArrowDown aria-hidden className={cn('-me-1 size-4 text-text-muted [stroke-width:1.875]', !overflowPick && 'ms-1')} />
-              </Chip>
-            }
+            trigger={<Chip selected={!!overflowPick}>{moreFace(overflowPick)}</Chip>}
           >
             <DropdownMenuRadioGroup value={category} onValueChange={setCategory}>
-              {overflowCategories.map((c) => (
+              {menu.map((c) => (
                 <DropdownMenuRadioItem key={c.id} value={c.id} label={c.label} />
               ))}
             </DropdownMenuRadioGroup>
           </DropdownMenu>
         </div>
       ) : null}
+      {/* The measuring copy: every chip at its own width, More under each name it can take. */}
+      <div aria-hidden inert className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden">
+        <div ref={copyRef} data-slot="connect-apps-filters-copy" className="flex w-max items-center gap-2">
+          <div data-m="lead" className="flex items-center gap-2">
+            {lead.map((radio) => (
+              <React.Fragment key={radio.id}>
+                <Chip tabIndex={-1}>{face(radio)}</Chip>
+                {radio.id === 'connected' ? <Separator orientation="vertical" className="my-1" /> : null}
+              </React.Fragment>
+            ))}
+          </div>
+          {all.slice(0, cap).map((c, i) => (
+            <Chip key={c.id} data-m={`c${i}`} tabIndex={-1}>
+              {c.label}
+            </Chip>
+          ))}
+          <Chip data-m="more" tabIndex={-1}>
+            {moreFace()}
+          </Chip>
+          {all.map((c, i) => (
+            <Chip key={c.id} data-m={`m${i}`} tabIndex={-1}>
+              {moreFace(c)}
+            </Chip>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
@@ -1114,7 +1194,7 @@ function LoadingRows() {
   return (
     <div data-slot="connect-apps-loading" className={cn('grid gap-2', shell !== 'sheet' && '@lg:grid-cols-2')}>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-lg border border-border-subtle px-3 py-2">
+        <div key={i} className="flex items-center gap-3 rounded-lg border border-border-default px-3 py-2">
           <Skeleton shape="rect" className="size-8 rounded-lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Skeleton className="w-24" />
@@ -1390,7 +1470,7 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
       data-kind={item.kind ?? 'app'}
       className={cn(
         // A card, filled on hover like Free's interactive List rows.
-        'flex min-w-0 items-center gap-3 rounded-lg border border-border-subtle px-3 py-2',
+        'flex min-w-0 items-center gap-3 rounded-lg border border-border-default px-3 py-2',
         'transition-colors duration-(--duration-fast) ease-(--ease-out) hover:bg-bg-hover',
         className,
       )}
@@ -1399,7 +1479,8 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
       <span
         data-slot="connect-apps-logo"
         aria-hidden
-        className="grid size-8 shrink-0 place-items-center rounded-lg border border-border-subtle bg-bg-card [&>img]:size-5 [&>svg]:size-5"
+        // The card's own edge and fill (none: the panel shows through, and the hover fill with it).
+        className="grid size-8 shrink-0 place-items-center rounded-lg border border-border-default [&>*]:block [&>img]:size-5 [&>svg]:size-5"
       >
         {item.logo}
       </span>

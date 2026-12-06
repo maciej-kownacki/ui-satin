@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { Button } from '@uisatin/ui/button'
@@ -274,8 +274,17 @@ describe('ConnectApps: rendering', () => {
   it('draws rows as cards that fill on hover, like Free’s interactive List rows', () => {
     renderWithSatin(inPlace())
     const row = screen.getByText('Google Drive').closest('li')!
-    for (const name of ['rounded-lg', 'border', 'border-border-subtle', 'px-3', 'hover:bg-bg-hover', 'transition-colors', 'duration-(--duration-fast)', 'ease-(--ease-out)'])
+    for (const name of ['rounded-lg', 'border', 'border-border-default', 'px-3', 'hover:bg-bg-hover', 'transition-colors', 'duration-(--duration-fast)', 'ease-(--ease-out)'])
       expect(row.className.split(' ')).toContain(name)
+  })
+
+  it('gives the logo tile the card’s edge and no fill of its own, and the pill’s tiles the same edge', () => {
+    renderWithSatin(inPlace())
+    const tile = screen.getByText('Google Drive').closest('li')!.querySelector('[data-slot="connect-apps-logo"]')!
+    const classes = tile.className.split(' ')
+    for (const name of ['grid', 'place-items-center', 'border', 'border-border-default', '[&>*]:block']) expect(classes).toContain(name)
+    expect(tile.className).not.toMatch(/\bbg-/)
+    for (const small of pill().querySelector('[aria-hidden="true"]')!.children) expect(small.className.split(' ')).toContain('border-border-default')
   })
 
   it('makes Connect a secondary (outline) Button and colours the Connected check green', () => {
@@ -397,6 +406,21 @@ describe('ConnectApps: filter chips', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(7)
   })
 
+  it('opens the More menu under its own end, the chevron turned up while it is open', async () => {
+    const { user } = renderWithSatin(inPlace())
+    const more = screen.getByRole('button', { name: 'More' })
+    const chevron = more.querySelector('svg')!
+    expect(chevron.getAttribute('class')).toContain('group-data-[state=open]/chip:rotate-180')
+    expect(more.className).toContain('group/chip')
+    expect(more.getAttribute('data-state')).toBe('closed')
+    await user.click(more)
+    const menu = await screen.findByRole('menu')
+    expect(menu.getAttribute('data-align')).toBe('end')
+    expect(more.getAttribute('data-state')).toBe('open')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(more.getAttribute('data-state')).toBe('closed'))
+  })
+
   it('reads the arrows the other way round in right-to-left', async () => {
     const { user } = renderWithSatin(inPlace(), { dir: 'rtl' })
     // The handler reads the computed direction; jsdom inherits it from dir on <html>.
@@ -413,6 +437,119 @@ describe('ConnectApps: filter chips', () => {
     // Down and up keep their order.
     await user.keyboard('{ArrowDown}')
     expect(focused()).toBe(radio('Mac'))
+  })
+})
+
+describe('ConnectApps: one line of chips', () => {
+  // jsdom has no layout: the row and the measuring copy get widths here, and the test runs the
+  // ResizeObserver by hand. The copy's gap reads 0 (no stylesheet), so the widths include it.
+  let rowWidth = 0
+  const widths: Record<string, number> = { lead: 200, c0: 100, c1: 50, c2: 120, more: 60, m0: 130, m1: 80, m2: 130, m3: 130, m4: 130 }
+  const observers: { cb: ResizeObserverCallback }[] = []
+  function layout(width: number) {
+    rowWidth = width
+    observers.length = 0
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        cb: ResizeObserverCallback
+        constructor(cb: ResizeObserverCallback) {
+          this.cb = cb
+          observers.push(this)
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const key = this.getAttribute('data-m')
+      const w = this.getAttribute('data-slot') === 'connect-apps-filters' ? rowWidth : key ? (widths[key] ?? 0) : 0
+      return { x: 0, y: 0, top: 0, left: 0, bottom: 0, right: w, width: w, height: 0, toJSON: () => ({}) } as DOMRect
+    })
+  }
+  const resize = (width: number) => {
+    rowWidth = width
+    act(() => observers.forEach((o) => o.cb([], o as unknown as ResizeObserver)))
+  }
+  const visible = () => screen.getAllByRole('radio').map((r) => r.textContent)
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows as many categories as fit, the rest in More, and follows the row’s width', async () => {
+    layout(400)
+    const { user } = renderWithSatin(inPlace())
+    // 200 + Productivity 100 + More 60 fits 400; Mac would make it 410.
+    expect(visible()).toEqual(['2 connected', 'All', 'Productivity'])
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    expect((await screen.findAllByRole('menuitemradio')).map((o) => o.textContent)).toEqual([
+      'Mac',
+      'Communication',
+      'Design & media',
+      'Developer tools',
+    ])
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    // Wider: up to visibleCategoryCount, More still holding the rest.
+    resize(600)
+    expect(visible()).toEqual(['2 connected', 'All', 'Productivity', 'Mac', 'Communication'])
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy()
+    // Narrower than anything: the pill, the divider and All stay.
+    resize(100)
+    expect(visible()).toEqual(['2 connected', 'All'])
+    expect(document.querySelector('[data-slot="connect-apps-filters"] [role="radiogroup"] [data-slot="separator"]')).toBeTruthy()
+  })
+
+  it('shows every category with no More when they all fit under the cap', () => {
+    layout(2000)
+    renderWithSatin(inPlace({ visibleCategoryCount: 7 }))
+    expect(visible()).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+  })
+
+  it('moves a pick that no longer fits into More, which takes its name; All becomes the tab stop', async () => {
+    layout(600)
+    const { user } = renderWithSatin(inPlace())
+    await user.click(radio('Communication'))
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, -1, -1, -1, 0])
+    // Narrower: More named "Communication" (130) leaves room for no category.
+    resize(400)
+    expect(visible()).toEqual(['2 connected', 'All'])
+    expect(screen.getByRole('button', { name: 'Communication selected' }).hasAttribute('data-selected')).toBe(true)
+    expect(checkedRadio()).toBeUndefined()
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, 0])
+    // Arrows wrap over the radios left.
+    await user.click(search())
+    await user.tab()
+    expect(focused()).toBe(radio('All'))
+    await user.keyboard('{End}')
+    expect(focused()).toBe(radio('All'))
+    await user.keyboard('{ArrowRight}')
+    expect(focused()).toBe(pill())
+    // Wide again: the pick is a radio, checked and the tab stop.
+    resize(600)
+    expect(checkedRadio()).toBe(radio('Communication'))
+    expect(radio('Communication').tabIndex).toBe(0)
+  })
+
+  it('keeps one line in the Sheet too, with no sideways scroll', () => {
+    layout(400)
+    renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={items} categories={categories} visibleCategoryCount={4} onConnect={resolved} />)
+    const group = screen.getByRole('radiogroup', { name: 'Categories' })
+    for (const name of ['flex-nowrap', 'overflow-hidden']) expect(group.className.split(' ')).toContain(name)
+    expect(document.querySelector('[data-slot="connect-apps-filters"]')!.className).not.toContain('overflow-x-auto')
+    expect(visible()).toEqual(['2 connected', 'All', 'Productivity'])
+  })
+
+  it('keeps the measuring copy hidden and out of reach', () => {
+    renderWithSatin(inPlace())
+    const copy = document.querySelector('[data-slot="connect-apps-filters-copy"]')!
+    expect(copy.parentElement!.getAttribute('aria-hidden')).toBe('true')
+    expect(copy.parentElement!.hasAttribute('inert')).toBe(true)
+    // Without layout (the server, jsdom) the row shows up to the cap.
+    expect(visible()).toEqual(['2 connected', 'All', 'Productivity', 'Mac', 'Communication'])
   })
 })
 

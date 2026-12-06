@@ -367,7 +367,7 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "15 kB"
+    "limit": "15.4 kB"
   },
   {
     "name": "Permission request (Satin Pro; @uisatin/ui left out, it is the peer)",

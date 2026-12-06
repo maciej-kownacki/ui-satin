@@ -3297,7 +3297,7 @@
           "type": "number",
           "required": false,
           "default": "7",
-          "description": "How many chips show before the More menu, All included. Defaults to 7."
+          "description": "At most how many chips show before the More menu, All included; fewer when they don't fit the line. Defaults to 7."
         },
         {
           "name": "open",
@@ -3503,7 +3503,7 @@
       "props": []
     },
     "ConnectAppsFilters": {
-      "description": "The filter chips: a radiogroup of the connected pill (while anything is connected, or while it is picked) and a divider, then All and the visible categories; then the More menu for the rest. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End move focus across every radio, the pill included, Enter or Space picks. Other props, `ref` included, go to the row around them.",
+      "description": "The filter chips, on one line in every shell: a radiogroup of the connected pill (while anything is connected, or while it is picked) and a divider, then All and as many categories as fit (at most `visibleCategoryCount - 1`); then the More menu for the rest, which opens under its own end. The pill, the divider and All always show. The fit is measured on an invisible copy of every chip and again whenever the row or the chips change size; until then (on the server, or with no layout) it shows up to the cap and clips what doesn't fit. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End move focus across every radio, the pill included, Enter or Space picks. Other props, `ref` included, go to the row around them.",
       "type": "ConnectAppsFiltersProps",
       "extends": [
         "React.ComponentProps<'div'>"

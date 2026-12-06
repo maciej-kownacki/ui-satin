@@ -58,10 +58,10 @@ import type { ConnectAppsCategory, ConnectAppsItem } from '@uisatin/pro/connect-
 const MONO = new Set(['notion', 'github', 'vercel', 'cursor', 'netlify', 'miro'])
 
 // Demo only. The #hex fill is the one allowed hex exception, and only here.
-export function BrandLogo({ icon }: { icon: SimpleIcon }) {
+export function BrandLogo({ icon, style }: { icon: SimpleIcon; style?: React.CSSProperties }) {
   const mono = MONO.has(icon.slug)
   return (
-    <svg viewBox="0 0 24 24" aria-hidden className={mono ? 'size-5 text-text-default' : 'size-5'}>
+    <svg viewBox="0 0 24 24" aria-hidden style={style} className={mono ? 'size-5 text-text-default' : 'size-5'}>
       <title>{icon.title}</title>
       <path d={icon.path} fill={mono ? 'currentColor' : `#${icon.hex}`} />
     </svg>
@@ -69,18 +69,18 @@ export function BrandLogo({ icon }: { icon: SimpleIcon }) {
 }
 
 /** A brand's official full-colour file from public/brands, drawn as it is. */
-export function OfficialLogo({ file }: { file: string }) {
-  return <img src={`/brands/${file}`} alt="" className="size-5 object-contain" draggable={false} />
+export function OfficialLogo({ file, style }: { file: string; style?: React.CSSProperties }) {
+  return <img src={`/brands/${file}`} alt="" style={style} className="size-5 object-contain" draggable={false} />
 }
 
 type GlyphIcon = typeof Mail
 
 /** The Mac's own apps and the skills: a monochrome iconoir glyph on the same tile. */
-function Glyph({ icon: Icon }: { icon: GlyphIcon }) {
-  return <Icon aria-hidden className="size-5 text-text-default" />
+function Glyph({ icon: Icon, style }: { icon: GlyphIcon; style?: React.CSSProperties }) {
+  return <Icon aria-hidden style={style} className="size-5 text-text-default" />
 }
 
-/** Six chips after All; the rest sit in More. */
+/** At most six chips after All (the default visibleCategoryCount); what does not fit the line sits in More. */
 export const categories: ConnectAppsCategory[] = [
   { id: 'mac', label: 'Mac' },
   { id: 'password-managers', label: 'Password managers' },
@@ -100,12 +100,18 @@ export const categories: ConnectAppsCategory[] = [
 export const connectedAtStart = new Set(['notion', 'github', 'figma'])
 
 /** A string logo is an official file in public/brands, such as 'slack.png'. */
-type Row = Omit<ConnectAppsItem, 'logo'> & { logo: SimpleIcon | GlyphIcon | string }
+/**
+ * `nudge` moves a mark whose own artwork sits off its box's centre, in px at the 20px size
+ * ([x, y]). Measured on the rendered marks (alpha bounds against the 24-unit box): every mark is
+ * centred across; Notes and Calendar (a tab and rings on top) sit 0.42px high and Google Calendar
+ * 0.63px high.
+ */
+type Row = Omit<ConnectAppsItem, 'logo'> & { logo: SimpleIcon | GlyphIcon | string; nudge?: [number, number] }
 
 const rows: Row[] = [
   // Recommended for you: Gmail stands in for Outlook.
   { id: 'google-drive', name: 'Google Drive', description: 'Find and attach files', logo: 'googledrive.svg', category: 'storage', section: 'recommended' },
-  { id: 'google-calendar', name: 'Google Calendar', description: 'See and schedule meetings', logo: 'googlecalendar.svg', category: 'productivity', section: 'recommended' },
+  { id: 'google-calendar', name: 'Google Calendar', description: 'See and schedule meetings', logo: 'googlecalendar.svg', nudge: [0, 0.63], category: 'productivity', section: 'recommended' },
   { id: 'gmail', name: 'Gmail', description: 'Read, search and send email', logo: 'gmail.svg', category: 'communication', section: 'recommended' },
   { id: 'notion', name: 'Notion', description: 'Search pages and databases', logo: siNotion, category: 'productivity', section: 'recommended' },
   { id: 'slack', name: 'Slack', description: 'Read and post in channels', logo: 'slack.png', category: 'communication', section: 'recommended' },
@@ -114,9 +120,9 @@ const rows: Row[] = [
   // This Mac: Messages is the iMessage mark, the rest are glyphs. Location is a system setting.
   { id: 'messages', name: 'Messages', description: 'Read and reply to texts', logo: siImessage, category: 'mac', section: 'this-mac' },
   { id: 'mail', name: 'Mail', description: 'Search mail and draft replies', logo: Mail, category: 'mac', section: 'this-mac' },
-  { id: 'notes', name: 'Notes', description: 'Find and save notes', logo: Notes, category: 'mac', section: 'this-mac' },
+  { id: 'notes', name: 'Notes', description: 'Find and save notes', logo: Notes, nudge: [0, 0.42], category: 'mac', section: 'this-mac' },
   { id: 'reminders', name: 'Reminders', description: 'Set and check reminders', logo: CheckCircle, category: 'mac', section: 'this-mac' },
-  { id: 'calendar', name: 'Calendar', description: 'See your day and add events', logo: Calendar, category: 'mac', section: 'this-mac' },
+  { id: 'calendar', name: 'Calendar', description: 'See your day and add events', logo: Calendar, nudge: [0, 0.42], category: 'mac', section: 'this-mac' },
   { id: 'location', name: 'Location', description: 'Find places near you', logo: MapPin, category: 'mac', section: 'this-mac', action: 'settings' },
   { id: 'safari', name: 'Safari', description: 'Read your open tabs', logo: siSafari, category: 'mac', section: 'this-mac' },
   { id: 'icloud', name: 'iCloud Drive', description: 'Files in iCloud Drive', logo: siIcloud, category: 'mac', section: 'this-mac' },
@@ -170,11 +176,21 @@ const isBrand = (logo: Exclude<Row['logo'], string>): logo is SimpleIcon => type
 
 /** The catalogue, with `connected` ids connected and everything else ready to connect. */
 export function catalogue(connected: ReadonlySet<string> = connectedAtStart): ConnectAppsItem[] {
-  return rows.map(({ logo, ...row }) => ({
-    ...row,
-    logo: typeof logo === 'string' ? <OfficialLogo file={logo} /> : isBrand(logo) ? <BrandLogo icon={logo} /> : <Glyph icon={logo} />,
-    ...(connected.has(row.id) ? { status: 'connected' as const } : {}),
-  }))
+  return rows.map(({ logo, nudge, ...row }) => {
+    const style = nudge ? { translate: `${nudge[0]}px ${nudge[1]}px` } : undefined
+    return {
+      ...row,
+      logo:
+        typeof logo === 'string' ? (
+          <OfficialLogo file={logo} style={style} />
+        ) : isBrand(logo) ? (
+          <BrandLogo icon={logo} style={style} />
+        ) : (
+          <Glyph icon={logo} style={style} />
+        ),
+      ...(connected.has(row.id) ? { status: 'connected' as const } : {}),
+    }
+  })
 }
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
