@@ -3,7 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { Button } from '@uisatin/ui/button'
-import { ConnectApps, type ConnectAppsCategory, type ConnectAppsItem, type ConnectAppsProps } from '../components/connect-apps'
+import {
+  ConnectApps,
+  ConnectAppsContent,
+  ConnectAppsFilters,
+  ConnectAppsList,
+  ConnectAppsSearch,
+  ConnectAppsSection,
+  type ConnectAppsCategory,
+  type ConnectAppsItem,
+  type ConnectAppsProps,
+} from '../components/connect-apps'
 
 const logo = <svg aria-hidden viewBox="0 0 24 24" />
 
@@ -121,10 +131,71 @@ describe('ConnectApps: shells', () => {
     expect(within(sheet).getByRole('radiogroup', { name: 'Categories' })).toBeTruthy()
   })
 
-  it('leaves the sheet without a summary row while nothing is connected', () => {
+  it('keeps the sheet’s summary row while nothing is connected, empty, so the body doesn’t jump', () => {
     renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={withStatus({ notion: undefined, github: undefined })} onConnect={resolved} />)
     expect(document.querySelector('[data-slot="connect-apps-summary"]')).toBeNull()
-    expect(document.querySelector('[data-slot="connect-apps-header"]')).toBeNull()
+    const header = document.querySelector('[data-slot="connect-apps-header"]')!
+    expect(header.firstElementChild!.className).toContain('min-h-6')
+  })
+
+  it('rings the sheet’s summary logos in the card colour, the dialog’s in the popover colour', () => {
+    const { unmount } = renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={items} onConnect={resolved} />)
+    const logoIn = () => document.querySelector('[data-slot="connect-apps-summary"] [aria-hidden] > span')!.className
+    expect(logoIn()).toContain('var(--bg-card)')
+    unmount()
+    renderWithSatin(inDialog({ defaultOpen: true }))
+    expect(logoIn()).toContain('var(--bg-popover)')
+  })
+
+  it('focuses the sheet’s panel on open, not the grip’s Close button or the search', async () => {
+    renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={items} onConnect={resolved} />)
+    const sheet = screen.getByRole('dialog', { name: 'Connect apps' })
+    await waitFor(() => expect(focused()).toBe(sheet))
+    expect(sheet.tabIndex).toBe(-1)
+  })
+
+  it('closed with focus on a row, the sheet still opens with focus on its panel', async () => {
+    const { user } = renderWithSatin(<ConnectApps shell="sheet" items={items} categories={categories} onConnect={resolved} />)
+    await user.click(screen.getByRole('button', { name: 'Connect apps' }))
+    await waitFor(() => expect(focused()).toBe(screen.getByRole('dialog')))
+    act(() => screen.getByRole('button', { name: 'Connect Google Drive' }).focus())
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Connect apps' }))
+    const sheet = await screen.findByRole('dialog')
+    await waitFor(() => expect(focused()).toBe(sheet))
+    await pause(50)
+    expect(focused()).toBe(sheet)
+  })
+
+  it('clears a search with Escape and stays open; Escape in the empty search closes', async () => {
+    const onQueryChange = vi.fn()
+    const onOpenChange = vi.fn()
+    const { user } = renderWithSatin(inDialog({ defaultOpen: true, onQueryChange, onOpenChange }))
+    await waitFor(() => expect(focused()).toBe(search()))
+    await user.type(search(), 'gi')
+    await user.keyboard('{Escape}')
+    expect((search() as HTMLInputElement).value).toBe('')
+    expect(onQueryChange).toHaveBeenLastCalledWith('')
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(focused()).toBe(search())
+    await user.keyboard('{Escape}')
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('clears a search with Escape in the sheet and in place too', async () => {
+    const { user, unmount } = renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={items} onConnect={resolved} />)
+    await user.type(search(), 'no')
+    await user.keyboard('{Escape}')
+    expect((search() as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    unmount()
+    const inline = renderWithSatin(inPlace())
+    await inline.user.type(search(), 'no')
+    await inline.user.keyboard('{Escape}')
+    expect((search() as HTMLInputElement).value).toBe('')
   })
 
   it('renders in place with trigger={null}, a region named by its title', () => {
@@ -132,6 +203,7 @@ describe('ConnectApps: shells', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     const region = screen.getByRole('region', { name: 'Integrations' })
     expect(region.getAttribute('data-slot')).toBe('connect-apps')
+    expect(region.hasAttribute('data-connect-apps')).toBe(true)
     expect(region.getAttribute('data-shell')).toBe('inline')
   })
 
@@ -617,6 +689,66 @@ describe('ConnectApps: connecting', () => {
     expect(screen.getByRole('button', { name: 'Connected, Gmail' })).toBeTruthy()
     rerender(inPlace({ ...props, items: withStatus({ gmail: 'error' }) }))
     expect(screen.getByRole('button', { name: 'Retry connecting Gmail' })).toBeTruthy()
+    // The settled result is gone for good: when the app says disconnected, it is.
+    rerender(inPlace({ ...props, items: withStatus({ gmail: 'disconnected' }) }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Connect Gmail' })).toBeTruthy())
+  })
+
+  it('drops its own result when the app set the same status inside onConnect, so a later disconnected wins', async () => {
+    const gate = deferred()
+    let setList!: (list: ConnectAppsItem[]) => void
+    function App() {
+      const [list, set] = React.useState(items)
+      setList = set
+      // The app updates its items just before its promise resolves, as a store would.
+      return inPlace({ items: list, onDisconnect: resolved, onConnect: (item) => gate.promise.then(() => set(withStatus({ [item.id]: 'connected' }))) })
+    }
+    const { user } = renderWithSatin(<App />)
+    await user.click(screen.getByRole('button', { name: 'Connect Gmail' }))
+    await act(async () => gate.resolve())
+    expect(screen.getByRole('button', { name: 'Connected, Gmail' })).toBeTruthy()
+    act(() => setList(withStatus({ gmail: 'disconnected' })))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Connect Gmail' })).toBeTruthy())
+  })
+
+  it('keeps a failed disconnect a disconnect when the app reports the error too', async () => {
+    const disconnect = controlled()
+    const props = { onDisconnect: disconnect.fn }
+    const { user, rerender } = renderWithSatin(inPlace(props))
+    await user.click(screen.getByRole('button', { name: 'Connected, Notion' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Disconnect' }))
+    await waitFor(() => expect(focused()).toBe(screen.getByRole('button', { name: 'Disconnecting Notion' })))
+    // The app reports the error before the promise rejects.
+    rerender(inPlace({ ...props, items: withStatus({ notion: 'error' }) }))
+    await disconnect.settle(false)
+    const retry = screen.getByRole('button', { name: 'Retry disconnecting Notion' })
+    expect(describedBy(retry)).toBe('Couldn’t disconnect Notion')
+    await user.click(retry)
+    expect(disconnect.fn).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a failed disconnect a disconnect when the app sets error inside onDisconnect', async () => {
+    const gate = deferred()
+    const onConnect = vi.fn(resolved)
+    function App() {
+      const [list, set] = React.useState(items)
+      return inPlace({
+        items: list,
+        onConnect,
+        onDisconnect: (item) =>
+          gate.promise.then(() => {
+            set(withStatus({ [item.id]: 'error' }))
+            throw new Error('failed')
+          }),
+      })
+    }
+    const { user } = renderWithSatin(<App />)
+    await user.click(screen.getByRole('button', { name: 'Connected, Notion' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Disconnect' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Disconnecting Notion' })).toBeTruthy())
+    await act(async () => gate.resolve())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry disconnecting Notion' })).toBeTruthy())
+    expect(onConnect).not.toHaveBeenCalled()
   })
 
   it('shows Retry for an error the app reports, and Retry connects', async () => {
@@ -669,6 +801,41 @@ describe('ConnectApps: connecting', () => {
     await user.click(screen.getByRole('button', { name: 'Connected, Notion' }))
     await screen.findByRole('menuitem', { name: 'Manage' })
     expect(screen.queryByRole('menuitem', { name: 'Disconnect' })).toBeNull()
+  })
+})
+
+describe('ConnectApps: composed body', () => {
+  const compose = (body: React.ReactNode, props: Props = {}) => (
+    <ConnectApps shell="dialog" trigger={null} items={items} categories={categories} visibleCategoryCount={4} onConnect={resolved} {...props}>
+      <ConnectAppsContent>{body}</ConnectAppsContent>
+    </ConnectApps>
+  )
+
+  it('filters with ConnectAppsList: the search and the chips narrow it, Clear filters included', async () => {
+    const ref = React.createRef<HTMLDivElement>()
+    const { user } = renderWithSatin(
+      compose(
+        <>
+          <ConnectAppsSearch />
+          <ConnectAppsFilters />
+          <ConnectAppsList ref={ref} className="extra" />
+        </>,
+      ),
+    )
+    expect(ref.current!.getAttribute('data-slot')).toBe('connect-apps-results')
+    expect(ref.current!.className).toContain('extra')
+    expect(screen.getByRole('list', { name: 'Recommended for you' })).toBeTruthy()
+    await user.type(search(), 'google')
+    expect(rowNames(screen.getByRole('list', { name: 'Results' }))).toEqual(['Google Drive', 'Google Calendar'])
+    await user.click(radio('Mac'))
+    expect(screen.getByText('No results for “google”')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('list', { name: 'Recommended for you' })).toBeTruthy()
+  })
+
+  it('lists a ConnectAppsSection whole, whatever the search', () => {
+    renderWithSatin(compose(<ConnectAppsSection section={{ id: 'this-mac', label: 'This Mac' }} />, { defaultQuery: 'google' }))
+    expect(rowNames(screen.getByRole('list', { name: 'This Mac' }))).toEqual(['Messages', 'Notes', 'Location'])
   })
 })
 

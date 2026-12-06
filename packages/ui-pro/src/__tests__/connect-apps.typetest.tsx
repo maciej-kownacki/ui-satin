@@ -7,6 +7,7 @@ import {
   ConnectAppsContent,
   ConnectAppsFilters,
   ConnectAppsItem,
+  ConnectAppsList,
   ConnectAppsSearch,
   ConnectAppsSection,
   ConnectAppsTrigger,
@@ -138,6 +139,20 @@ export const wrongShell = <ConnectApps items={items} onConnect={connect} shell="
 
 // @ts-expect-error: a section part needs its section
 export const noSection = <ConnectAppsSection />
+
+// A composed body that still filters: the list follows the search and the chips.
+export const composedList = (
+  <ConnectApps items={items} onConnect={connect} trigger={null}>
+    <ConnectAppsContent>
+      <ConnectAppsSearch />
+      <ConnectAppsFilters />
+      <ConnectAppsList className="gap-4" ref={panelRef} aria-label="Apps" />
+    </ConnectAppsContent>
+  </ConnectApps>
+)
+
+// @ts-expect-error: the list renders its own rows
+export const listChildren = <ConnectAppsList>rows</ConnectAppsList>
 
 // Its words translate with SatinLabels, functions where they carry data.
 export const translated = (

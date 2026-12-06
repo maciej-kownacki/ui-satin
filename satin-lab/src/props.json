@@ -3495,7 +3495,7 @@
       ]
     },
     "ConnectAppsSearch": {
-      "description": "The search field (`type=\"search\"`, named \"Search across apps and skills\"), with \"/\" as its hint while the shortcut is on, and ConnectApps' `toolbarAction` beside it. Other props, `ref` included, go to the row around them.",
+      "description": "The search field (`type=\"search\"`, named \"Search across apps and skills\"), with \"/\" as its hint while the shortcut is on, and ConnectApps' `toolbarAction` beside it (under it in the Sheet, so the field keeps the width). Escape with text in the field clears it, and the dialog stays open; with the field empty Escape closes as usual. Other props, `ref` included, go to the row around them.",
       "type": "ConnectAppsSearchProps",
       "extends": [
         "React.ComponentProps<'div'>"
@@ -3510,8 +3510,16 @@
       ],
       "props": []
     },
+    "ConnectAppsList": {
+      "description": "The list under the search and filters, scrolling on its own: skeletons while loading; with no search and All, the sections; otherwise one \"Results\" list of everything the search and filter find, or the empty state with Clear filters. Use it in a composed body to keep filtering; a `ConnectAppsSection` alone always lists its whole section. Other props, `ref` included, go to its root.",
+      "type": "ConnectAppsListProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": []
+    },
     "ConnectAppsSection": {
-      "description": "A titled list of rows: the heading, \"View all\" while rows are left out, and the list (two columns wide, one in the Sheet), named by the heading. Nothing when it has no rows. Other props, `ref` included, go to its root.",
+      "description": "A titled list of rows: the heading, \"View all\" while rows are left out, and the list (two columns wide, one in the Sheet), named by the heading. Nothing when it has no rows. It shows its section unfiltered, whatever the search and the category; `ConnectAppsList` is the part that follows them. Other props, `ref` included, go to its root.",
       "type": "ConnectAppsSectionProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'children'>"

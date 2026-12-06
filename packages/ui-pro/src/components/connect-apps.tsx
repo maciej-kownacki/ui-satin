@@ -32,7 +32,8 @@ import { useReducedMotion } from './rolling-number'
  *   (`onConnectedClick` runs first; `preventDefault()` there keeps the filter off). With nothing
  *   connected the summary is left out and the header keeps its height.
  * - Toolbar: a search field ("/" focuses it while the panel is open, unless typing in a field
- *   or a menu; `searchShortcut={false}` turns that off) and an optional `toolbarAction`.
+ *   or a menu; `searchShortcut={false}` turns that off; Escape with text in it clears the text
+ *   rather than closing) and an optional `toolbarAction`, under the field in the Sheet.
  * - Filters: Chips in a radiogroup, "All" first, then the first `visibleCategoryCount - 1`
  *   categories; the rest sit in a "More" menu whose chip takes the picked category's name. Arrow
  *   keys, Home and End move focus, Enter or Space picks. "Connected" is a filter of its own
@@ -59,7 +60,11 @@ import { useReducedMotion } from './rolling-number'
  * Open, query, category and expanded sections each work controlled or not.
  *
  * Other props, `ref` included, go to the panel: the Dialog's content, the Sheet's panel, or the
- * in-place root.
+ * in-place root. Style it through `[data-connect-apps]`, which the panel carries in every shell
+ * (the Dialog and the Sheet keep their own `data-slot`), with `data-shell` saying which.
+ *
+ * To compose the body, pass `children` built from `ConnectAppsSearch`, `ConnectAppsFilters` and
+ * `ConnectAppsList` (or `ConnectAppsSection` and `ConnectAppsItem`, which don't filter).
  */
 
 /** The words Connect apps says on its own. They join SatinLabels, so the app translates them there. */
@@ -454,17 +459,25 @@ export function ConnectApps({
   const tokens = React.useRef(new Map<string, number>())
   const nextToken = React.useRef(0)
 
-  // Forget the component's status for items the app no longer lists.
+  // Forget the component's status once it's out of date: the app no longer lists the item, or its
+  // status moved on while nothing ran. Runs on entries too, because a settle can read the items
+  // before an update the app made inside onConnect has rendered.
   React.useEffect(() => {
     setEntries((prev) => {
-      const ids = new Set(items.map((item) => item.id))
-      const gone = Object.keys(prev).filter((id) => !ids.has(id))
-      if (!gone.length) return prev
-      const next = { ...prev }
-      for (const id of gone) delete next[id]
-      return next
+      const byId = new Map(items.map((item) => [item.id, item]))
+      let next: Record<string, LocalEntry> | null = null
+      for (const [id, entry] of Object.entries(prev)) {
+        const item = byId.get(id)
+        const now = item ? parentStatus(item) : undefined
+        if (item && (entry.base === now || busy.current.has(id))) continue
+        next ??= { ...prev }
+        // The app reports the failure too: keep ours, which knows it was a disconnect.
+        if (now === 'error' && entry.status === 'error') next[id] = { ...entry, base: now }
+        else delete next[id]
+      }
+      return next ?? prev
     })
-  }, [items])
+  }, [items, entries])
 
   const viewOf = React.useCallback(
     (item: ConnectAppsItem): RowView => {
@@ -517,8 +530,9 @@ export function ConnectApps({
           const latest = itemsRef.current.find((i) => i.id === item.id)
           const now = latest ? parentStatus(latest) : 'disconnected'
           const next = { ...prev }
-          // The app already says so: its status is enough.
-          if (!latest || now === target) delete next[item.id]
+          // A success the app already reports: its status is enough. A failure stays ours, so Retry
+          // knows whether it connects or disconnects.
+          if (!latest || (ok && now === target)) delete next[item.id]
           else next[item.id] = { status: target, op, base: now, token, retry: false }
           return next
         })
@@ -610,6 +624,13 @@ export function ConnectApps({
     return () => clearTimeout(timer)
   }, [filterKey, sayPolitely])
 
+  // Rows that unmount because the panel closed leave a marker (later than the close itself while
+  // the exit animation plays). Drop it on close and on the next open, so it can't pull focus to
+  // the search then.
+  React.useLayoutEffect(() => {
+    pendingFocus.current = null
+  }, [isOpen])
+
   // A row that held focus went away and no list took it (the last match): the search takes it.
   React.useLayoutEffect(() => {
     if (!pendingFocus.current) return
@@ -684,6 +705,11 @@ export function ConnectApps({
     searchRef.current?.focus()
   }
 
+  /** Escape in the search with text in it clears the text (ConnectAppsSearch does) rather than closing. */
+  const keepOpenWhileClearing = (event: KeyboardEvent) => {
+    if (event.target === searchRef.current && searchRef.current?.value) event.preventDefault()
+  }
+
   const heading = title ?? labels.connectApps
   const body = children ?? <ConnectAppsContent />
   const titleId = React.useId()
@@ -697,6 +723,7 @@ export function ConnectApps({
         aria-labelledby={titleId}
         {...props}
         data-slot="connect-apps"
+        data-connect-apps=""
         data-shell="inline"
         onKeyDown={onPanelKeyDown}
         className={cn(
@@ -706,7 +733,7 @@ export function ConnectApps({
       >
         <div data-slot="connect-apps-header" className="flex shrink-0 px-4 pt-4 pb-3">
           <div className="flex min-h-6 min-w-0 flex-1 items-center gap-3">
-            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base leading-[14px] font-medium tracking-normal text-text-default">
+            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base leading-5 font-medium tracking-normal text-text-default">
               {heading}
             </h2>
             <ConnectAppsSummary />
@@ -734,12 +761,13 @@ export function ConnectApps({
               event.preventDefault()
               searchRef.current?.focus()
             }}
+            onEscapeKeyDown={keepOpenWhileClearing}
             className={cn('h-[min(640px,100%)] w-[672px] max-w-full', className)}
           >
             <DialogHeader data-slot="connect-apps-header" className="pb-3">
               {/* Clear of the close button; the row keeps its height with or without the summary. */}
               <div className="flex min-h-6 min-w-0 items-center gap-3 pe-8">
-                <DialogTitle className="min-w-0 flex-1 truncate pe-0">{heading}</DialogTitle>
+                <DialogTitle className="min-w-0 flex-1 truncate pe-0 leading-5">{heading}</DialogTitle>
                 <ConnectAppsSummary />
               </div>
               <DialogDescription className="sr-only">{labels.connectAppsDescription}</DialogDescription>
@@ -765,14 +793,21 @@ export function ConnectApps({
           trigger={triggerNode}
           container={container}
           onKeyDown={onPanelKeyDown}
+          // On a phone focus goes to the panel (tabIndex -1), not the grip's Close button or the
+          // search, so the keyboard doesn't cover the sheet.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            ;(event.currentTarget as HTMLElement).focus()
+          }}
+          onEscapeKeyDown={keepOpenWhileClearing}
           className={cn('h-[85%]', className)}
         >
-          {/* On a phone focus stays on the panel (Radix's default), so the keyboard doesn't cover the sheet. */}
-          {connectedItems.length ? (
-            <div data-slot="connect-apps-header" className="flex shrink-0 pb-3">
+          {/* Always there, so the body doesn't jump when the first app connects or the last disconnects. */}
+          <div data-slot="connect-apps-header" className="shrink-0 pb-3">
+            <div className="flex min-h-6 items-center">
               <ConnectAppsSummary />
             </div>
-          ) : null}
+          </div>
           {body}
           <LiveRegions />
         </Sheet>
@@ -822,7 +857,7 @@ export function ConnectAppsTrigger({ children, disabled, ...props }: ConnectApps
 
 /** Up to three connected logos, stacked, and "3 connected ›", which turns on the Connected filter. Nothing while none is connected. */
 function ConnectAppsSummary() {
-  const { connectedItems, labels, showConnected } = useConnectApps('ConnectApps')
+  const { connectedItems, labels, showConnected, shell } = useConnectApps('ConnectApps')
   if (!connectedItems.length) return null
   const count = connectedItems.length
   return (
@@ -831,9 +866,12 @@ function ConnectAppsSummary() {
         {connectedItems.slice(0, 3).map((item, i) => (
           <span
             key={item.id}
-            // The first on top, each over the next by 8px, ringed in the panel's colour.
+            // The first on top, each over the next by 8px, ringed in the panel's colour (the Sheet is a card).
             style={{ zIndex: 3 - i }}
-            className="relative grid size-6 shrink-0 place-items-center rounded-md border border-border-subtle bg-bg-card [box-shadow:0_0_0_2px_var(--bg-popover)] not-first:-ms-2 [&>img]:size-4 [&>svg]:size-4"
+            className={cn(
+              'relative grid size-6 shrink-0 place-items-center rounded-md border border-border-subtle bg-bg-card not-first:-ms-2 [&>img]:size-4 [&>svg]:size-4',
+              shell === 'sheet' ? '[box-shadow:0_0_0_2px_var(--bg-card)]' : '[box-shadow:0_0_0_2px_var(--bg-popover)]',
+            )}
           >
             {item.logo}
           </span>
@@ -885,7 +923,7 @@ export function ConnectAppsContent({ children, className, ...props }: ConnectApp
         <>
           <ConnectAppsSearch />
           <ConnectAppsFilters />
-          <ConnectAppsResults />
+          <ConnectAppsList />
         </>
       )}
     </div>
@@ -898,19 +936,26 @@ export interface ConnectAppsSearchProps extends React.ComponentProps<'div'> {}
 
 /**
  * The search field (`type="search"`, named "Search across apps and skills"), with "/" as its
- * hint while the shortcut is on, and ConnectApps' `toolbarAction` beside it.
+ * hint while the shortcut is on, and ConnectApps' `toolbarAction` beside it (under it in the
+ * Sheet, so the field keeps the width). Escape with text in the field clears it, and the dialog
+ * stays open; with the field empty Escape closes as usual.
  *
  * Other props, `ref` included, go to the row around them.
  */
 export function ConnectAppsSearch({ className, ...props }: ConnectAppsSearchProps) {
-  const { labels, query, setQuery, searchRef, searchShortcut, toolbarAction } = useConnectApps('ConnectAppsSearch')
+  const { labels, shell, query, setQuery, searchRef, searchShortcut, toolbarAction } = useConnectApps('ConnectAppsSearch')
+  const narrow = shell === 'sheet'
   return (
-    <div data-slot="connect-apps-search" className={cn('flex shrink-0 items-center gap-2', className)} {...props}>
+    <div
+      data-slot="connect-apps-search"
+      className={cn('flex shrink-0 gap-2', narrow ? 'flex-col items-start' : 'items-center', className)}
+      {...props}
+    >
       <Input
         ref={searchRef}
         type="search"
         size="lg"
-        wrapperClassName="min-w-0 flex-1"
+        wrapperClassName={cn('min-w-0', narrow ? 'w-full' : 'flex-1')}
         leadingIcon={<Search />}
         aria-label={labels.searchAppsAndSkills}
         placeholder={labels.searchAppsAndSkills}
@@ -919,6 +964,13 @@ export function ConnectAppsSearch({ className, ...props }: ConnectAppsSearchProp
         trailingText={searchShortcut ? <span aria-hidden>/</span> : undefined}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !event.currentTarget.value) return
+          // The shell already kept itself open (onEscapeKeyDown); nothing outside closes on it either.
+          event.preventDefault()
+          event.stopPropagation()
+          setQuery('')
+        }}
       />
       {toolbarAction}
     </div>
@@ -971,14 +1023,19 @@ export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersPr
     <div
       data-slot="connect-apps-filters"
       className={cn(
-        'flex shrink-0 items-center gap-2',
-        // On a phone one line that scrolls sideways, padded so the focus ring isn't cut.
-        narrow ? '-mx-1 -my-1 flex-nowrap overflow-x-auto px-1 py-1' : 'flex-wrap',
+        'flex shrink-0 gap-2',
+        // On a phone one line that scrolls sideways, padded so the focus ring isn't cut. Wider, the
+        // chips wrap inside their group and More stays at the end of the first line.
+        narrow ? '-mx-1 -my-1 flex-nowrap items-center overflow-x-auto px-1 py-1' : 'flex-nowrap items-start',
         className,
       )}
       {...props}
     >
-      <div role="radiogroup" aria-label={labels.categories} className={cn('flex items-center gap-2', narrow ? 'flex-nowrap' : 'flex-wrap')}>
+      <div
+        role="radiogroup"
+        aria-label={labels.categories}
+        className={cn('flex items-center gap-2', narrow ? 'flex-nowrap' : 'min-w-0 flex-1 flex-wrap')}
+      >
         {radios.map((radio, i) => (
           <Chip
             key={radio.id}
@@ -1028,9 +1085,18 @@ export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersPr
 
 /* ---------- list ---------- */
 
-/** The scrolling list: skeletons while loading, the sections, Results, or the empty state. */
-function ConnectAppsResults() {
-  const ctx = useConnectApps('ConnectApps')
+export interface ConnectAppsListProps extends Omit<React.ComponentProps<'div'>, 'children'> {}
+
+/**
+ * The list under the search and filters, scrolling on its own: skeletons while loading; with no
+ * search and All, the sections; otherwise one "Results" list of everything the search and filter
+ * find, or the empty state with Clear filters. Use it in a composed body to keep filtering; a
+ * `ConnectAppsSection` alone always lists its whole section.
+ *
+ * Other props, `ref` included, go to its root.
+ */
+export function ConnectAppsList({ className, ...props }: ConnectAppsListProps) {
+  const ctx = useConnectApps('ConnectAppsList')
   const { shell, loading, filtersActive, filtered, sections, itemsBySection, labels, items } = ctx
   let content: React.ReactNode
   if (loading) content = <LoadingRows />
@@ -1051,7 +1117,9 @@ function ConnectAppsResults() {
         'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pt-1',
         // Padded over the panel's edge, so focus rings at the edges aren't cut.
         shell === 'sheet' ? '-mx-1 px-1 pb-1' : '-mx-4 px-4 pb-4',
+        className,
       )}
+      {...props}
     >
       {content}
     </div>
@@ -1107,7 +1175,9 @@ export interface ConnectAppsSectionProps extends Omit<React.ComponentProps<'div'
 
 /**
  * A titled list of rows: the heading, "View all" while rows are left out, and the list (two
- * columns wide, one in the Sheet), named by the heading. Nothing when it has no rows.
+ * columns wide, one in the Sheet), named by the heading. Nothing when it has no rows. It shows
+ * its section unfiltered, whatever the search and the category; `ConnectAppsList` is the part
+ * that follows them.
  *
  * Other props, `ref` included, go to its root.
  */
@@ -1225,7 +1295,7 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
     if (!focusIn.current || !wrap) return
     const active = document.activeElement
     if (active && wrap.contains(active)) return
-    if (active && active !== document.body && !active.matches('[data-connect-apps], [data-slot="connect-apps"]')) return
+    if (active && active !== document.body && !active.matches('[data-connect-apps]')) return
     wrap.querySelector<HTMLElement>('button, a')?.focus()
   }, [mode])
 

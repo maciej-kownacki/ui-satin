@@ -26,6 +26,8 @@ const code = (v: Record<string, string>) =>
   categories={categories}
   loading={!items}
   onConnect={connectApp}
+  trigger={null}
+  className="h-[480px]"
 />`
     : `// Nothing matches: an empty state with Clear filters, which empties the search and picks All.
 <ConnectApps
@@ -33,6 +35,8 @@ const code = (v: Record<string, string>) =>
   categories={categories}
   defaultQuery="Salesforce"
   onConnect={connectApp}
+  trigger={null}
+  className="h-[480px]"
 />`
 
 export const options: ShowcaseOption[] = combos(controls).map((v) => ({
