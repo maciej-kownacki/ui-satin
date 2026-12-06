@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { ConnectApps, type ConnectAppsItem } from '@uisatin/pro/connect-apps'
+import { Button } from '@uisatin/ui/button'
 import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
 import { catalogue, categories, connect, connectedAtStart, disconnect } from './connect-apps-data'
 
@@ -57,12 +58,19 @@ const itemsCode = (connected: boolean) => {
 }
 
 const shellProps: Record<string, string[]> = {
-  inline: ['// In place, on a settings page: no dialog, as tall as you make it.', 'trigger={null}', 'className="h-[560px]"'],
+  inline: [
+    '// In place, on a settings page: no dialog, as tall as you make it.',
+    'trigger={null}',
+    'className="h-[560px]"',
+    '// With onOpenChange the header shows the close button, which calls it with false.',
+    'onOpenChange={setShown}',
+  ],
   dialog: [],
   sheet: ['// The bottom Sheet whatever the width; the default, "auto", is the Dialog from 768px.', 'shell="sheet"'],
 }
 
 function code(v: Record<string, string>) {
+  const inline = v.shell === 'inline'
   const props = [
     'items={items}',
     'categories={categories}',
@@ -72,9 +80,9 @@ function code(v: Record<string, string>) {
     "onDisconnect={(item) => post(`/api/integrations/${item.id}`, 'DELETE')}",
     'onOpenSettings={(item) => location.assign(`/settings/privacy/${item.id}`)}',
   ]
-  return `import { MapPin, Sparks } from 'iconoir-react'
+  return `${inline ? "import { useState } from 'react'\n" : ''}import { MapPin, Sparks } from 'iconoir-react'
 import { si1password, siGithub, siImessage, siNotion, type SimpleIcon } from 'simple-icons'
-import { ConnectApps, type ConnectAppsCategory, type ConnectAppsItem } from '@uisatin/pro/connect-apps'
+import { ConnectApps, type ConnectAppsCategory, type ConnectAppsItem } from '@uisatin/pro/connect-apps'${inline ? "\nimport { Button } from '@uisatin/ui/button'" : ''}
 
 // Satin ships no brand marks: the app brings each logo, in the brand's own colour. A
 // multi-colour mark is the brand's own file, an <img>; a single-colour one can be drawn from
@@ -105,7 +113,15 @@ async function post(url: string, method = 'POST') {
   if (!response.ok) throw new Error(response.statusText)
 }
 
-export function Integrations() {
+export function Integrations() {${
+    inline
+      ? `
+  // Closed, it leaves what opens it again.
+  const [shown, setShown] = useState(true)
+  if (!shown) return <Button variant="secondary" onClick={() => setShown(true)}>Connect apps</Button>
+`
+      : ''
+  }
   return (
     <ConnectApps
 ${props
@@ -126,19 +142,36 @@ export const options: ShowcaseOption[] = combos(controls).map((v) => ({
 
 /**
  * The stage. Dialog and Sheet portal into it, the Sheet into a phone-wide frame. Picking either
- * opens it; closing it (Escape, the close button, a press outside) leaves its trigger.
+ * opens it; closing it (Escape, the close button, a press outside) leaves its trigger. In place
+ * starts open; its close button leaves a "Connect apps" button that puts it back.
  */
 function Preview({ v }: { v: Record<string, string> }) {
   const [stage, setStage] = React.useState<HTMLDivElement | null>(null)
-  const [open, setOpen] = React.useState(false)
+  const inline = v.shell === 'inline'
+  // Dialog and Sheet stay shut as the page loads (they're modal); in place shows at once.
+  const [open, setOpen] = React.useState(inline)
   const shown = React.useRef(v.shell)
   React.useEffect(() => {
     if (shown.current === v.shell) return
     shown.current = v.shell
-    setOpen(v.shell !== 'inline')
+    setOpen(true)
   }, [v.shell])
 
-  const inline = v.shell === 'inline'
+  // In place, focus follows the swap: to the button after closing, to the search after reopening.
+  const reopen = React.useRef<HTMLButtonElement>(null)
+  const panel = React.useRef<HTMLDivElement>(null)
+  const swapped = React.useRef(false)
+  React.useEffect(() => {
+    if (!inline || !swapped.current) return
+    swapped.current = false
+    if (open) panel.current?.querySelector<HTMLInputElement>('input')?.focus()
+    else reopen.current?.focus()
+  }, [inline, open])
+  const swap = (next: boolean) => {
+    swapped.current = inline
+    setOpen(next)
+  }
+
   const sheet = v.shell === 'sheet'
   const items = React.useMemo(() => withFailure(catalogue(v.connected === '3' ? connectedAtStart : none)), [v.connected])
 
@@ -152,8 +185,13 @@ function Preview({ v }: { v: Record<string, string> }) {
             : 'pointer-events-none absolute inset-0 z-10 overflow-hidden *:pointer-events-auto'
         }
       />
-      {stage && (
+      {stage && inline && !open ? (
+        <Button ref={reopen} variant="secondary" onClick={() => swap(true)}>
+          Connect apps
+        </Button>
+      ) : stage ? (
         <ConnectApps
+          ref={inline ? panel : undefined}
           // A new count starts the catalogue over.
           key={`${v.shell}-${v.connected}`}
           items={items}
@@ -162,13 +200,13 @@ function Preview({ v }: { v: Record<string, string> }) {
           shell={sheet ? 'sheet' : 'dialog'}
           container={stage}
           open={inline ? undefined : open}
-          onOpenChange={setOpen}
+          onOpenChange={swap}
           onConnect={connect}
           onDisconnect={disconnect}
           onOpenSettings={() => {}}
           className={inline ? 'h-[560px]' : undefined}
         />
-      )}
+      ) : null}
     </div>
   )
 }

@@ -3316,7 +3316,13 @@
           "name": "onOpenChange",
           "type": "(open: boolean) => void",
           "required": false,
-          "description": "Called when the dialog opens or closes."
+          "description": "Called when the dialog opens or closes. In place, giving it shows the close button, which calls it with `false`."
+        },
+        {
+          "name": "closeButton",
+          "type": "boolean",
+          "required": false,
+          "description": "Shows the close button at the header's end. Defaults to true in the Dialog and, in place, to whether `onOpenChange` is given. The bottom Sheet closes from its handle and ignores this."
         },
         {
           "name": "query",

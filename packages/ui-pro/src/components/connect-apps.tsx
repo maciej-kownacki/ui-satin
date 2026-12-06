@@ -6,7 +6,7 @@ import { Check, NavArrowDown, Search } from 'iconoir-react'
 import { Badge } from '@uisatin/ui/badge'
 import { Button, type ButtonProps } from '@uisatin/ui/button'
 import { Chip } from '@uisatin/ui/chip'
-import { DialogContent, DialogDescription, DialogHeader, DialogRoot, DialogTitle, DialogTrigger } from '@uisatin/ui/dialog'
+import { CloseIcon, DialogContent, DialogDescription, DialogHeader, DialogRoot, DialogTitle, DialogTrigger } from '@uisatin/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuItem,
@@ -28,7 +28,8 @@ import { useReducedMotion } from './rolling-number'
  * ConnectApps: a catalog of apps and skills to browse, search and connect, in a Dialog (a bottom
  * Sheet under 768px), or in place for docs and settings pages.
  *
- * - Header: the title (and the Dialog's close button).
+ * - Header: the title and the close button: the Dialog's own, or in place the same button when
+ *   `onOpenChange` is given (it calls `onOpenChange(false)`); `closeButton` forces it on or off.
  * - Toolbar: a search field ("/" focuses it while the panel is open, unless typing in a field
  *   or a menu; `searchShortcut={false}` turns that off; Escape with text in it clears the text
  *   rather than closing) and an optional `toolbarAction`, under the field in the Sheet.
@@ -212,8 +213,13 @@ export interface ConnectAppsProps extends Omit<React.ComponentProps<'div'>, 'tit
   open?: boolean
   /** Open at first, when uncontrolled. */
   defaultOpen?: boolean
-  /** Called when the dialog opens or closes. */
+  /** Called when the dialog opens or closes. In place, giving it shows the close button, which calls it with `false`. */
   onOpenChange?: (open: boolean) => void
+  /**
+   * Shows the close button at the header's end. Defaults to true in the Dialog and, in place, to
+   * whether `onOpenChange` is given. The bottom Sheet closes from its handle and ignores this.
+   */
+  closeButton?: boolean
   /** Controlled: the search text. */
   query?: string
   /** The search text at first, when uncontrolled. */
@@ -408,6 +414,7 @@ export function ConnectApps({
   open,
   defaultOpen = false,
   onOpenChange,
+  closeButton,
   query: queryProp,
   defaultQuery = '',
   onQueryChange,
@@ -715,6 +722,8 @@ export function ConnectApps({
   const body = children ?? <ConnectAppsContent />
   const titleId = React.useId()
 
+  const inlineClose = closeButton ?? !!onOpenChange
+
   let panel: React.ReactNode
   if (kind === 'inline') {
     panel = (
@@ -733,10 +742,28 @@ export function ConnectApps({
         )}
       >
         <div data-slot="connect-apps-header" className="flex min-h-6 shrink-0 items-center px-4 pt-4 pb-3">
-          <h2 id={titleId} className="min-w-0 flex-1 truncate text-base leading-5 font-medium tracking-normal text-text-default">
+          <h2
+            id={titleId}
+            // Clear of the close button.
+            className={cn('min-w-0 flex-1 truncate text-base leading-5 font-medium tracking-normal text-text-default', inlineClose && 'pe-8')}
+          >
             {heading}
           </h2>
         </div>
+        {inlineClose && (
+          // The Dialog's close button, same look and place; in place it only reports the close.
+          <Button
+            variant="tertiary"
+            size="xl"
+            iconOnly
+            aria-label={labels.close}
+            className="absolute end-[7px] top-[7px] rounded-lg"
+            // Straight to the app: in place nothing is open to close, so setOpen(false) would be a no-op.
+            onClick={() => onOpenChange?.(false)}
+          >
+            <CloseIcon />
+          </Button>
+        )}
         {body}
         <LiveRegions />
       </div>
@@ -754,6 +781,7 @@ export function ConnectApps({
             data-connect-apps=""
             data-shell="dialog"
             container={container}
+            closeButton={closeButton ?? true}
             onKeyDown={onPanelKeyDown}
             onOpenAutoFocus={(event) => {
               event.preventDefault()
@@ -764,7 +792,7 @@ export function ConnectApps({
           >
             <DialogHeader data-slot="connect-apps-header" className="pb-3">
               {/* Clear of the close button. */}
-              <div className="flex min-h-6 min-w-0 items-center pe-8">
+              <div className={cn('flex min-h-6 min-w-0 items-center', closeButton !== false && 'pe-8')}>
                 <DialogTitle className="min-w-0 flex-1 truncate pe-0 leading-5">{heading}</DialogTitle>
               </div>
               <DialogDescription className="sr-only">{labels.connectAppsDescription}</DialogDescription>

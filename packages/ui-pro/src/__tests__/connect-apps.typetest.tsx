@@ -125,6 +125,12 @@ export const composed = (
 
 export const triggerPart = <ConnectApps items={items} onConnect={connect} trigger={<ConnectAppsTrigger size="lg">Add apps</ConnectAppsTrigger>} />
 
+// The close button: forced on or off in any shell.
+export const closeInPlace = <ConnectApps items={items} onConnect={connect} trigger={null} onOpenChange={() => {}} closeButton />
+export const noCloseInDialog = <ConnectApps items={items} onConnect={connect} closeButton={false} />
+// @ts-expect-error: closeButton is a boolean
+export const closeButtonNode = <ConnectApps items={items} onConnect={connect} closeButton={<button />} />
+
 // @ts-expect-error: onConnect is required
 export const noConnect = <ConnectApps items={items} />
 

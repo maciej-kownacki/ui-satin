@@ -195,6 +195,39 @@ describe('ConnectApps: shells', () => {
     expect(region.getAttribute('data-shell')).toBe('inline')
   })
 
+  it('shows the close button in place when onOpenChange is given, and a press calls it with false', async () => {
+    const onOpenChange = vi.fn()
+    const { user } = renderWithSatin(inPlace({ onOpenChange }))
+    const region = screen.getByRole('region', { name: 'Connect apps' })
+    const close = within(region).getByRole('button', { name: 'Close' })
+    // The Dialog's own button: tertiary, icon-only, top end of the panel.
+    expect(close.className).toContain('absolute')
+    expect(close.className).toContain('end-[7px]')
+    expect(region.querySelector('h2')!.className).toContain('pe-8')
+    await user.click(close)
+    expect(onOpenChange).toHaveBeenCalledTimes(1)
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    // The app decides what replaces it; the panel stays until it does.
+    expect(screen.getByRole('region', { name: 'Connect apps' })).toBeTruthy()
+  })
+
+  it('has no close button in place without onOpenChange, unless closeButton asks for it', () => {
+    const { rerender } = renderWithSatin(inPlace())
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+    expect(document.querySelector('h2')!.className).not.toContain('pe-8')
+    rerender(inPlace({ closeButton: true }))
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+    rerender(inPlace({ onOpenChange: () => {}, closeButton: false }))
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+  })
+
+  it('hides the dialog’s close button with closeButton={false}', () => {
+    renderWithSatin(inDialog({ defaultOpen: true, closeButton: false }))
+    const dialog = screen.getByRole('dialog', { name: 'Connect apps' })
+    expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
+    expect(dialog.querySelector('[data-slot="connect-apps-header"] > div')!.className).not.toContain('pe-8')
+  })
+
   it('takes a trigger of its own, and disables the default one with disabled', async () => {
     const { user, rerender } = renderWithSatin(inDialog({ trigger: <Button>Add apps</Button> }))
     await user.click(screen.getByRole('button', { name: 'Add apps' }))
@@ -1305,7 +1338,7 @@ describe('ConnectApps: axe', () => {
     })
 
     it('has no violations in place', async () => {
-      renderWithSatin(inPlace({ onDisconnect: resolved }), { theme })
+      renderWithSatin(inPlace({ onDisconnect: resolved, onOpenChange: () => {} }), { theme })
       await expectNoAxeViolations()
     })
   })
