@@ -30,9 +30,9 @@ const emptyHtml = await highlight(emptyOptions)
       <h2 id="marks-title" class="text-lg font-medium text-text-default">Brand marks</h2>
       <p class="text-base leading-6 text-text-muted">
         The component ships no brand marks: the app supplies each item’s <Chip>logo</Chip>, an svg or an img drawn at 20px
-        on a neutral tile. The examples here draw them from the simple-icons package in each brand’s own colour; a mark
-        under 3:1 against the tile in light or dark, such as Notion’s, GitHub’s or Vercel’s black, takes the text colour
-        instead. The Mac’s own apps are monochrome glyphs.
+        on a neutral tile. The examples here draw them from the simple-icons package in each brand’s own colour. Only a
+        mark that is black or white, such as Notion’s, GitHub’s or Vercel’s, takes the text colour instead, which is the
+        brand’s own inverse in dark mode. The Mac’s own apps are monochrome glyphs.
       </p>
       <p class="text-base leading-6 text-text-muted">
         Slack and Outlook have no marks in simple-icons, so in these examples Discord stands in for Slack and Gmail for

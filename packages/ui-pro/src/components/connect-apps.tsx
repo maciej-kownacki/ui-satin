@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { DropdownMenu as DropdownPrimitive } from 'radix-ui'
-import { Check, NavArrowDown, NavArrowRight, Search } from 'iconoir-react'
+import { Check, NavArrowDown, Search } from 'iconoir-react'
 import { Badge } from '@uisatin/ui/badge'
 import { Button, type ButtonProps } from '@uisatin/ui/button'
 import { Chip } from '@uisatin/ui/chip'
@@ -20,6 +20,7 @@ import { Input } from '@uisatin/ui/input'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Sheet } from '@uisatin/ui/sheet'
+import { Separator } from '@uisatin/ui/separator'
 import { Skeleton } from '@uisatin/ui/skeleton'
 import { useReducedMotion } from './rolling-number'
 
@@ -27,17 +28,17 @@ import { useReducedMotion } from './rolling-number'
  * ConnectApps: a catalog of apps and skills to browse, search and connect, in a Dialog (a bottom
  * Sheet under 768px), or in place for docs and settings pages.
  *
- * - Header: the title, and while anything is connected, up to three of their logos stacked
- *   (first on top) and a tertiary "3 connected ›" button that filters the list to them
- *   (`onConnectedClick` runs first; `preventDefault()` there keeps the filter off). With nothing
- *   connected the summary is left out and the header keeps its height.
+ * - Header: the title (and the Dialog's close button).
  * - Toolbar: a search field ("/" focuses it while the panel is open, unless typing in a field
  *   or a menu; `searchShortcut={false}` turns that off; Escape with text in it clears the text
  *   rather than closing) and an optional `toolbarAction`, under the field in the Sheet.
- * - Filters: Chips in a radiogroup, "All" first, then the first `visibleCategoryCount - 1`
- *   categories; the rest sit in a "More" menu whose chip takes the picked category's name. Arrow
- *   keys, Home and End move focus, Enter or Space picks. "Connected" is a filter of its own
- *   (`category="connected"`), shown as a chip only while it is on.
+ * - Filters: Chips in a radiogroup. While anything is connected the first is the connected pill:
+ *   up to three of their logos overlapping (first on top) and "3 connected", which picks the
+ *   `'connected'` category (`onConnectedClick` runs first; `preventDefault()` there keeps the
+ *   filter off), then a divider. Then "All", the first `visibleCategoryCount - 1` categories, and
+ *   a "More" menu for the rest whose chip takes the picked category's name. With nothing connected
+ *   the pill and the divider are left out; while the pill is picked it stays, at "0 connected",
+ *   until another chip is. Arrow keys, Home and End move focus, Enter or Space picks.
  * - List: with no search and "All", the `sections` (by default "Recommended for you", "This
  *   Mac", then "More apps" for items in no known section), each showing `featuredCount` (6) rows
  *   and a "View all" that shows the rest, two columns wide, one in the Sheet. A search or a
@@ -81,8 +82,6 @@ export const connectAppsLabels = {
   allCategories: 'All',
   /** The overflow chip, while none of its categories is picked. */
   moreCategories: 'More',
-  /** The chip of the Connected filter. */
-  connectedFilter: 'Connected',
   /** The default sections. */
   recommendedForYou: 'Recommended for you',
   thisMac: 'This Mac',
@@ -94,10 +93,10 @@ export const connectAppsLabels = {
   viewAll: 'View all',
   /** Its accessible name: "View all, This Mac". */
   viewAllIn: (section: string) => `View all, ${section}`,
-  /** The header's summary: "3 connected". */
+  /** The connected pill, first among the filter chips: "3 connected". */
   connectedCount: (count: number) => `${count} connected`,
-  /** The summary button's accessible name; it starts with the visible words. */
-  connectedSummary: (count: number, names: string[]) => `${count} connected: ${names.join(', ')}. Show connected apps`,
+  /** The connected pill's accessible name; it starts with the visible words. */
+  connectedSummary: (count: number, names: string[]) => (names.length ? `${count} connected: ${names.join(', ')}` : `${count} connected`),
   /** The result count, read out and shown by Results: "12 apps". */
   resultsCount: (count: number) => (count === 1 ? '1 app' : `${count} apps`),
   /** The empty state's title with no search, and the count read out when nothing matches. */
@@ -164,7 +163,7 @@ export interface ConnectAppsItem {
   name: string
   /** One muted line under the name, cut to fit. Searched. */
   description?: string
-  /** The mark on the row's tile (20px) and in the header's summary: an `<svg>` or `<img>`. The app supplies it; Satin ships no brand marks. */
+  /** The mark on the row's tile (20px) and in the connected pill (12px): an `<svg>` or `<img>`. The app supplies it; Satin ships no brand marks. */
   logo: React.ReactNode
   /** The `id` of its category (one of `categories`, or any string when they're derived). */
   category: string
@@ -223,7 +222,7 @@ export interface ConnectAppsProps extends Omit<React.ComponentProps<'div'>, 'tit
   category?: ConnectAppsCategoryValue
   /** The filter at first, when uncontrolled. Defaults to `all`. */
   defaultCategory?: ConnectAppsCategoryValue
-  /** Called when a chip, the More menu, the summary or Clear filters changes the filter. */
+  /** Called when a chip (the connected pill too), the More menu or Clear filters changes the filter. */
   onCategoryChange?: (category: ConnectAppsCategoryValue) => void
   /** Controlled: the ids of sections showing every row. */
   expandedSections?: string[]
@@ -239,9 +238,9 @@ export interface ConnectAppsProps extends Omit<React.ComponentProps<'div'>, 'tit
   onOpenSettings?: (item: ConnectAppsItem) => void
   /** Adds Manage to the Connected menu. An item's `href` makes Manage a link as well. */
   onManage?: (item: ConnectAppsItem) => void
-  /** Runs when "N connected" is pressed; call `event.preventDefault()` to keep the Connected filter off. */
+  /** Runs when the "N connected" pill is pressed; call `event.preventDefault()` to keep the Connected filter off. */
   onConnectedClick?: (event: React.MouseEvent<HTMLButtonElement>) => void
-  /** Beside the search field: a Button, say a link to templates. */
+  /** An optional slot beside the search field (under it in the Sheet), for a Button. */
   toolbarAction?: React.ReactNode
   /** What opens the dialog, rendered `asChild` (pass a Button). Defaults to `ConnectAppsTrigger`. `null` renders the panel in place, with no dialog. */
   trigger?: React.ReactNode | null
@@ -731,13 +730,10 @@ export function ConnectApps({
           className,
         )}
       >
-        <div data-slot="connect-apps-header" className="flex shrink-0 px-4 pt-4 pb-3">
-          <div className="flex min-h-6 min-w-0 flex-1 items-center gap-3">
-            <h2 id={titleId} className="min-w-0 flex-1 truncate text-base leading-5 font-medium tracking-normal text-text-default">
-              {heading}
-            </h2>
-            <ConnectAppsSummary />
-          </div>
+        <div data-slot="connect-apps-header" className="flex min-h-6 shrink-0 items-center px-4 pt-4 pb-3">
+          <h2 id={titleId} className="min-w-0 flex-1 truncate text-base leading-5 font-medium tracking-normal text-text-default">
+            {heading}
+          </h2>
         </div>
         {body}
         <LiveRegions />
@@ -765,10 +761,9 @@ export function ConnectApps({
             className={cn('h-[min(640px,100%)] w-[672px] max-w-full', className)}
           >
             <DialogHeader data-slot="connect-apps-header" className="pb-3">
-              {/* Clear of the close button; the row keeps its height with or without the summary. */}
-              <div className="flex min-h-6 min-w-0 items-center gap-3 pe-8">
+              {/* Clear of the close button. */}
+              <div className="flex min-h-6 min-w-0 items-center pe-8">
                 <DialogTitle className="min-w-0 flex-1 truncate pe-0 leading-5">{heading}</DialogTitle>
-                <ConnectAppsSummary />
               </div>
               <DialogDescription className="sr-only">{labels.connectAppsDescription}</DialogDescription>
             </DialogHeader>
@@ -802,12 +797,6 @@ export function ConnectApps({
           onEscapeKeyDown={keepOpenWhileClearing}
           className={cn('h-[85%]', className)}
         >
-          {/* Always there, so the body doesn't jump when the first app connects or the last disconnects. */}
-          <div data-slot="connect-apps-header" className="shrink-0 pb-3">
-            <div className="flex min-h-6 items-center">
-              <ConnectAppsSummary />
-            </div>
-          </div>
           {body}
           <LiveRegions />
         </Sheet>
@@ -850,46 +839,6 @@ export function ConnectAppsTrigger({ children, disabled, ...props }: ConnectApps
     <Button variant="secondary" disabled={disabled ?? ctx.disabled} {...props} data-slot="connect-apps-trigger">
       {children ?? ctx.labels.connectApps}
     </Button>
-  )
-}
-
-/* ---------- header summary ---------- */
-
-/** Up to three connected logos, stacked, and "3 connected ›", which turns on the Connected filter. Nothing while none is connected. */
-function ConnectAppsSummary() {
-  const { connectedItems, labels, showConnected, shell } = useConnectApps('ConnectApps')
-  if (!connectedItems.length) return null
-  const count = connectedItems.length
-  return (
-    <div data-slot="connect-apps-summary" className="flex shrink-0 items-center gap-1.5">
-      <span aria-hidden className="flex items-center">
-        {connectedItems.slice(0, 3).map((item, i) => (
-          <span
-            key={item.id}
-            // The first on top, each over the next by 8px, ringed in the panel's colour (the Sheet is a card).
-            style={{ zIndex: 3 - i }}
-            className={cn(
-              'relative grid size-6 shrink-0 place-items-center rounded-md border border-border-subtle bg-bg-card not-first:-ms-2 [&>img]:size-4 [&>svg]:size-4',
-              shell === 'sheet' ? '[box-shadow:0_0_0_2px_var(--bg-card)]' : '[box-shadow:0_0_0_2px_var(--bg-popover)]',
-            )}
-          >
-            {item.logo}
-          </span>
-        ))}
-      </span>
-      <Button
-        variant="tertiary"
-        size="xs"
-        aria-label={labels.connectedSummary(
-          count,
-          connectedItems.map((item) => item.name),
-        )}
-        onClick={showConnected}
-      >
-        {labels.connectedCount(count)}
-        <NavArrowRight className="rtl:-scale-x-100" />
-      </Button>
-    </div>
   )
 }
 
@@ -982,22 +931,27 @@ export function ConnectAppsSearch({ className, ...props }: ConnectAppsSearchProp
 export interface ConnectAppsFiltersProps extends React.ComponentProps<'div'> {}
 
 /**
- * The filter chips: a radiogroup of All, the visible categories and, while it's on, Connected;
- * then the More menu for the rest. The picked chip is the tab stop (All when the pick is in
- * More); arrows, Home and End move focus, Enter or Space picks.
+ * The filter chips: a radiogroup of the connected pill (while anything is connected, or while it
+ * is picked) and a divider, then All and the visible categories; then the More menu for the
+ * rest. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End
+ * move focus across every radio, the pill included, Enter or Space picks.
  *
  * Other props, `ref` included, go to the row around them.
  */
 export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersProps) {
-  const { labels, shell, visibleCategories, overflowCategories, category, setCategory, container } = useConnectApps('ConnectAppsFilters')
+  const { labels, shell, visibleCategories, overflowCategories, category, setCategory, container, connectedItems, showConnected } =
+    useConnectApps('ConnectAppsFilters')
+  const count = connectedItems.length
+  // Kept while picked at 0, so the tab stop doesn't vanish under focus.
+  const pill = count > 0 || category === 'connected'
   const radios: ConnectAppsCategory[] = [
+    ...(pill ? [{ id: 'connected', label: labels.connectedCount(count) }] : []),
     { id: 'all', label: labels.allCategories },
     ...visibleCategories,
-    ...(category === 'connected' ? [{ id: 'connected', label: labels.connectedFilter }] : []),
   ]
   const refs = React.useRef<(HTMLButtonElement | null)[]>([])
   const checked = radios.findIndex((radio) => radio.id === category)
-  const stop = checked >= 0 ? checked : 0
+  const stop = checked >= 0 ? checked : pill ? 1 : 0
   const overflowPick = overflowCategories.find((c) => c.id === category)
   const narrow = shell === 'sheet'
 
@@ -1036,21 +990,50 @@ export function ConnectAppsFilters({ className, ...props }: ConnectAppsFiltersPr
         aria-label={labels.categories}
         className={cn('flex items-center gap-2', narrow ? 'flex-nowrap' : 'min-w-0 flex-1 flex-wrap')}
       >
-        {radios.map((radio, i) => (
-          <Chip
-            key={radio.id}
-            ref={(el) => {
-              refs.current[i] = el
-            }}
-            role="radio"
-            selected={radio.id === category}
-            tabIndex={i === stop ? 0 : -1}
-            onClick={() => setCategory(radio.id)}
-            onKeyDown={(event) => onKeyDown(event, i)}
-          >
-            {radio.label}
-          </Chip>
-        ))}
+        {radios.map((radio, i) => {
+          const connected = radio.id === 'connected'
+          return (
+            <React.Fragment key={radio.id}>
+              <Chip
+                ref={(el) => {
+                  refs.current[i] = el
+                }}
+                role="radio"
+                // Chip keeps its own data-slot; this marks the pill.
+                data-connected={connected ? '' : undefined}
+                aria-label={
+                  connected
+                    ? labels.connectedSummary(
+                        count,
+                        connectedItems.map((item) => item.name),
+                      )
+                    : undefined
+                }
+                selected={radio.id === category}
+                tabIndex={i === stop ? 0 : -1}
+                onClick={connected ? showConnected : () => setCategory(radio.id)}
+                onKeyDown={(event) => onKeyDown(event, i)}
+              >
+                {connected && count ? (
+                  <span aria-hidden className="-ms-1 me-1.5 flex items-center">
+                    {connectedItems.slice(0, 3).map((item, n) => (
+                      <span
+                        key={item.id}
+                        // The first on top, each over the next by 4px.
+                        style={{ zIndex: 3 - n }}
+                        className="relative grid size-4 shrink-0 place-items-center rounded-sm border border-border-subtle bg-bg-card not-first:-ms-1 [&>img]:size-3 [&>svg]:size-3"
+                      >
+                        {item.logo}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
+                {radio.label}
+              </Chip>
+              {connected ? <Separator orientation="vertical" className="my-1" /> : null}
+            </React.Fragment>
+          )
+        })}
       </div>
       {overflowCategories.length ? (
         <div data-slot="connect-apps-more" className="flex shrink-0">
@@ -1129,9 +1112,9 @@ export function ConnectAppsList({ className, ...props }: ConnectAppsListProps) {
 function LoadingRows() {
   const { shell } = useConnectApps('ConnectApps')
   return (
-    <div data-slot="connect-apps-loading" className={cn('grid gap-x-4 gap-y-1', shell !== 'sheet' && '@lg:grid-cols-2')}>
+    <div data-slot="connect-apps-loading" className={cn('grid gap-2', shell !== 'sheet' && '@lg:grid-cols-2')}>
       {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 py-2">
+        <div key={i} className="flex items-center gap-3 rounded-lg border border-border-subtle px-3 py-2">
           <Skeleton shape="rect" className="size-8 rounded-lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <Skeleton className="w-24" />
@@ -1249,7 +1232,7 @@ function SectionView({ section, items, showAll = false, count, className, ...pro
         ref={listRef}
         data-slot="connect-apps-list"
         aria-labelledby={headingId}
-        className={cn('grid gap-x-4 gap-y-1', shell !== 'sheet' && '@lg:grid-cols-2')}
+        className={cn('grid gap-2', shell !== 'sheet' && '@lg:grid-cols-2')}
       >
         {shown.map((item, i) => (
           <ConnectAppsItem key={item.id} item={item} data-reveal={revealed && !reduced && i >= featured ? '' : undefined} />
@@ -1328,7 +1311,7 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
     const manage = !!(ctx.onManage || item.href)
     if (!manage && !ctx.canDisconnect) {
       action = (
-        <span className="inline-flex h-control-height items-center gap-1.5 px-2.5 text-sm font-medium text-text-default [&_svg]:size-icon-size [&_svg]:text-text-muted">
+        <span className="inline-flex h-control-height items-center gap-1.5 px-2.5 text-sm font-medium text-text-default [&_svg]:size-icon-size [&_svg]:text-status-green-fg">
           <Check aria-hidden />
           {labels.connected}
         </span>
@@ -1346,8 +1329,10 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
               variant="secondary"
               loading={busy}
               aria-label={busy ? labels.disconnectingItem(item.name) : labels.connectedItem(item.name)}
+              // Green over the Button's muted icon colour, which selects every svg in it.
+              className="[&_[data-slot=connect-apps-check]]:text-status-green-fg"
             >
-              <Check />
+              <Check data-slot="connect-apps-check" />
               {labels.connected}
             </Button>
           }
@@ -1383,7 +1368,7 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
         : labels.connectItem(item.name)
     action = (
       <Button
-        variant={retry ? 'secondary' : 'tertiary'}
+        variant="secondary"
         loading={spinning}
         aria-label={name}
         aria-describedby={error ? errorId : undefined}
@@ -1403,7 +1388,12 @@ export function ConnectAppsItem({ item, className, ref, ...props }: ConnectAppsI
       data-slot="connect-apps-item"
       data-status={status}
       data-kind={item.kind ?? 'app'}
-      className={cn('flex min-w-0 items-center gap-3 py-2', className)}
+      className={cn(
+        // A card, filled on hover like Free's interactive List rows.
+        'flex min-w-0 items-center gap-3 rounded-lg border border-border-subtle px-3 py-2',
+        'transition-colors duration-(--duration-fast) ease-(--ease-out) hover:bg-bg-hover',
+        className,
+      )}
       {...props}
     >
       <span

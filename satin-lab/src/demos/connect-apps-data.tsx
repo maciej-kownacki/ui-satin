@@ -60,38 +60,11 @@ import type { ConnectAppsCategory, ConnectAppsItem } from '@uisatin/pro/connect-
  */
 
 /**
- * Marks under 3:1 against the row tile (`bg-bg-card`) in light or in dark, so they take the text
- * colour instead of their own: black and near-black marks vanish on the dark tile (Notion,
- * GitHub, Vercel, Cursor, Miro…), pale ones on the white tile (Keeper, Mailchimp, WhatsApp,
- * iMessage…). Worked out from each mark's hex against both tile colours, WCAG 1.4.11.
+ * Every mark is drawn in its brand's own colour. Only the brands whose mark is black (or white)
+ * take the text colour, the brand's own inverse in dark mode: their simple-icons hex is 000000,
+ * FFFFFF or near-black (Miro's 050038, GitHub's 181717).
  */
-const MONO = new Set([
-  'notion',
-  'github',
-  'jira',
-  'trello',
-  'hubspot',
-  'dashlane',
-  'keeper',
-  'airtable',
-  'coda',
-  'confluence',
-  'telegram',
-  'whatsapp',
-  'sketch',
-  'miro',
-  'cursor',
-  'gitlab',
-  'bitbucket',
-  'sentry',
-  'vercel',
-  'netlify',
-  'cloudflare',
-  'imessage',
-  'intercom',
-  'zendesk',
-  'mailchimp',
-])
+const MONO = new Set(['notion', 'github', 'vercel', 'cursor', 'netlify', 'miro'])
 
 // Demo only. The #hex fill is the one allowed hex exception, and only here.
 export function BrandLogo({ icon }: { icon: SimpleIcon }) {

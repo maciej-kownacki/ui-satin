@@ -87,6 +87,8 @@ const inDialog = (props: Props = {}) => (
 type User = ReturnType<typeof renderWithSatin>['user']
 const search = () => screen.getByRole('searchbox', { name: 'Search across apps and skills' })
 const radio = (name: string) => screen.getByRole('radio', { name })
+/** The connected pill: the first radio while anything is connected. */
+const pill = () => screen.getByRole('radio', { name: /^\d+ connected/ })
 const checkedRadio = () => screen.getAllByRole('radio').find((r) => r.getAttribute('aria-checked') === 'true')
 const rowNames = (list: HTMLElement) => within(list).getAllByRole('listitem').map((li) => li.querySelector('.font-medium')!.textContent)
 const status = () => document.querySelector('[data-slot="connect-apps-status"]')!
@@ -122,29 +124,15 @@ describe('ConnectApps: shells', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
-  it('renders the sheet shell with the summary as the first body row', () => {
+  it('renders the sheet shell with the search first in its body and the connected pill in the chips', () => {
     renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={items} categories={categories} onConnect={resolved} />)
     const sheet = screen.getByRole('dialog', { name: 'Connect apps' })
     expect(sheet.getAttribute('data-shell')).toBe('sheet')
     expect(document.querySelector('[data-slot="connect-apps-trigger"]')!.textContent).toBe('Connect apps')
-    expect(within(sheet).getByRole('button', { name: /^2 connected/ })).toBeTruthy()
-    expect(within(sheet).getByRole('radiogroup', { name: 'Categories' })).toBeTruthy()
-  })
-
-  it('keeps the sheet’s summary row while nothing is connected, empty, so the body doesn’t jump', () => {
-    renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={withStatus({ notion: undefined, github: undefined })} onConnect={resolved} />)
-    expect(document.querySelector('[data-slot="connect-apps-summary"]')).toBeNull()
-    const header = document.querySelector('[data-slot="connect-apps-header"]')!
-    expect(header.firstElementChild!.className).toContain('min-h-6')
-  })
-
-  it('rings the sheet’s summary logos in the card colour, the dialog’s in the popover colour', () => {
-    const { unmount } = renderWithSatin(<ConnectApps shell="sheet" defaultOpen items={items} onConnect={resolved} />)
-    const logoIn = () => document.querySelector('[data-slot="connect-apps-summary"] [aria-hidden] > span')!.className
-    expect(logoIn()).toContain('var(--bg-card)')
-    unmount()
-    renderWithSatin(inDialog({ defaultOpen: true }))
-    expect(logoIn()).toContain('var(--bg-popover)')
+    // No summary row of its own: the body starts with the search.
+    expect(sheet.querySelector('[data-slot="connect-apps-header"]')).toBeNull()
+    expect(sheet.querySelector('[data-slot="connect-apps-content"]')!.firstElementChild!.getAttribute('data-slot')).toBe('connect-apps-search')
+    expect(within(within(sheet).getByRole('radiogroup', { name: 'Categories' })).getAllByRole('radio')[0]).toBe(pill())
   })
 
   it('focuses the sheet’s panel on open, not the grip’s Close button or the search', async () => {
@@ -252,20 +240,50 @@ describe('ConnectApps: rendering', () => {
     expect(screen.getByText('Notion').closest('li')!.getAttribute('data-status')).toBe('connected')
   })
 
-  it('sums up what is connected: up to three logos, hidden, and "N connected" naming them', () => {
-    renderWithSatin(inPlace({ items: withStatus({ drive: 'connected', figma: 'connected' }) }))
-    const summary = document.querySelector<HTMLElement>('[data-slot="connect-apps-summary"]')!
-    const button = within(summary).getByRole('button', {
-      name: '4 connected: Google Drive, Notion, GitHub, Figma. Show connected apps',
-    })
-    expect(button.textContent).toBe('4 connected')
-    expect(summary.querySelector('[aria-hidden="true"]')!.children).toHaveLength(3)
+  it('has no summary in the header, only the title', () => {
+    renderWithSatin(inPlace())
+    const header = document.querySelector<HTMLElement>('[data-slot="connect-apps-header"]')!
+    expect(header.textContent).toBe('Connect apps')
+    expect(within(header).queryByRole('button')).toBeNull()
   })
 
-  it('leaves the summary out with nothing connected', () => {
+  it('puts the connected pill first among the chips: up to three logos, hidden, "N connected" naming them, then a divider', () => {
+    renderWithSatin(inPlace({ items: withStatus({ drive: 'connected', figma: 'connected' }) }))
+    const group = screen.getByRole('radiogroup', { name: 'Categories' })
+    const radios = within(group).getAllByRole('radio')
+    expect(radios[0]).toBe(screen.getByRole('radio', { name: '4 connected: Google Drive, Notion, GitHub, Figma' }))
+    expect(radios[0].textContent).toBe('4 connected')
+    expect(radios[0].hasAttribute('data-connected')).toBe(true)
+    expect(radios[0].getAttribute('aria-checked')).toBe('false')
+    expect(radios[0].querySelector('[aria-hidden="true"]')!.children).toHaveLength(3)
+    // The divider sits between the pill and All, decorative.
+    const divider = radios[0].nextElementSibling!
+    expect(divider.getAttribute('data-slot')).toBe('separator')
+    expect(divider.getAttribute('data-orientation')).toBe('vertical')
+    expect(divider.getAttribute('role')).toBe('none')
+    expect(divider.nextElementSibling).toBe(radio('All'))
+  })
+
+  it('leaves the pill and the divider out with nothing connected', () => {
     renderWithSatin(inPlace({ items: withStatus({ notion: undefined, github: undefined }) }))
-    expect(document.querySelector('[data-slot="connect-apps-summary"]')).toBeNull()
-    expect(screen.queryByRole('button', { name: /connected/ })).toBeNull()
+    expect(screen.queryByRole('radio', { name: /connected/ })).toBeNull()
+    expect(document.querySelector('[data-slot="connect-apps-filters"] [data-slot="separator"]')).toBeNull()
+    expect(screen.getAllByRole('radio')[0]).toBe(radio('All'))
+  })
+
+  it('draws rows as cards that fill on hover, like Free’s interactive List rows', () => {
+    renderWithSatin(inPlace())
+    const row = screen.getByText('Google Drive').closest('li')!
+    for (const name of ['rounded-lg', 'border', 'border-border-subtle', 'px-3', 'hover:bg-bg-hover', 'transition-colors', 'duration-(--duration-fast)', 'ease-(--ease-out)'])
+      expect(row.className.split(' ')).toContain(name)
+  })
+
+  it('makes Connect a secondary (outline) Button and colours the Connected check green', () => {
+    renderWithSatin(inPlace({ onDisconnect: resolved }))
+    expect(screen.getByRole('button', { name: 'Connect Google Drive' }).getAttribute('data-variant')).toBe('secondary')
+    const connected = screen.getByRole('button', { name: 'Connected, Notion' })
+    expect(connected.querySelector('[data-slot="connect-apps-check"]')).toBeTruthy()
+    expect(connected.className).toContain('[&_[data-slot=connect-apps-check]]:text-status-green-fg')
   })
 
   it('takes custom sections in place of the defaults, the rest under More apps', () => {
@@ -280,7 +298,7 @@ describe('ConnectApps: rendering', () => {
 
   it('derives the categories from the items when none are given, labelled with their ids', () => {
     renderWithSatin(<ConnectApps shell="dialog" trigger={null} items={items} onConnect={resolved} />)
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['All', 'productivity', 'communication', 'dev', 'design', 'mac'])
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['2 connected', 'All', 'productivity', 'communication', 'dev', 'design', 'mac'])
   })
 
   it('shows skeleton rows while loading and marks the list busy', () => {
@@ -297,9 +315,9 @@ describe('ConnectApps: filter chips', () => {
     const onCategoryChange = vi.fn()
     const { user } = renderWithSatin(inPlace({ onCategoryChange }))
     const group = screen.getByRole('radiogroup', { name: 'Categories' })
-    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['All', 'Productivity', 'Mac', 'Communication'])
+    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['2 connected', 'All', 'Productivity', 'Mac', 'Communication'])
     expect(checkedRadio()).toBe(radio('All'))
-    expect(within(group).getAllByRole('radio').map((r) => r.tabIndex)).toEqual([0, -1, -1, -1])
+    expect(within(group).getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1])
 
     await user.click(search())
     await user.tab()
@@ -312,12 +330,14 @@ describe('ConnectApps: filter chips', () => {
     expect(focused()).toBe(radio('Productivity'))
     await user.keyboard('{End}')
     expect(focused()).toBe(radio('Communication'))
-    // Past the last, round to the first, and back.
+    // Past the last, round to the first (the connected pill), and back.
     await user.keyboard('{ArrowRight}')
-    expect(focused()).toBe(radio('All'))
+    expect(focused()).toBe(pill())
     await user.keyboard('{ArrowLeft}')
     expect(focused()).toBe(radio('Communication'))
     await user.keyboard('{Home}')
+    expect(focused()).toBe(pill())
+    await user.keyboard('{ArrowRight}')
     expect(focused()).toBe(radio('All'))
     // Moving focus picks nothing.
     expect(checkedRadio()).toBe(radio('All'))
@@ -330,7 +350,7 @@ describe('ConnectApps: filter chips', () => {
     await user.keyboard('{ArrowRight} ')
     expect(checkedRadio()).toBe(radio('Communication'))
     expect(onCategoryChange).toHaveBeenLastCalledWith('communication')
-    expect(within(group).getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, -1, -1, 0])
+    expect(within(group).getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, -1, -1, -1, 0])
     // Tab comes back to the picked chip.
     await user.click(search())
     await user.tab()
@@ -352,7 +372,7 @@ describe('ConnectApps: filter chips', () => {
     expect(picked.hasAttribute('data-selected')).toBe(true)
     expect(picked.hasAttribute('aria-pressed')).toBe(false)
     expect(checkedRadio()).toBeUndefined()
-    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([0, -1, -1, -1])
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1])
     expect(rowNames(screen.getByRole('list', { name: 'Results' }))).toEqual(['Figma'])
     // The menu shows the pick.
     await user.click(picked)
@@ -366,14 +386,15 @@ describe('ConnectApps: filter chips', () => {
 
   it('makes All the tab stop when the category starts in More', () => {
     renderWithSatin(inPlace({ defaultCategory: 'dev' }))
-    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([0, -1, -1, -1])
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1])
     expect(screen.getByRole('button', { name: 'Developer tools selected' })).toBeTruthy()
   })
 
   it('has no More chip when every category fits', () => {
     renderWithSatin(inPlace({ visibleCategoryCount: 7 }))
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
-    expect(screen.getAllByRole('radio')).toHaveLength(6)
+    // The connected pill, All and the five categories.
+    expect(screen.getAllByRole('radio')).toHaveLength(7)
   })
 
   it('reads the arrows the other way round in right-to-left', async () => {
@@ -570,7 +591,7 @@ describe('ConnectApps: connecting', () => {
     const trigger = screen.getByRole('button', { name: 'Connected, Google Drive' })
     expect(focused()).toBe(trigger)
     expect(trigger.closest('li')!.getAttribute('data-status')).toBe('connected')
-    expect(screen.getByRole('button', { name: /^3 connected: Google Drive, Notion, GitHub/ })).toBeTruthy()
+    expect(pill().getAttribute('aria-label')).toBe('3 connected: Google Drive, Notion, GitHub')
     expect(status().textContent).toBe('Connected Google Drive')
   })
 
@@ -589,12 +610,12 @@ describe('ConnectApps: connecting', () => {
     await user.click(busy)
     expect(screen.queryByRole('menu')).toBeNull()
     // Still counted while it disconnects.
-    expect(screen.getByRole('button', { name: /^2 connected/ })).toBeTruthy()
+    expect(pill().textContent).toBe('2 connected')
 
     await disconnect.settle()
     const connect = screen.getByRole('button', { name: 'Connect Notion' })
     expect(focused()).toBe(connect)
-    expect(screen.getByRole('button', { name: /^1 connected: GitHub/ })).toBeTruthy()
+    expect(pill().getAttribute('aria-label')).toBe('1 connected: GitHub')
     expect(status().textContent).toBe('Disconnected Notion')
     expect(disconnect.fn).toHaveBeenCalledTimes(1)
   })
@@ -639,7 +660,7 @@ describe('ConnectApps: connecting', () => {
     expect(alert().textContent).toBe('Couldn’t disconnect Notion')
     expect(describedBy(retry)).toBe('Couldn’t disconnect Notion')
     // Still connected as far as anyone can tell.
-    expect(screen.getByRole('button', { name: /^2 connected/ })).toBeTruthy()
+    expect(pill().textContent).toBe('2 connected')
     await waitFor(() => expect(focused()).toBe(retry))
 
     await user.click(retry)
@@ -840,37 +861,61 @@ describe('ConnectApps: composed body', () => {
 })
 
 describe('ConnectApps: the Connected filter', () => {
-  it('turns on from the summary: a checked Connected chip, the connected rows, onConnectedClick first', async () => {
+  it('turns on from the pill: checked, the tab stop, the connected rows, onConnectedClick first', async () => {
     const onConnectedClick = vi.fn()
     const onCategoryChange = vi.fn()
     const { user } = renderWithSatin(inPlace({ onConnectedClick, onCategoryChange, onDisconnect: resolved }))
-    await user.click(screen.getByRole('button', { name: /^2 connected/ }))
+    await user.click(pill())
     expect(onConnectedClick).toHaveBeenCalledTimes(1)
     expect(onConnectedClick.mock.calls[0][0].type).toBe('click')
     expect(onCategoryChange).toHaveBeenLastCalledWith('connected')
-    expect(checkedRadio()).toBe(radio('Connected'))
+    expect(checkedRadio()).toBe(pill())
+    expect(pill().hasAttribute('data-selected')).toBe(true)
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([0, -1, -1, -1, -1])
     expect(rowNames(screen.getByRole('list', { name: 'Results' }))).toEqual(['Notion', 'GitHub'])
     await waitFor(() => expect(status().textContent).toBe('2 apps'))
-    // All turns it off, and its chip goes.
+    // All turns it off; the pill stays while anything is connected.
     await user.click(radio('All'))
-    expect(screen.queryByRole('radio', { name: 'Connected' })).toBeNull()
+    expect(checkedRadio()).toBe(radio('All'))
+    expect(pill().getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('picks the pill from the keyboard too', async () => {
+    const onConnectedClick = vi.fn()
+    const { user } = renderWithSatin(inPlace({ onConnectedClick }))
+    act(() => radio('All').focus())
+    await user.keyboard('{ArrowLeft}')
+    expect(focused()).toBe(pill())
+    await user.keyboard('{Enter}')
+    expect(onConnectedClick).toHaveBeenCalledTimes(1)
+    expect(checkedRadio()).toBe(pill())
   })
 
   it('stays off when onConnectedClick calls preventDefault', async () => {
     const onCategoryChange = vi.fn()
     const { user } = renderWithSatin(inPlace({ onCategoryChange, onConnectedClick: (event) => event.preventDefault() }))
-    await user.click(screen.getByRole('button', { name: /^2 connected/ }))
+    await user.click(pill())
     expect(onCategoryChange).not.toHaveBeenCalled()
     expect(checkedRadio()).toBe(radio('All'))
-    expect(screen.queryByRole('radio', { name: 'Connected' })).toBeNull()
   })
 
   it('is cleared by Clear filters', async () => {
     const { user } = renderWithSatin(inPlace({ defaultCategory: 'connected', defaultQuery: 'zzz' }))
-    expect(checkedRadio()).toBe(radio('Connected'))
+    expect(checkedRadio()).toBe(pill())
     await user.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(checkedRadio()).toBe(radio('All'))
-    expect(screen.queryByRole('radio', { name: 'Connected' })).toBeNull()
+  })
+
+  it('keeps the picked pill at "0 connected" until another chip is picked, then drops it and the divider', async () => {
+    const { user } = renderWithSatin(inPlace({ items: withStatus({ notion: undefined, github: undefined }), defaultCategory: 'connected' }))
+    expect(pill().textContent).toBe('0 connected')
+    expect(pill().getAttribute('aria-label')).toBe('0 connected')
+    expect(checkedRadio()).toBe(pill())
+    expect(pill().tabIndex).toBe(0)
+    expect(pill().querySelector('[aria-hidden="true"]')).toBeNull()
+    await user.click(radio('All'))
+    expect(screen.queryByRole('radio', { name: /connected/ })).toBeNull()
+    expect(document.querySelector('[data-slot="connect-apps-filters"] [data-slot="separator"]')).toBeNull()
   })
 
   /** Disconnects a row through its menu and waits until it's gone. */
@@ -893,6 +938,9 @@ describe('ConnectApps: the Connected filter', () => {
     await disconnectRow(user, 'Notion', disconnect)
     await waitFor(() => expect(focused()).toBe(search()))
     expect(screen.getByText('No apps found')).toBeTruthy()
+    // The pill stays picked, at 0, so the chips keep their tab stop.
+    expect(checkedRadio()).toBe(pill())
+    expect(pill().textContent).toBe('0 connected')
   })
 
   it('moves focus on even when Disconnect settles before the menu hands focus back', async () => {
@@ -1069,7 +1117,7 @@ describe('ConnectApps: labels', () => {
     expect(screen.getByRole('list', { name: 'Ten Mac' })).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Inne aplikacje' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Pokaż wszystkie, Polecane' }).textContent).toBe('Pokaż wszystkie')
-    expect(screen.getByRole('button', { name: 'Połączone: 2 (Notion, GitHub)' }).textContent).toBe('Połączone: 2')
+    expect(screen.getByRole('radio', { name: 'Połączone: 2 (Notion, GitHub)' }).textContent).toBe('Połączone: 2')
     expect(screen.getByRole('button', { name: 'Połącz Gmail' }).textContent).toBe('Połącz')
     expect(screen.getByRole('button', { name: 'Otwórz ustawienia Location' })).toBeTruthy()
     expect(screen.getByText('Umiejętność')).toBeTruthy()

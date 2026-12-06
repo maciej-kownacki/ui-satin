@@ -1,7 +1,5 @@
 import * as React from 'react'
-import { ArrowUpRight, ViewGrid } from 'iconoir-react'
-import { Button } from '@uisatin/ui/button'
-import { ConnectApps } from '@uisatin/pro/connect-apps'
+import { ConnectApps, type ConnectAppsItem } from '@uisatin/pro/connect-apps'
 import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
 import { catalogue, categories, connect, connectedAtStart, disconnect } from './connect-apps-data'
 
@@ -33,16 +31,9 @@ export const controls: ShowcaseControl[] = [
 
 const none = new Set<string>()
 
-/** The toolbar's link: a secondary pill out to the templates, as in the design. */
-const botTemplates = (
-  <Button variant="secondary" shape="rounded" asChild>
-    <a href="#">
-      <ViewGrid />
-      Bot templates
-      <ArrowUpRight />
-    </a>
-  </Button>
-)
+/** Discord's last attempt failed, so its row starts at Retry; retrying works. */
+const withFailure = (items: ConnectAppsItem[]) =>
+  items.map((item) => (item.id === 'discord' ? { ...item, status: 'error' as const } : item))
 
 const itemsCode = (connected: boolean) => {
   const on = (id: string) => (connected && ['notion', 'github', 'figma'].includes(id) ? ", status: 'connected'" : '')
@@ -50,8 +41,10 @@ const itemsCode = (connected: boolean) => {
   { id: 'google-drive', name: 'Google Drive', description: 'Find and attach files', logo: <BrandLogo icon={siGoogledrive} />, category: 'storage', section: 'recommended' },
   { id: 'gmail', name: 'Gmail', description: 'Read, search and send email', logo: <BrandLogo icon={siGmail} />, category: 'communication', section: 'recommended' },
   { id: 'notion', name: 'Notion', description: 'Search pages and databases', logo: <BrandLogo icon={siNotion} mono />, category: 'productivity', section: 'recommended'${on('notion')} },
+  // The last attempt failed: the row shows Retry, which runs onConnect again.
+  { id: 'discord', name: 'Discord', description: 'Read and post in channels', logo: <BrandLogo icon={siDiscord} />, category: 'communication', section: 'recommended', status: 'error' },
   { id: 'github', name: 'GitHub', description: 'Issues, pull requests and code', logo: <BrandLogo icon={siGithub} mono />, category: 'developer-tools', section: 'recommended'${on('github')} },
-  { id: 'messages', name: 'Messages', description: 'Read and reply to texts', logo: <BrandLogo icon={siImessage} mono />, category: 'mac', section: 'this-mac' },
+  { id: 'messages', name: 'Messages', description: 'Read and reply to texts', logo: <BrandLogo icon={siImessage} />, category: 'mac', section: 'this-mac' },
   // A system permission rather than an account: "Open settings" calls onOpenSettings.
   { id: 'location', name: 'Location', description: 'Find places near you', logo: <MapPin className="text-text-default" />, category: 'mac', section: 'this-mac', action: 'settings' },
   // In no section: listed under "More apps".
@@ -77,23 +70,13 @@ function code(v: Record<string, string>) {
     'onConnect={(item) => post(`/api/integrations/${item.id}`)}',
     "onDisconnect={(item) => post(`/api/integrations/${item.id}`, 'DELETE')}",
     'onOpenSettings={(item) => location.assign(`/settings/privacy/${item.id}`)}',
-    `toolbarAction={
-  <Button variant="secondary" shape="rounded" asChild>
-    <a href="/templates">
-      <ViewGrid />
-      Bot templates
-      <ArrowUpRight />
-    </a>
-  </Button>
-}`,
   ]
-  return `import { ArrowUpRight, MapPin, Sparks, ViewGrid } from 'iconoir-react'
-import { si1password, siFigma, siGithub, siGmail, siGoogledrive, siImessage, siNotion, type SimpleIcon } from 'simple-icons'
-import { Button } from '@uisatin/ui/button'
+  return `import { MapPin, Sparks } from 'iconoir-react'
+import { si1password, siDiscord, siFigma, siGithub, siGmail, siGoogledrive, siImessage, siNotion, type SimpleIcon } from 'simple-icons'
 import { ConnectApps, type ConnectAppsCategory, type ConnectAppsItem } from '@uisatin/pro/connect-apps'
 
-// Satin ships no brand marks: the app brings each logo. A mark under 3:1 on the
-// tile in light or dark (black, near-black, very pale) takes the text colour.
+// Satin ships no brand marks: the app brings each logo, in the brand's own colour.
+// A black (or white) mark takes the text colour, the brand's own inverse in dark mode.
 function BrandLogo({ icon, mono = false }: { icon: SimpleIcon; mono?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={mono ? 'text-text-default' : undefined}>
@@ -155,7 +138,7 @@ function Preview({ v }: { v: Record<string, string> }) {
 
   const inline = v.shell === 'inline'
   const sheet = v.shell === 'sheet'
-  const items = React.useMemo(() => catalogue(v.connected === '3' ? connectedAtStart : none), [v.connected])
+  const items = React.useMemo(() => withFailure(catalogue(v.connected === '3' ? connectedAtStart : none)), [v.connected])
 
   return (
     <div className="relative -mx-10 -my-6 grid h-[600px] min-w-0 flex-1 place-items-center self-stretch px-4">
@@ -181,7 +164,6 @@ function Preview({ v }: { v: Record<string, string> }) {
           onConnect={connect}
           onDisconnect={disconnect}
           onOpenSettings={() => {}}
-          toolbarAction={botTemplates}
           className={inline ? 'h-[560px]' : undefined}
         />
       )}

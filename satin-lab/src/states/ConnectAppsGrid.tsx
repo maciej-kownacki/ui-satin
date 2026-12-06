@@ -5,11 +5,11 @@ import { catalogue, categories, connectedAtStart } from '../demos/connect-apps-d
 
 /**
  * Every Connect apps state, one panel per row, rendered in place (`trigger={null}`) so the page
- * needs no clicks: nothing and three connected, a chip picked, a category picked in More, a
- * search with matches, one with none, a section expanded, each row status, a failed disconnect,
+ * needs no clicks: nothing and three connected, a chip picked, a category picked in More, the
+ * connected pill picked (also at 0), a search with matches, one with none, a section expanded, each row status, a failed disconnect,
  * loading, a phone-wide panel, right to left and the disabled default trigger. Nothing here
- * connects for real: Connect resolves at once. The Sheet's own chrome (grip, summary row, the
- * toolbar action under the search) is on the docs page: Shell = Sheet.
+ * connects for real: Connect resolves at once. The Sheet's own chrome (grip, one-column rows) is
+ * on the docs page: Shell = Sheet.
  */
 const none = new Set<string>()
 const all = catalogue()
@@ -81,6 +81,7 @@ const rows: Row[] = [
   { name: 'Chip picked: Productivity', props: { defaultCategory: 'productivity' } },
   { name: 'More picked: Storage', props: { defaultCategory: 'storage' } },
   { name: 'Connected filter', props: { defaultCategory: 'connected' } },
+  { name: 'Connected pill picked, none left: "0 connected"', props: { items: catalogue(none), defaultCategory: 'connected' } },
   { name: 'Search with matches', props: { defaultQuery: 'google' } },
   { name: 'Search for a skill', props: { defaultQuery: 'skill' } },
   { name: 'No matches, Clear filters', props: { defaultQuery: 'Salesforce' } },

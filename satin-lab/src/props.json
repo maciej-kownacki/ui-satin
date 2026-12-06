@@ -3354,7 +3354,7 @@
           "name": "onCategoryChange",
           "type": "(category: ConnectAppsCategoryValue) => void",
           "required": false,
-          "description": "Called when a chip, the More menu, the summary or Clear filters changes the filter."
+          "description": "Called when a chip (the connected pill too), the More menu or Clear filters changes the filter."
         },
         {
           "name": "expandedSections",
@@ -3403,13 +3403,13 @@
           "name": "onConnectedClick",
           "type": "(event: React.MouseEvent<HTMLButtonElement>) => void",
           "required": false,
-          "description": "Runs when \"N connected\" is pressed; call `event.preventDefault()` to keep the Connected filter off."
+          "description": "Runs when the \"N connected\" pill is pressed; call `event.preventDefault()` to keep the Connected filter off."
         },
         {
           "name": "toolbarAction",
           "type": "React.ReactNode",
           "required": false,
-          "description": "Beside the search field: a Button, say a link to templates."
+          "description": "An optional slot beside the search field (under it in the Sheet), for a Button."
         },
         {
           "name": "trigger",
@@ -3503,7 +3503,7 @@
       "props": []
     },
     "ConnectAppsFilters": {
-      "description": "The filter chips: a radiogroup of All, the visible categories and, while it's on, Connected; then the More menu for the rest. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End move focus, Enter or Space picks. Other props, `ref` included, go to the row around them.",
+      "description": "The filter chips: a radiogroup of the connected pill (while anything is connected, or while it is picked) and a divider, then All and the visible categories; then the More menu for the rest. The picked chip is the tab stop (All when the pick is in More); arrows, Home and End move focus across every radio, the pill included, Enter or Space picks. Other props, `ref` included, go to the row around them.",
       "type": "ConnectAppsFiltersProps",
       "extends": [
         "React.ComponentProps<'div'>"
