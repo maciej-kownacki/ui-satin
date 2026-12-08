@@ -914,8 +914,8 @@ export function ConnectAppsContent({ children, className, ...props }: ConnectApp
 export interface ConnectAppsSearchProps extends React.ComponentProps<'div'> {}
 
 /**
- * The search field (`type="search"`, named "Search across apps and skills"), with "/" as its
- * hint while the shortcut is on, and ConnectApps' `toolbarAction` beside it (under it in the
+ * The search field (`type="search"`, named "Search across apps and skills"; "/" focuses it while
+ * the shortcut is on, with no visible hint), and ConnectApps' `toolbarAction` beside it (under it in the
  * Sheet, so the field keeps the width). Escape with text in the field clears it, and the dialog
  * stays open; with the field empty Escape closes as usual.
  *
@@ -939,8 +939,6 @@ export function ConnectAppsSearch({ className, ...props }: ConnectAppsSearchProp
         aria-label={labels.searchAppsAndSkills}
         placeholder={labels.searchAppsAndSkills}
         aria-keyshortcuts={searchShortcut ? '/' : undefined}
-        // A visual hint only; the field's aria-keyshortcuts says it.
-        trailingText={searchShortcut ? <span aria-hidden>/</span> : undefined}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         onKeyDown={(event) => {
