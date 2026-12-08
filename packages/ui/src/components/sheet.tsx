@@ -15,7 +15,9 @@ import { useSatinLabels } from './labels'
  * button 7px from the top-right corner). Both are bg/card with a
  * border/subtle edge on the open side and the shadcn `lg` shadow, 16px in and 16px between a
  * header (14px medium title over a 13px muted description, 2px apart), the content and a
- * right-aligned footer of buttons 8px apart (on the bottom sheet they share the width).
+ * right-aligned footer of buttons 8px apart (on the bottom sheet they share the width). The header
+ * and the content's box carry `data-slot` (`sheet-header`, `sheet-body`), so a sheet whose content
+ * runs edge to edge can drop the side padding from its `className` and keep the header's.
  *
  * Built on the Radix Dialog: focus moves in on open and back to the trigger on close; Escape,
  * the backdrop or the handle closes it. It slides in over 250 ms on ease-out and out over 200.
@@ -106,14 +108,18 @@ export function Sheet({
             </DialogPrimitive.Close>
           )}
 
-          <div className={cn('flex flex-col gap-0.5', side !== 'bottom' && 'pe-8')}>
+          <div data-slot="sheet-header" className={cn('flex flex-col gap-0.5', side !== 'bottom' && 'pe-8')}>
             <DialogPrimitive.Title className="text-base leading-[21px] font-medium text-text-default">{title}</DialogPrimitive.Title>
             {description ? (
               <DialogPrimitive.Description className="text-sm text-text-muted">{description}</DialogPrimitive.Description>
             ) : null}
           </div>
 
-          {children != null && <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>}
+          {children != null && (
+            <div data-slot="sheet-body" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              {children}
+            </div>
+          )}
 
           {footer && (
             <div className={cn('flex shrink-0 items-center justify-end gap-2', side === 'bottom' && '*:flex-1')}>{footer}</div>

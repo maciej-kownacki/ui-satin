@@ -1,0 +1,34 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import Chip from '../../components/Chip.astro'
+import NotificationCenterDemo, { options } from '../../demos/notification-center'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="notification-center">
+  <DocSection item={page('notification-center')} api={api['notification-center']}>
+    <NotificationCenterDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="when-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="when-title" class="text-lg font-medium text-text-default">When to use it</h2>
+      <p class="text-base leading-6 text-text-muted">
+        It is the panel behind a bell in the app's header: everything the app has for the person, kept until they read or
+        archive it. One card about one thing is a <Chip>Notification</Chip>; a few cards that come and go on their own are a
+        <Chip>NotificationStack</Chip>. The demo is a sales rep's inbox, but the same panel fits a recruiter ("Tara Mendes
+        applied", "Interview in 1 hour") or a shop's back office ("Refund of $49 approved", "Order #1842 shipped").
+      </p>
+      <p class="text-base leading-6 text-text-muted">
+        Keep the items in your state and pass them back: <Chip>onRead</Chip>, <Chip>onReadAll</Chip> and
+        <Chip>onArchive</Chip> say what happened, and the panel shows it at once, so a toast with Undo can put things back.
+        Prepend a new item with a new <Chip>id</Chip> and the newest <Chip>at</Chip> and it fades in at the top and is read
+        out, even with the panel closed. Add your own tabs with a <Chip>filter</Chip>, like Mentions, and group by
+        <Chip>type</Chip> when the day matters less than who sent it.
+      </p>
+    </section>
+  </DocSection>
+</Docs>

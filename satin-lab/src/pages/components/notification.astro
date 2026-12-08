@@ -1,16 +1,31 @@
 ---
 import Docs from '../../layouts/Docs.astro'
 import DocSection from '../../components/DocSection.astro'
+import Chip from '../../components/Chip.astro'
 import NotificationDemo, { options } from '../../demos/notification'
+import NotificationListDemo, { options as listOptions } from '../../demos/notification-list'
 import { api } from '../../api'
 import { page } from '../../nav'
 import { highlight } from '../../lib/highlight'
 
 const codeHtml = await highlight(options)
+const listHtml = await highlight(listOptions)
 ---
 
 <Docs current="notification">
   <DocSection item={page('notification')} api={api['notification']}>
     <NotificationDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="in-a-list-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="in-a-list-title" class="text-lg font-medium text-text-default">In a list</h2>
+      <p class="text-base leading-6 text-text-muted">
+        In a panel or an inbox, <Chip>variant="plain"</Chip> drops the card's surface and lets the title and the description each run to two lines.
+        <Chip>time</Chip> takes a <Chip>RelativeTime</Chip>, and <Chip>unread</Chip> puts a dot after the time; set it to <Chip>false</Chip>
+        rather than leaving it out, so marking a row read fades the dot out and mutes the title. With <Chip>href</Chip> (or
+        <Chip>onClick</Chip>) the whole row is the link, while <Chip>actions</Chip>, like a ⋯ menu, and the close button stay
+        their own controls. Open a row or choose Mark as read to clear its dot.
+      </p>
+      <NotificationListDemo client:load codeHtml={listHtml} />
+    </section>
   </DocSection>
 </Docs>

@@ -1,0 +1,149 @@
+/*
+ * Notification center (components/notification-center.tsx). Opacity and transform only:
+ *
+ * - A new notification (data-entering, set for --duration-base by the component) fades in from
+ *   4px above its place on --ease-out. The rows below it move down at once.
+ * - An archived one (data-leaving) slides 24px toward the end of the line (right in LTR, left in
+ *   RTL) and fades out over --duration-base on --ease-out, then the component takes it away and
+ *   the rows below move up at once. The list clips it sideways (overflow-x hidden).
+ * - Its dust (data-slot notification-center-dust, made by the component on document.body): a
+ *   fixed layer, no pointer events, of 1.5–4px round specks in --text-muted, each fading from its
+ *   own opacity while it drifts toward the end of the line and rises 10–32px, 350–600 ms on
+ *   --ease-out after up to 60 ms. Transform and opacity only. Decorative and longer than 250 ms
+ *   (MOTION.md rule 3): the row itself is gone in --duration-base and nobody waits for the specks.
+ * - One box scrolls the title row, the tab row and the rows. Scrolled, the title row goes up
+ *   with the scroll and fades out over --duration-base on --ease-out (data-scrolled, set by the
+ *   component; opacity only), and the tab row sticks to the top of the box on the panel's
+ *   surface. Mark all as read sticks with it in a box of no height. Nothing animates layout: the
+ *   scroll itself moves them.
+ * - Once the tab row has stuck (data-stuck), a shade under it keeps the rows going under it apart
+ *   from the tabs. Opacity only.
+ * - The tab list starts 12px in, the rows' inset, so the first tab lines up with the panel's title
+ *   and the group headers. It keeps room at its end for Mark all as read, which sits over that
+ *   end of the row (first in the DOM, before the tabs). The component measures the button into
+ *   --satin-notification-center-mark-all.
+ *
+ * Satin's reduced-motion rule (motion.css) cuts the fades; the component also skips them.
+ */
+[data-slot='notification-center-item'] {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+[data-slot='notification-center-item'][data-leaving] {
+  opacity: 0;
+  transform: translateX(24px);
+}
+[data-slot='notification-center-item'][data-leaving]:dir(rtl) {
+  transform: translateX(-24px);
+}
+[data-slot='notification-center-dust'] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-slot='notification-center-dust'] > span {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--text-muted);
+  opacity: 0;
+  animation: satin-notification-center-dust var(--satin-notification-center-dust-duration, 500ms) var(--ease-out)
+    var(--satin-notification-center-dust-delay, 0ms) both;
+}
+@keyframes satin-notification-center-dust {
+  from { opacity: var(--satin-notification-center-dust-opacity, 0.5); transform: none; }
+  to { opacity: 0; transform: translate(var(--satin-notification-center-dust-x, 30px), var(--satin-notification-center-dust-y, -20px)); }
+}
+[data-slot='notification-center-item'][data-entering] {
+  animation: satin-notification-center-enter var(--duration-base) var(--ease-out);
+}
+@keyframes satin-notification-center-enter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+/* Pill tabs 24px high (Tabs' sm pill is 28), their edge 8px from the panel's, as in the uiKit frame.
+   8px over and under them, so stuck to the top they don't touch the panel's edge or the rows. */
+[data-slot='notification-center-list'] [role='tablist'] {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px;
+  background-color: var(--bg-popover);
+}
+[data-slot='notification-center-scroll'][data-shell='sheet'] [role='tablist'] {
+  background-color: var(--bg-card);
+}
+[data-slot='notification-center-list'] [role='tablist'] > * {
+  height: var(--control-height-xs);
+}
+[data-slot='notification-center-list'][data-mark-all] [role='tablist'] {
+  padding-inline-end: calc(var(--satin-notification-center-mark-all, 7.5rem) + 8px);
+}
+/* A row reached with Tab stops clear of the stuck tab row and the fade at the foot. */
+[data-slot='notification-center-scroll'] {
+  scroll-padding-block: calc(var(--control-height-xs) + 16px) 24px;
+}
+[data-slot='notification-center-title'] {
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+[data-slot='notification-center-scroll'][data-scrolled] [data-slot='notification-center-title'] {
+  opacity: 0;
+}
+[data-slot='notification-center-list'] [role='tablist']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 8px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--effect-shadow-sm), transparent);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+[data-slot='notification-center-scroll'][data-stuck] [role='tablist']::after {
+  opacity: 1;
+}
+/* The list's own stop (when it scrolls) draws its ring on the scrolling box, inside its edge,
+   over the stuck tab row. */
+[data-slot='notification-center-scroll']:has([data-slot='notification-center-region']:focus-visible) {
+  outline: 2px solid var(--action-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Rows run edge to edge of the panel, so their hover fill and the controls over it are square. */
+[data-slot='notification-center-item'] [data-slot='notification'] > div,
+[data-slot='notification-center-item'] [data-slot='notification-controls'] {
+  border-radius: 0;
+}
+
+/* Scrolled short of the end, the list fades out at its foot, so a cut row reads as "more below". */
+[data-slot='notification-center-scroll']::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: block;
+  height: 24px;
+  margin-top: -24px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg-popover));
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+[data-slot='notification-center-scroll'][data-shell='sheet']::after {
+  background: linear-gradient(to bottom, transparent, var(--bg-card));
+}
+[data-slot='notification-center-scroll'][data-more]::after {
+  opacity: 1;
+}
+
+/* Inbox density: a 32px picture and a one-line description, so six or seven rows fit the panel. */
+[data-slot='notification-center-item'] [data-slot='notification-media'] {
+  width: 32px;
+  height: 32px;
+}
+[data-slot='notification-center-item'] [data-slot='notification-description'] {
+  -webkit-line-clamp: 1;
+}

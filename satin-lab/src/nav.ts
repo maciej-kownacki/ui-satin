@@ -347,6 +347,13 @@ export const allNav: NavGroup[] = [
       { id: 'link', title: 'Link', href: '/components/link', description: 'Text that goes somewhere, calm in a paragraph, marked when it leaves the site.' },
       { id: 'list', title: 'List', href: '/components/list', description: 'Rows of people, files or settings, each with a title, meta and actions.' },
       { id: 'notification', title: 'Notification', href: '/components/notification', description: 'A card for something the app did or heard about, with a picture, a badge and a close on its corner.' },
+      {
+        id: 'notification-center',
+        title: 'Notification center',
+        href: '/components/notification-center',
+        description: 'The bell and the inbox it opens: All and Unread tabs, rows grouped by day, mark read and archive.',
+        edition: 'pro',
+      },
       { id: 'pagination', title: 'Pagination', href: '/components/pagination', description: 'Moves through a long list one page at a time.' },
       {
         id: 'popover-group',
@@ -465,6 +472,7 @@ export const allNav: NavGroup[] = [
 export const unreleased = new Set<string>([
   'scheduler',
   'connect-apps',
+  'notification-center',
 ])
 
 /**
