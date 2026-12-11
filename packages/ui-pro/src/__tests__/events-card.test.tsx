@@ -400,9 +400,31 @@ describe('EventsCard event details', () => {
     expect(dialog.querySelector('[data-slot="event-popover-more"]')!.textContent).toBe('+4 more')
     const note = dialog.querySelector('[data-slot="event-popover-note"]')!
     expect(note.textContent).toContain('onboarding flows')
-    expect(note.className).toContain('line-clamp-2')
-    // The header's bar in the event's tone.
-    expect(dialog.querySelector('[data-slot="event-popover-bar"]')!.getAttribute('data-tone')).toBe('sky')
+    // In a card, cut at two lines; no tone bar in the header (the row has it).
+    expect(note.firstElementChild!.className).toContain('line-clamp-2')
+    expect(dialog.querySelector('[data-slot="event-popover-bar"]')).toBeNull()
+    // The note comes after where the event is, before the attendees.
+    const order = [...dialog.querySelectorAll('[data-slot="event-popover-where"], [data-slot="event-popover-note"], [data-slot="event-popover-attendees"]')].map((el) => el.getAttribute('data-slot'))
+    expect(order).toEqual(['event-popover-where', 'event-popover-note', 'event-popover-attendees'])
+  })
+
+  it('opens a long note with Show more and closes it with Show less', async () => {
+    // jsdom has no layout: make the note's text taller than its box so it counts as cut.
+    const spy = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.className.includes('line-clamp-2') ? 80 : 0
+    })
+    const { user } = renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} note="A long note that runs past two lines." />)
+    const toggle = screen.getByRole('button', { name: 'Show more' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: 'Show less' }).getAttribute('aria-expanded')).toBe('true')
+    expect(document.querySelector('[data-slot="event-popover-note"] [data-expanded]')!.className).not.toContain('line-clamp-2')
+    spy.mockRestore()
+  })
+
+  it('shows no toggle for a note that fits', () => {
+    renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} note="Short." />)
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   })
 
   it('closes on Escape and on its close button, focus back on the row', async () => {

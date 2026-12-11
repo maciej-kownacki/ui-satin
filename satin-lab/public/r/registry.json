@@ -3058,8 +3058,7 @@
         "https://uisatin.dev/r/dot.json",
         "https://uisatin.dev/r/empty-state.json",
         "https://uisatin.dev/r/labels.json",
-        "https://uisatin.dev/r/popover.json",
-        "https://uisatin.dev/r/separator.json"
+        "https://uisatin.dev/r/popover.json"
       ],
       "docs": "Events card docs: https://uisatin.dev/components/events-card",
       "meta": {

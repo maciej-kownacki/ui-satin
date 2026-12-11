@@ -13,7 +13,6 @@ import { EmptyState } from '@uisatin/ui/empty-state'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { PopoverPanel } from '@uisatin/ui/popover'
-import { Separator } from '@uisatin/ui/separator'
 
 /**
  * EventsCard: the next few events from a calendar, as a card for a dashboard or an agent's
@@ -36,7 +35,7 @@ import { Separator } from '@uisatin/ui/separator'
  *   and `joinUrl` on an item in `events`): the row becomes a button that opens a popover below it,
  *   Popover's 320px surface with the tone's bar and title, when (the full date, then the time),
  *   where (the venue's mark and name, the location, "Join" for a call), the attendees (24px faces,
- *   full names, a muted role; three, then "+N more"), a note under a rule (two lines at most) and
+ *   full names, a muted role; three, then "+N more"), a note in a card (two lines, then "Show more") and
  *   the row's `href` as "Open in calendar". `EventPopover` is the same popover on any trigger.
  * - A featured row (`EventsCardFeatured`, passed as the card's `featured`): a panel on Banner's
  *   mesh the full width of the card's content, under the title and above the days, with a 32px
@@ -95,6 +94,9 @@ export const eventsCardLabels = {
   eventsCardMoreAttendees: (count: number) => `+${count} more`,
   eventsCardJoin: 'Join',
   eventsCardOpenInCalendar: 'Open in calendar',
+  /** The note's toggle when it runs past two lines. */
+  eventsCardShowMore: 'Show more',
+  eventsCardShowLess: 'Show less',
 }
 
 type EventsCardLabels = typeof eventsCardLabels
@@ -311,7 +313,7 @@ export interface EventPopoverDetails {
   joinUrl?: string
   /** Everyone invited: the first three listed, then "+N more". */
   attendees?: EventsCardAttendee[]
-  /** A muted note under a rule, cut at two lines. */
+  /** A note in a bg/muted card under where the event is, cut at two lines with "Show more". */
   note?: React.ReactNode
   /** The event in the calendar: an "Open in calendar" link at the foot. */
   href?: string
@@ -348,6 +350,39 @@ function AttendeeAvatar({ attendee }: { attendee: EventsCardAttendee }) {
 }
 
 /** An icon or mark in a 20px line, beside a fact's first line. */
+/**
+ * The note in a bg/muted card under where the event is: two lines, then "Show more" opens the
+ * rest in place ("Show less" closes it). The toggle shows only when the note runs past two lines.
+ */
+function EventNote({ note }: { note: React.ReactNode }) {
+  const labels = useLabels()
+  const textRef = React.useRef<HTMLDivElement>(null)
+  const textId = React.useId()
+  const [expanded, setExpanded] = React.useState(false)
+  const [overflows, setOverflows] = React.useState(false)
+  React.useLayoutEffect(() => {
+    const el = textRef.current
+    if (el && !expanded) setOverflows(el.scrollHeight > el.clientHeight + 1)
+  }, [note, expanded])
+  return (
+    <div data-slot="event-popover-note" className="flex flex-col items-start gap-0.5 rounded-lg bg-bg-muted px-2.5 pt-2 pb-1">
+      <div
+        ref={textRef}
+        id={textId}
+        data-expanded={expanded ? '' : undefined}
+        className={cn('text-sm leading-5 break-words text-text-default', !expanded && 'line-clamp-2')}
+      >
+        {note}
+      </div>
+      {(overflows || expanded) && (
+        <Button variant="tertiary" size="xs" aria-expanded={expanded} aria-controls={textId} onClick={() => setExpanded((v) => !v)} className="-ms-1.5">
+          {expanded ? labels.eventsCardShowLess : labels.eventsCardShowMore}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 const factIcon = 'flex h-5 shrink-0 items-center *:size-4'
 
 export interface EventPopoverPanelProps extends EventPopoverDetails, Omit<React.ComponentProps<'div'>, 'title'> {
@@ -357,10 +392,10 @@ export interface EventPopoverPanelProps extends EventPopoverDetails, Omit<React.
 
 /**
  * The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you
- * anchor yourself). Popover's surface, 320px: the tone's bar and the title with a close button,
+ * anchor yourself). Popover's surface, 320px: the title (no tone bar) with a close button,
  * when (the full date, then the time or "All day"), where (the venue's mark and name, the
  * location, "Join" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted
- * `role`; three, then "+N more"), the `note` under a rule (two lines at most) and "Open in
+ * `role`; three, then "+N more"), the `note` in a card (two lines, then "Show more") and "Open in
  * calendar" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by
  * the title).
  */
@@ -397,12 +432,9 @@ export function EventPopoverPanel({
   const more = (attendees?.length ?? 0) - shown.length
 
   const header = (
-    // The bar matches the row's; the title leaves room for the close button.
-    <span className={cn('flex items-stretch gap-2', onClose && 'pe-7')}>
-      <span aria-hidden data-tone={tone} data-slot="event-popover-bar" className="my-0.5 w-[3px] shrink-0 rounded-full bg-tone-fg" />
-      {/* A step up from the panel's 13px title: the event's name is what the popover is about. */}
-      <span className="min-w-0 text-base leading-6 break-words">{title}</span>
-    </span>
+    // A step up from the panel's 13px title: the event's name is what the popover is about. No tone
+    // bar: the popover opens from its row, which has one. The title leaves room for the close button.
+    <span className={cn('block min-w-0 text-base leading-6 break-words', onClose && 'pe-7')}>{title}</span>
   )
 
   const body = (
@@ -435,6 +467,7 @@ export function EventPopoverPanel({
           </div>
         )}
       </div>
+      {note != null && <EventNote note={note} />}
       {attendees !== undefined && attendees.length > 0 && (
         <div data-slot="event-popover-attendees" className="flex flex-col gap-2">
           <p id={attendeesId} className="text-xs leading-4 text-text-muted">
@@ -455,14 +488,6 @@ export function EventPopoverPanel({
             </p>
           )}
         </div>
-      )}
-      {note != null && (
-        <>
-          <Separator />
-          <div data-slot="event-popover-note" className="line-clamp-2 text-sm leading-5 break-words text-text-muted">
-            {note}
-          </div>
-        </>
       )}
       {(href !== undefined || hasJoin) && (
         // Sticky at the bottom of the scrolling body, so its buttons stay in view however much is
@@ -527,7 +552,7 @@ interface FloatingProps {
 /** The panel in Radix's Popover Content: positioned, flipped and shifted to stay 8px inside the viewport. */
 function FloatingPanel({
   side = 'bottom',
-  align = 'start',
+  align = 'end',
   sideOffset = 8,
   container,
   opened,
@@ -590,7 +615,7 @@ export interface EventPopoverProps extends EventPopoverDetails, FloatingProps, O
 /**
  * An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is
  * coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below
- * the trigger, aligned to its start by default (`side`, `align`), flipped and shifted to stay
+ * the trigger, aligned to its end by default (`side`, `align`), flipped and shifted to stay
  * inside the viewport. Escape, a press outside and the close button close it, and focus goes
  * back to the trigger. Other props, `ref` included, go to the panel's `div`.
  */
@@ -778,7 +803,7 @@ export interface EventsCardEventPopoverProps
 /**
  * The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time,
  * venue, location and `href` (as "Open in calendar"), plus what only the popover shows, the
- * `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its start by
+ * `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its end by
  * default. Other props, `ref` included, go to the panel's `div`.
  */
 export function EventsCardEventPopover({ joinUrl, attendees, note, ...props }: EventsCardEventPopoverProps) {

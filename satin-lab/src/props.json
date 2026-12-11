@@ -5693,7 +5693,7 @@
       ]
     },
     "EventPopoverPanel": {
-      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the tone's bar and the title with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, \"Join\" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted `role`; three, then \"+N more\"), the `note` under a rule (two lines at most) and \"Open in calendar\" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
+      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the title (no tone bar) with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, \"Join\" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted `role`; three, then \"+N more\"), the `note` in a card (two lines, then \"Show more\") and \"Open in calendar\" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
       "type": "EventPopoverPanelProps",
       "extends": [
         "EventPopoverDetails",
@@ -5709,7 +5709,7 @@
       ]
     },
     "EventPopover": {
-      "description": "An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below the trigger, aligned to its start by default (`side`, `align`), flipped and shifted to stay inside the viewport. Escape, a press outside and the close button close it, and focus goes back to the trigger. Other props, `ref` included, go to the panel's `div`.",
+      "description": "An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below the trigger, aligned to its end by default (`side`, `align`), flipped and shifted to stay inside the viewport. Escape, a press outside and the close button close it, and focus goes back to the trigger. Other props, `ref` included, go to the panel's `div`.",
       "type": "EventPopoverProps",
       "extends": [
         "EventPopoverDetails",
@@ -5840,7 +5840,7 @@
       ]
     },
     "EventsCardEventPopover": {
-      "description": "The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time, venue, location and `href` (as \"Open in calendar\"), plus what only the popover shows, the `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its start by default. Other props, `ref` included, go to the panel's `div`.",
+      "description": "The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time, venue, location and `href` (as \"Open in calendar\"), plus what only the popover shows, the `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its end by default. Other props, `ref` included, go to the panel's `div`.",
       "type": "EventsCardEventPopoverProps",
       "extends": [
         "Pick<EventPopoverDetails, 'joinUrl' | 'attendees' | 'note'>",
