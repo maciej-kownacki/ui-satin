@@ -5731,10 +5731,16 @@
           "description": "The bar's colour, one of Badge's tones. Default `brand`."
         },
         {
+          "name": "venue",
+          "type": "EventsCardVenue",
+          "required": false,
+          "description": "Where it happens: a 14px mark after the time (a map pin, Google Meet, Microsoft Teams, Zoom), with the venue's name written out when there is no `location`."
+        },
+        {
           "name": "location",
           "type": "React.ReactNode",
           "required": false,
-          "description": "After the time, muted: a room, \"Google Meet\"."
+          "description": "After the time (and the venue's mark), muted: a room, a meeting link."
         },
         {
           "name": "meta",
@@ -5763,10 +5769,10 @@
       ]
     },
     "EventsCardFeatured": {
-      "description": "A highlighted row among a day's events: a bg/muted panel with a picture, a title, a line and an action. Other props, `ref` included, go to its `li`.",
+      "description": "A highlighted row above the days, the full width of the card's content: a bg/muted panel with a picture, a title, a line, an action and, with `onDismiss`, a close button. Pass it as the card's `featured`. Other props, `ref` included, go to its `div`.",
       "type": "EventsCardFeaturedProps",
       "extends": [
-        "Omit<React.ComponentProps<'li'>, 'title'>"
+        "Omit<React.ComponentProps<'div'>, 'title'>"
       ],
       "props": [
         {
@@ -5784,13 +5790,32 @@
           "name": "media",
           "type": "React.ReactNode",
           "required": false,
-          "description": "A picture on the left, cut to a 48px rounded square: an `<img>`, a video still."
+          "description": "A picture on the left, filling a 48px slot (`object-fit: cover`): an `<img>` of at least 144px for 3x screens, a video still."
+        },
+        {
+          "name": "mediaShape",
+          "type": "'circle' | 'square'",
+          "required": false,
+          "default": "'circle'",
+          "description": "The slot's shape: `circle` for a person's photo, `square` (radius-lg) for a still or a logo. Default `circle`."
         },
         {
           "name": "action",
           "type": "React.ReactNode",
           "required": false,
           "description": "At the end: a Button (\"Start now\"). Under the text when the card is narrow."
+        },
+        {
+          "name": "onDismiss",
+          "type": "() => void",
+          "required": false,
+          "description": "Shows a close button at the row's end, and runs on it: take the row out of `featured` there."
+        },
+        {
+          "name": "dismissLabel",
+          "type": "string",
+          "required": false,
+          "description": "The close button's name. Default: the `dismiss` label (\"Dismiss\")."
         }
       ]
     },
@@ -5838,10 +5863,16 @@
           "description": "More in the header, after the title: a \"See all\" link."
         },
         {
+          "name": "featured",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "An `EventsCardFeatured` under the title, the full width of the card, above the days (or the empty state). Leave it out to hide the row, e.g. from its `onDismiss`."
+        },
+        {
           "name": "events",
           "type": "EventsCardItem[]",
           "required": false,
-          "description": "The events, in any order: grouped by their start's day and sorted. Use the parts as `children` for a featured row."
+          "description": "The events, in any order: grouped by their start's day and sorted."
         },
         {
           "name": "onEventClick",
@@ -5863,10 +5894,17 @@
           "description": "`sm`: 12px in and each date above its events, for a chat or a side panel. Default `md`."
         },
         {
+          "name": "maxHeight",
+          "type": "number | string",
+          "required": false,
+          "default": "400",
+          "description": "The days' height before they scroll inside the card (a number is px); the empty state takes exactly this height. `\"none\"` lets the card grow. Default 400."
+        },
+        {
           "name": "empty",
           "type": "React.ReactNode",
           "required": false,
-          "description": "Shown when there is nothing to list. Default: an EmptyState, \"No upcoming events\"."
+          "description": "Shown when there is nothing to list, centred in `maxHeight`. Default: an EmptyState, \"No upcoming events\"."
         },
         {
           "name": "children",

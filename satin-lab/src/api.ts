@@ -637,9 +637,10 @@ export const api: Record<string, Api> = {
   },
   'events-card': {
     description:
-      'The `EventsCard` component (Satin Pro, `@uisatin/pro/events-card`) lists the next events from a calendar as a card, for a dashboard or inside an agent\'s reply. The shell is Card\'s (bg/popover, border/default, radius-2xl), full width of its container. A title ("Coming up" by default) sits over the days, with tertiary previous and next buttons when `onPrevious` or `onNext` is set. Each day is a group split from the next by a dashed border/default rule: the day\'s number, month and weekday on the left, with a brand dot on today, and its events on the right. An event is a 3px bar in its `tone` (Badge\'s tones, brand by default, as in Scheduler), its title and its time range written in `dateLocale` ("3:00 – 3:45 PM", "All day" with `allDay`), then `location` after the time and `meta` (an AvatarGroup, a Badge) at the row\'s end. With `href` or `onClick` the whole row is the target, with List Item\'s bg/hover and an inset focus ring. Pass `events` and the card groups them by their start\'s day and sorts them (`onEventClick` turns rows without `href` into buttons), or compose `EventsCardDay`, `EventsCardEvent` and `EventsCardFeatured` (a bg/muted row with a picture, a title, a line and an action) yourself. Under 400px of container width, or at `size="sm"`, each date sits above its events. With nothing to show it is an EmptyState, "No upcoming events", or your `empty`. Today is the browser\'s day, worked out after hydration; `today` fixes it. Its words (`eventsCardTitle`, `eventsCardPrevious`, `eventsCardNext`, `eventsCardEmpty`, `eventsCardEmptyDescription`, `eventsCardAllDay`, `eventsCardDay`) are translated with SatinLabels.',
+      'The `EventsCard` component (Satin Pro, `@uisatin/pro/events-card`) lists the next events from a calendar as a card, for a dashboard or inside an agent\'s reply. The shell is Card\'s (bg/popover, border/default, radius-2xl), full width of its container. A title ("Coming up" by default) sits over the days, with tertiary previous and next buttons when `onPrevious` or `onNext` is set. Each day is a group split from the next by a dashed border/default rule: the day\'s number, month and weekday on the left, with a brand dot on today, and its events on the right. An event is a 3px bar in its `tone` (Badge\'s tones, brand by default, as in Scheduler), its title and its time range written in `dateLocale` ("3:00 – 3:45 PM", "All day" with `allDay`), then its `venue` (a 14px mark in text/muted: a map pin for `in-person`, Google Meet, Microsoft Teams or Zoom, with the venue\'s name written out when there is no `location`) and `location` after the time, and `meta` (an AvatarGroup, a Badge) at the row\'s end. With `href` or `onClick` the whole row is the target, with List Item\'s bg/hover and an inset focus ring. Pass `events` and the card groups them by their start\'s day and sorts them (`onEventClick` turns rows without `href` into buttons), or compose `EventsCardDay` and `EventsCardEvent` yourself. `featured` takes an `EventsCardFeatured`: a bg/muted row the full width of the card\'s content, under the title and above the days, with a 48px picture (`object-fit: cover` in a round slot, or a radius-lg square with `mediaShape="square"`), a title, a line, an action and, with `onDismiss`, a tertiary close button; leave `featured` out to hide it. The days scroll inside the card past `maxHeight` (400px by default, `"none"` to grow), the title staying put; while more is below, their last 32px fade out through a mask, the same in Light and Dark. Under 400px of container width, or at `size="sm"`, each date sits above its events. With nothing to show it is an EmptyState, "No upcoming events", or your `empty`, centred in exactly `maxHeight`, so the card is as tall empty as when its days scroll. Today is the browser\'s day, worked out after hydration; `today` fixes it. Its words (`eventsCardTitle`, `eventsCardPrevious`, `eventsCardNext`, `eventsCardEmpty`, `eventsCardEmptyDescription`, `eventsCardAllDay`, `eventsCardDay`) are translated with SatinLabels, along with the venues\' names (`eventsCardInPerson`, `eventsCardGoogleMeet`, `eventsCardTeams`, `eventsCardZoom`); the close button uses Free\'s `dismiss`.',
     props: [
       { name: 'title', type: ['ReactNode', 'null'], default: '"Coming up"' },
+      { name: 'featured', type: ['ReactNode'] },
       { name: 'events', type: ['EventsCardItem[]'] },
       { name: 'onEventClick', type: ['(event: EventsCardItem) => void'] },
       { name: 'onPrevious', type: ['() => void'] },
@@ -649,6 +650,7 @@ export const api: Record<string, Api> = {
       { name: 'actions', type: ['ReactNode'] },
       { name: 'today', type: ['Date', 'string'], default: 'the browser\'s today' },
       { name: 'size', type: ['"md"', '"sm"'], default: '"md"' },
+      { name: 'maxHeight', type: ['number', 'string'], default: '400' },
       { name: 'empty', type: ['ReactNode'] },
       { name: 'day.date', type: ['Date', 'string'] },
       { name: 'day.today', type: ['boolean'] },
@@ -657,6 +659,7 @@ export const api: Record<string, Api> = {
       { name: 'event.end', type: ['Date', 'string'] },
       { name: 'event.allDay', type: ['boolean'], default: 'false' },
       { name: 'event.tone', type: ['"neutral"', '"brand"', '"sky"', '"green"', '"amber"', '"red"', '"fuchsia"', '"plum"'], default: '"brand"' },
+      { name: 'event.venue', type: ['"in-person"', '"google-meet"', '"teams"', '"zoom"'] },
       { name: 'event.location', type: ['ReactNode'] },
       { name: 'event.meta', type: ['ReactNode'] },
       { name: 'event.href', type: ['string'] },
@@ -664,7 +667,10 @@ export const api: Record<string, Api> = {
       { name: 'featured.title', type: ['ReactNode'] },
       { name: 'featured.description', type: ['ReactNode'] },
       { name: 'featured.media', type: ['ReactNode'] },
+      { name: 'featured.mediaShape', type: ['"circle"', '"square"'], default: '"circle"' },
       { name: 'featured.action', type: ['ReactNode'] },
+      { name: 'featured.onDismiss', type: ['() => void'] },
+      { name: 'featured.dismissLabel', type: ['string'], default: '"Dismiss"' },
     ],
   },
   'empty-state': {

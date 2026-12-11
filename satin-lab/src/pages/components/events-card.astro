@@ -21,7 +21,8 @@ const agentHtml = await highlight(agentOptions)
       <p class="text-base leading-6 text-text-muted">
         In a chat column under 400px each date sits above its events, by container query, so the same card fits a reply
         without a prop. <Chip>size="sm"</Chip> also tightens the padding to 12px. Here the agent passes
-        <Chip>events</Chip> as one array; the card groups them by day and sorts them.
+        <Chip>events</Chip> as one array, each with a <Chip>venue</Chip>; the card groups them by day and sorts them.
+        Two days fit the default <Chip>maxHeight</Chip> of 400px, so the reply doesn't scroll.
       </p>
       <EventsCardAgentDemo client:load codeHtml={agentHtml} />
     </section>

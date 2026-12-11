@@ -13,10 +13,11 @@ import {
   type EventsCardItem,
   type EventsCardProps,
   type EventsCardTone,
+  type EventsCardVenue,
 } from '../components/events-card'
 
 const items: EventsCardItem[] = [
-  { id: 'a', title: 'Design review', start: new Date(), end: new Date(), tone: 'sky', href: '/a' },
+  { id: 'a', title: 'Design review', start: new Date(), end: new Date(), tone: 'sky', venue: 'google-meet', href: '/a' },
   { id: 'b', title: <b>Offsite</b>, start: '2026-12-12', allDay: true, location: 'Lisbon', meta: <span /> },
 ]
 
@@ -26,11 +27,14 @@ const noId: EventsCardItem = { title: 'x', start: new Date() }
 const noStart: EventsCardItem = { id: 'x', title: 'x' }
 // @ts-expect-error: no such tone
 const badTone: EventsCardTone = 'teal'
+const venues: EventsCardVenue[] = ['in-person', 'google-meet', 'teams', 'zoom']
+// @ts-expect-error: no such venue
+const badVenue: EventsCardVenue = 'webex'
 
 const cardRef = React.createRef<HTMLDivElement>()
 const dayRef = React.createRef<HTMLLIElement>()
 const eventRef = React.createRef<HTMLLIElement>()
-const featuredRef = React.createRef<HTMLLIElement>()
+const featuredRef = React.createRef<HTMLDivElement>()
 
 export const props: EventsCardProps = {
   events: items,
@@ -40,17 +44,35 @@ export const props: EventsCardProps = {
   previousDisabled: true,
   today: '2026-12-11',
   size: 'sm',
+  maxHeight: 280,
+  featured: <EventsCardFeatured title="Try a demo" onDismiss={() => {}} />,
 }
 
 export const cards = (
   <>
     <EventsCard ref={cardRef} events={items} />
-    <EventsCard title={null} aria-label="Calendar" events={[]} empty={<p>Nothing</p>} />
-    <EventsCard title={<b>This week</b>} actions={<a href="/calendar">See all</a>} today={new Date()}>
+    <EventsCard title={null} aria-label="Calendar" events={[]} empty={<p>Nothing</p>} maxHeight="none" />
+    <EventsCard
+      title={<b>This week</b>}
+      actions={<a href="/calendar">See all</a>}
+      today={new Date()}
+      maxHeight="20rem"
+      featured={
+        <EventsCardFeatured
+          ref={featuredRef}
+          title="Try a demo"
+          description="Two minutes"
+          media={<img alt="" />}
+          mediaShape="square"
+          action={<button />}
+          onDismiss={() => {}}
+          dismissLabel="Hide"
+        />
+      }
+    >
       <EventsCardDay ref={dayRef} date="2026-12-11" today>
-        <EventsCardFeatured ref={featuredRef} title="Try a demo" description="Two minutes" media={<img alt="" />} action={<button />} />
         <EventsCardEvent ref={eventRef} title="Design review" start={new Date()} end={new Date()} tone="green" onClick={(e) => e.currentTarget.blur()} />
-        <EventsCardEvent title="Docs" start="2026-12-11T10:00" href="/docs" target="_blank" location="Room 4" meta={<span />} />
+        <EventsCardEvent title="Docs" start="2026-12-11T10:00" href="/docs" target="_blank" venue="in-person" location="Room 4" meta={<span />} />
       </EventsCardDay>
     </EventsCard>
   </>
@@ -64,6 +86,10 @@ export const noDate = <EventsCardDay />
 export const noEventStart = <EventsCardEvent title="x" />
 // @ts-expect-error: a featured row needs a title
 export const noTitle = <EventsCardFeatured />
+// @ts-expect-error: the media slot is a circle or a square
+export const badShape = <EventsCardFeatured title="x" mediaShape="pill" />
+// @ts-expect-error: no such venue
+export const badEventVenue = <EventsCardEvent title="x" start={new Date()} venue="skype" />
 
 const dayProps: EventsCardDayProps = { date: new Date() }
 const eventProps: EventsCardEventProps = { title: 'x', start: new Date(), allDay: true }
@@ -76,6 +102,7 @@ export const translated = (
     labels={{
       eventsCardTitle: 'Nadchodzące',
       eventsCardEmpty: 'Brak wydarzeń',
+      eventsCardInPerson: 'Na miejscu',
       eventsCardDay: (date, today) => (today ? `${date}, dziś` : date),
     }}
   >
@@ -87,3 +114,5 @@ export const defaults: string = eventsCardLabels.eventsCardAllDay
 void noId
 void noStart
 void badTone
+void venues
+void badVenue

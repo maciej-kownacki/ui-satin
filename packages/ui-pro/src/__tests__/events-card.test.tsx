@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
 import { Button } from '@uisatin/ui/button'
 import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardFeatured, type EventsCardItem } from '../components/events-card'
@@ -82,14 +82,19 @@ describe('EventsCard', () => {
   it('composes days, events and a featured row from parts', async () => {
     const onStart = vi.fn()
     const { user } = renderWithSatin(
-      <EventsCard title="This week" today={at(11, 9)}>
-        <EventsCardDay date="2026-12-11">
+      <EventsCard
+        title="This week"
+        today={at(11, 9)}
+        featured={
           <EventsCardFeatured
             media={<img src="/demo.png" alt="" />}
             title="Try a demo meeting"
             description="See how notes work in two minutes"
             action={<Button size="xs" onClick={onStart}>Start now</Button>}
           />
+        }
+      >
+        <EventsCardDay date="2026-12-11">
           <EventsCardEvent title="Design review" start={at(11, 15)} end={at(11, 15, 45)} onClick={() => {}} />
         </EventsCardDay>
         <EventsCardDay date={at(12, 0)} today>
@@ -99,13 +104,104 @@ describe('EventsCard', () => {
     )
     expect(screen.getByRole('group', { name: 'This week' })).toBeTruthy()
     const featured = document.querySelector('[data-slot="events-card-featured"]')!
-    expect(featured.tagName).toBe('LI')
+    // Above the days, the full width of the card's content: not inside a day's list.
+    expect(featured.tagName).toBe('DIV')
+    expect(featured.closest('ul')).toBeNull()
+    expect(featured.compareDocumentPosition(document.querySelector('[data-slot="events-card-days"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(featured.textContent).toContain('Try a demo meeting')
+    // A person's photo fills a fully round slot by default.
+    expect(featured.querySelector('[data-slot="events-card-featured-media"]')!.getAttribute('data-shape')).toBe('circle')
+    // No close button without onDismiss.
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Start now' }))
     expect(onStart).toHaveBeenCalledTimes(1)
     // `today` on a part wins over the card's.
     expect(screen.getByRole('list', { name: 'Saturday, December 12, today' }).textContent).toContain('All day')
     expect(document.querySelector('[data-slot="events-card-event"][data-tone="amber"]')).toBeTruthy()
+  })
+
+  it('dismisses the featured row with its close button', async () => {
+    function Card() {
+      const [shown, setShown] = React.useState(true)
+      return (
+        <EventsCard
+          events={events}
+          today={at(11, 9)}
+          featured={shown && <EventsCardFeatured title="Try a demo meeting" onDismiss={() => setShown(false)} />}
+        />
+      )
+    }
+    const { user } = renderWithSatin(<Card />)
+    await user.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(document.querySelector('[data-slot="events-card-featured"]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Design review' })).toBeTruthy()
+  })
+
+  it('names the close button with dismissLabel or the dismiss label', () => {
+    renderWithSatin(<EventsCardFeatured title="Invite" onDismiss={() => {}} dismissLabel="Hide invite" />)
+    expect(screen.getByRole('button', { name: 'Hide invite' })).toBeTruthy()
+  })
+
+  it('marks each venue, named next to a location and written out without one', () => {
+    renderWithSatin(
+      <EventsCard
+        today={at(11, 9)}
+        events={[
+          { id: 'meet', title: 'Design review', start: at(11, 15), venue: 'google-meet' },
+          { id: 'teams', title: 'Client call', start: at(11, 16), venue: 'teams' },
+          { id: 'zoom', title: 'Webinar', start: at(11, 17), venue: 'zoom', location: 'zoom.us/j/123' },
+          { id: 'room', title: 'Offsite', start: at(11, 18), venue: 'in-person', location: 'Room 4' },
+          { id: 'none', title: 'Focus', start: at(11, 19) },
+        ]}
+      />,
+    )
+    const marks = [...document.querySelectorAll('[data-slot="events-card-venue"]')]
+    expect(marks.map((m) => m.getAttribute('data-venue'))).toEqual(['google-meet', 'teams', 'zoom', 'in-person'])
+    expect(marks.every((m) => m.tagName.toLowerCase() === 'svg')).toBe(true)
+    // Without a location the name is written out and the mark hidden.
+    expect(marks[0].getAttribute('aria-hidden')).toBe('true')
+    expect(marks[0].parentElement!.textContent).toContain('Google Meet')
+    expect(marks[1].parentElement!.textContent).toContain('Microsoft Teams')
+    // Next to a location the mark is an image named by the venue.
+    expect(screen.getByRole('img', { name: 'Zoom' })).toBe(marks[2])
+    expect(screen.getByRole('img', { name: 'In person' })).toBe(marks[3])
+    expect(marks[3].parentElement!.textContent).toContain('Room 4')
+    const focus = screen.getByText('Focus').closest('li')!
+    expect(focus.querySelector('[data-slot="events-card-venue"]')).toBeNull()
+    expect(focus.textContent).not.toContain('·')
+  })
+
+  it('gives the days and the empty state the same height, maxHeight', () => {
+    const { rerender } = renderWithSatin(<EventsCard events={events} />)
+    const card = () => document.querySelector<HTMLElement>('[data-slot="events-card"]')!
+    const body = () => document.querySelector<HTMLElement>('[data-slot="events-card-body"]')!
+    expect(card().style.getPropertyValue('--satin-events-card-max-height')).toBe('400px')
+    expect(body().className).toContain('max-h-(--satin-events-card-max-height)')
+    expect(body().className).toContain('overflow-y-auto')
+    rerender(<EventsCard events={[]} maxHeight={280} />)
+    expect(card().style.getPropertyValue('--satin-events-card-max-height')).toBe('280px')
+    expect(body().hasAttribute('data-empty')).toBe(true)
+    expect(body().className).toContain('h-(--satin-events-card-max-height)')
+    expect(body().textContent).toContain('No upcoming events')
+    rerender(<EventsCard events={[]} maxHeight="none" />)
+    expect(card().style.getPropertyValue('--satin-events-card-max-height')).toBe('none')
+  })
+
+  it('fades the bottom while more is below, and makes a plain overflowing list a tab stop', () => {
+    const plainEvents = events.map(({ href: _href, ...e }) => e)
+    renderWithSatin(<EventsCard events={plainEvents} />)
+    const body = document.querySelector<HTMLElement>('[data-slot="events-card-body"]')!
+    expect(body.hasAttribute('data-fade-end')).toBe(false)
+    expect(body.hasAttribute('tabindex')).toBe(false)
+    // jsdom has no layout: give the scroller one.
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 600 })
+    Object.defineProperty(body, 'clientHeight', { configurable: true, value: 400 })
+    fireEvent.scroll(body)
+    expect(body.hasAttribute('data-fade-end')).toBe(true)
+    expect(body.getAttribute('tabindex')).toBe('0')
+    body.scrollTop = 240
+    fireEvent.scroll(body)
+    expect(body.hasAttribute('data-fade-end')).toBe(false)
   })
 
   it('shows an empty state with no events, or your own', () => {
@@ -146,10 +242,15 @@ describe('EventsCard', () => {
 
   it.each(['light', 'dark'] as const)('has no axe violations in %s', async (theme) => {
     renderWithSatin(
-      <EventsCard today={at(11, 9)} onPrevious={() => {}} onNext={() => {}}>
+      <EventsCard
+        today={at(11, 9)}
+        onPrevious={() => {}}
+        onNext={() => {}}
+        featured={<EventsCardFeatured title="Try a demo meeting" description="Two minutes" action={<Button size="xs">Start now</Button>} onDismiss={() => {}} />}
+      >
         <EventsCardDay date="2026-12-11">
-          <EventsCardFeatured title="Try a demo meeting" description="Two minutes" action={<Button size="xs">Start now</Button>} />
-          <EventsCardEvent title="Design review" start={at(11, 15)} end={at(11, 15, 45)} href="/review" />
+          <EventsCardEvent title="Design review" start={at(11, 15)} end={at(11, 15, 45)} href="/review" venue="google-meet" />
+          <EventsCardEvent title="Offsite" start={at(11, 17)} venue="in-person" location="Room 4" />
         </EventsCardDay>
       </EventsCard>,
       { theme },

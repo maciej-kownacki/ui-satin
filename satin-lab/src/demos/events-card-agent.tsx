@@ -6,17 +6,18 @@ import { Showcase, type ShowcaseOption } from '../components/Showcase'
 /**
  * Events card (Satin Pro) in an agent's reply: a 360px chat column, the person asks what's
  * coming up and the agent answers with the card built from `events`, which it groups by day
- * and sorts. Under 400px of container each date sits above its events; Small also tightens
- * the padding to 12px. Today is fixed at Friday, December 11, 2026, as on the dashboard demo.
+ * and sorts, each event marked with its venue. Under 400px of container each date sits above
+ * its events; Small also tightens the padding to 12px. Two days fit the default 400px, so the
+ * reply doesn't scroll. Today is fixed at Friday, December 11, 2026, as on the dashboard demo.
  */
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
 const events: EventsCardItem[] = [
-  { id: 'review', title: 'Design review', start: at(11, 15), end: at(11, 15, 45), location: 'Google Meet' },
-  { id: 'standup', title: 'Team standup', start: at(11, 9, 30), end: at(11, 9, 45), tone: 'neutral' },
-  { id: 'one-on-one', title: '1:1 with Athena', start: at(14, 10), end: at(14, 10, 30), tone: 'sky' },
-  { id: 'planning', title: 'Sprint planning', start: at(14, 14), end: at(14, 15), tone: 'green', location: 'Room 4' },
+  { id: 'review', title: 'Design review', start: at(11, 15), end: at(11, 15, 45), venue: 'google-meet' },
+  { id: 'standup', title: 'Team standup', start: at(11, 9, 30), end: at(11, 9, 45), tone: 'neutral', venue: 'zoom' },
+  { id: 'one-on-one', title: '1:1 with Athena', start: at(14, 10), end: at(14, 10, 30), tone: 'sky', venue: 'teams' },
+  { id: 'planning', title: 'Sprint planning', start: at(14, 14), end: at(14, 15), tone: 'green', venue: 'in-person', location: 'Room 4' },
 ]
 
 const sizes = [
@@ -33,10 +34,10 @@ import { EventsCard } from '@uisatin/pro/events-card'
   <EventsCard
     className="mt-3"${size === 'sm' ? '\n    size="sm"' : ''}
     events={[
-      { id: 'review', title: 'Design review', start: reviewStart, end: reviewEnd, location: 'Google Meet' },
-      { id: 'standup', title: 'Team standup', start: standupStart, end: standupEnd, tone: 'neutral' },
-      { id: 'one-on-one', title: '1:1 with Athena', start: oneOnOneStart, end: oneOnOneEnd, tone: 'sky' },
-      { id: 'planning', title: 'Sprint planning', start: planningStart, end: planningEnd, tone: 'green', location: 'Room 4' },
+      { id: 'review', title: 'Design review', start: reviewStart, end: reviewEnd, venue: 'google-meet' },
+      { id: 'standup', title: 'Team standup', start: standupStart, end: standupEnd, tone: 'neutral', venue: 'zoom' },
+      { id: 'one-on-one', title: '1:1 with Athena', start: oneOnOneStart, end: oneOnOneEnd, tone: 'sky', venue: 'teams' },
+      { id: 'planning', title: 'Sprint planning', start: planningStart, end: planningEnd, tone: 'green', venue: 'in-person', location: 'Room 4' },
     ]}
     onEventClick={(event) => openEvent(event.id)}
   />

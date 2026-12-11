@@ -55,7 +55,7 @@
     "name": "Satin Pro styles.css (on top of Free's)",
     "path": "packages/ui-pro/dist/styles.css",
     "gzip": true,
-    "limit": "12 kB",
+    "limit": "12.2 kB",
     "rolldown": false
   },
   {
@@ -550,7 +550,7 @@
     "limit": "38 kB"
   },
   {
-    "name": "Events card (Satin Pro; Button, Card's variants, Dot and EmptyState come from @uisatin/ui, the peer, left out; three iconoir-react icons counted)",
+    "name": "Events card (Satin Pro; Button, Card's variants, Dot and EmptyState come from @uisatin/ui, the peer, left out; five iconoir-react icons and three venue marks counted)",
     "path": "packages/ui-pro/dist/components/events-card.js",
     "import": "{ EventsCard }",
     "ignore": [
@@ -559,6 +559,6 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "3.2 kB"
+    "limit": "4.3 kB"
   }
 ]
