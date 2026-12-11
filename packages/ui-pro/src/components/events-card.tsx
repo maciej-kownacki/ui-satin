@@ -36,7 +36,7 @@ import { Separator } from '@uisatin/ui/separator'
  *   and `joinUrl` on an item in `events`): the row becomes a button that opens a popover below it,
  *   Popover's 320px surface with the tone's bar and title, when (the full date, then the time),
  *   where (the venue's mark and name, the location, "Join" for a call), the attendees (24px faces,
- *   full names, a muted role; five, then "+N more"), a note under a rule (four lines at most) and
+ *   full names, a muted role; three, then "+N more"), a note under a rule (two lines at most) and
  *   the row's `href` as "Open in calendar". `EventPopover` is the same popover on any trigger.
  * - A featured row (`EventsCardFeatured`, passed as the card's `featured`): a panel on Banner's
  *   mesh the full width of the card's content, under the title and above the days, with a 32px
@@ -90,7 +90,7 @@ export const eventsCardLabels = {
   eventsCardZoom: 'Zoom',
   /** A day read in full: "Friday, December 11, today". `date` is written in `dateLocale`. */
   eventsCardDay: (date: string, today: boolean) => (today ? `${date}, today` : date),
-  /** The event popover: the attendees' heading, the count past the five shown, the call's join button and the footer's link. */
+  /** The event popover: the attendees' heading, the count past the three shown, the call's join button and the footer's link. */
   eventsCardAttendees: (count: number) => `Attendees · ${count}`,
   eventsCardMoreAttendees: (count: number) => `+${count} more`,
   eventsCardJoin: 'Join',
@@ -309,9 +309,9 @@ export interface EventPopoverDetails {
   location?: React.ReactNode
   /** The call's link: a "Join" button beside a Google Meet, Teams or Zoom venue. */
   joinUrl?: string
-  /** Everyone invited: the first five listed, then "+N more". */
+  /** Everyone invited: the first three listed, then "+N more". */
   attendees?: EventsCardAttendee[]
-  /** A muted note under a rule, cut at four lines. */
+  /** A muted note under a rule, cut at two lines. */
   note?: React.ReactNode
   /** The event in the calendar: an "Open in calendar" link at the foot. */
   href?: string
@@ -320,7 +320,7 @@ export interface EventPopoverDetails {
 }
 
 /** How many attendees the popover lists before "+N more". */
-const ATTENDEES_SHOWN = 5
+const ATTENDEES_SHOWN = 3
 
 const initialsOf = (name: string) =>
   name
@@ -360,7 +360,7 @@ export interface EventPopoverPanelProps extends EventPopoverDetails, Omit<React.
  * anchor yourself). Popover's surface, 320px: the tone's bar and the title with a close button,
  * when (the full date, then the time or "All day"), where (the venue's mark and name, the
  * location, "Join" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted
- * `role`; five, then "+N more"), the `note` under a rule (four lines at most) and "Open in
+ * `role`; three, then "+N more"), the `note` under a rule (two lines at most) and "Open in
  * calendar" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by
  * the title).
  */
@@ -392,6 +392,7 @@ export function EventPopoverPanel({
   const place = venueName ?? location
   const placeDetail = venueName !== undefined ? location : undefined
   const call = venue !== undefined && venue !== 'in-person'
+  const hasJoin = call && joinUrl !== undefined
   const shown = attendees?.slice(0, ATTENDEES_SHOWN) ?? []
   const more = (attendees?.length ?? 0) - shown.length
 
@@ -431,13 +432,6 @@ export function EventPopoverPanel({
               <p className="truncate text-text-default">{place}</p>
               {placeDetail != null && <p className="truncate text-text-muted">{placeDetail}</p>}
             </div>
-            {call && joinUrl !== undefined && (
-              <Button asChild variant="secondary" size="xs" className="shrink-0">
-                <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-slot="event-popover-join">
-                  {labels.eventsCardJoin}
-                </a>
-              </Button>
-            )}
           </div>
         )}
       </div>
@@ -465,18 +459,32 @@ export function EventPopoverPanel({
       {note != null && (
         <>
           <Separator />
-          <div data-slot="event-popover-note" className="line-clamp-4 text-sm leading-5 break-words text-text-muted">
+          <div data-slot="event-popover-note" className="line-clamp-2 text-sm leading-5 break-words text-text-muted">
             {note}
           </div>
         </>
       )}
-      {href !== undefined && (
-        <div data-slot="event-popover-footer" className="flex justify-end">
-          <Button asChild variant="secondary" size="xs">
-            <a href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined}>
-              {labels.eventsCardOpenInCalendar}
-            </a>
-          </Button>
+      {(href !== undefined || hasJoin) && (
+        // Sticky at the bottom of the scrolling body, so its buttons stay in view however much is
+        // above; a short fade above it shows that more scrolls under it.
+        <div
+          data-slot="event-popover-footer"
+          className="sticky bottom-0 -mx-2.5 flex justify-end gap-2 bg-bg-popover px-2.5 pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-bg-popover before:to-transparent"
+        >
+          {href !== undefined && (
+            <Button asChild variant="secondary" size="xs">
+              <a href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined}>
+                {labels.eventsCardOpenInCalendar}
+              </a>
+            </Button>
+          )}
+          {hasJoin && (
+            <Button asChild variant="primary" size="xs">
+              <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-slot="event-popover-join">
+                {labels.eventsCardJoin}
+              </a>
+            </Button>
+          )}
         </div>
       )}
     </>
@@ -500,7 +508,7 @@ export function EventPopoverPanel({
       }
       closeButton={false}
       data-event-popover=""
-      className={cn('[&>[data-slot=popover-body]]:gap-3 [&>[data-slot=popover-body]]:pt-3', className)}
+      className={cn('[&>[data-slot=popover-body]]:min-h-0 [&>[data-slot=popover-body]]:gap-3 [&>[data-slot=popover-body]]:overflow-y-auto [&>[data-slot=popover-body]]:overscroll-contain [&>[data-slot=popover-body]]:pt-3', className)}
     />
   )
 }
@@ -543,8 +551,9 @@ function FloatingPanel({
           {...panel}
           className={cn(
             'pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) focus-visible:outline-none',
-            // Where neither side has room for all of it, it is as tall as the room there is and scrolls.
-            'max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain',
+            // Where neither side has room for all of it, it is as tall as the room there is and its
+            // body scrolls, under the title and above the sticky footer.
+            'max-h-(--radix-popover-content-available-height)',
             'data-[state=open]:animate-[satin-enter_var(--duration-base)_var(--ease-out)]',
             panel.className,
           )}

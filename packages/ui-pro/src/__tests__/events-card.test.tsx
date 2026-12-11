@@ -389,18 +389,18 @@ describe('EventsCard event details', () => {
     const join = within(dialog).getByRole('link', { name: 'Join' })
     expect(join.getAttribute('href')).toBe('https://meet.google.com/abc-defg-hij')
     expect(join.getAttribute('target')).toBe('_blank')
-    // Five attendees with full names, then "+2 more"; the list is named by its heading.
+    // Three attendees with full names, then "+4 more"; the list is named by its heading.
     const list = within(dialog).getByRole('list', { name: 'Attendees · 7' })
     const rows = within(list).getAllByRole('listitem')
-    expect(rows.map((li) => li.querySelector('p')!.textContent)).toEqual(['Athena Park', 'Rajesh Kumar', 'Maya Lindqvist', 'Tomás Herrera', 'Grace Okafor'])
+    expect(rows.map((li) => li.querySelector('p')!.textContent)).toEqual(['Athena Park', 'Rajesh Kumar', 'Maya Lindqvist'])
     expect(rows[0].textContent).toContain('Organizer')
     expect(rows[0].querySelector('img')!.getAttribute('src')).toBe('/people/athena.png')
     expect(rows[1].querySelector('[data-slot="avatar"]')!.textContent).toBe('RK')
     expect(rows[1].querySelector('[data-slot="avatar"]')!.getAttribute('data-tone')).toBe('green')
-    expect(dialog.querySelector('[data-slot="event-popover-more"]')!.textContent).toBe('+2 more')
+    expect(dialog.querySelector('[data-slot="event-popover-more"]')!.textContent).toBe('+4 more')
     const note = dialog.querySelector('[data-slot="event-popover-note"]')!
     expect(note.textContent).toContain('onboarding flows')
-    expect(note.className).toContain('line-clamp-4')
+    expect(note.className).toContain('line-clamp-2')
     // The header's bar in the event's tone.
     expect(dialog.querySelector('[data-slot="event-popover-bar"]')!.getAttribute('data-tone')).toBe('sky')
   })
@@ -533,7 +533,7 @@ describe('EventsCard event details', () => {
       },
     })
     expect(screen.getByRole('list', { name: 'Uczestnicy · 7' })).toBeTruthy()
-    expect(screen.getByText('i 2 więcej')).toBeTruthy()
+    expect(screen.getByText('i 4 więcej')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Dołącz' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Otwórz w kalendarzu' })).toBeTruthy()
   })
