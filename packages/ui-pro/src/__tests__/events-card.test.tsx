@@ -263,13 +263,13 @@ describe('EventsCard', () => {
     expect(body.hasAttribute('data-fade-start')).toBe(false)
   })
 
-  it('lifts the events beside a date by their rows\' top padding, so the first title shares the weekday\'s line; not when stacked', () => {
+  it('lifts the events beside a date so the first row is centred on it; not when stacked', () => {
     const { rerender } = renderWithSatin(<EventsCard events={events} today={at(11, 9)} />)
     const list = () => screen.getByRole('list', { name: 'Friday, December 11, today' })
-    expect(list().className).toContain('-mt-1.5')
+    expect(list().className).toContain('-mt-2')
     expect(list().className).toContain('@max-[399px]:mt-0')
     rerender(<EventsCard events={events} today={at(11, 9)} size="sm" />)
-    expect(list().className).not.toContain('-mt-1.5')
+    expect(list().className).not.toContain('-mt-2')
   })
 
   it('shows an empty state with no events, or your own', () => {

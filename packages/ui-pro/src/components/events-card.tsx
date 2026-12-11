@@ -283,10 +283,10 @@ export function EventsCardDay({ date: dateProp, today: todayProp, className, chi
           {labels.eventsCardDay(full, isToday)}
         </span>
       </time>
-      {/* Beside the date, the list moves up by its rows' 6px top padding, so the first title's
-          20px line shares its baseline with the weekday's 16px line (it sat 6px lower). Stacked,
-          the date is above and the gap does the spacing. */}
-      <ul aria-labelledby={labelId} className={cn('flex min-w-0 flex-1 flex-col gap-1', !stacked && '-mt-1.5 @max-[399px]:mt-0')}>
+      {/* Beside the date, the list moves up 8px, so the first event's 52px row is centred on the
+          date (the 36px numeral and the weekday and month stacked beside it): both centres 18px
+          below the date's top. Stacked, the date is above and the gap does the spacing. */}
+      <ul aria-labelledby={labelId} className={cn('flex min-w-0 flex-1 flex-col gap-1', !stacked && '-mt-2 @max-[399px]:mt-0')}>
         {children}
       </ul>
     </li>
