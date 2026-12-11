@@ -341,10 +341,10 @@ function AttendeeAvatar({ attendee }: { attendee: EventsCardAttendee }) {
         width={24}
         height={24}
         onError={() => setBroken(attendee.avatar)}
-        className="size-6 shrink-0 rounded-full object-cover"
+        className="size-5 shrink-0 rounded-full object-cover"
       />
     )
-  return <Avatar aria-hidden size={24} initials={initialsOf(attendee.name)} tone={attendee.tone ?? 'neutral'} />
+  return <Avatar aria-hidden size={20} initials={initialsOf(attendee.name)} tone={attendee.tone ?? 'neutral'} />
 }
 
 /** An icon or mark in a 20px line, beside a fact's first line. */
@@ -399,7 +399,8 @@ export function EventPopoverPanel({
     // The bar matches the row's; the title leaves room for the close button.
     <span className={cn('flex items-stretch gap-2', onClose && 'pe-7')}>
       <span aria-hidden data-tone={tone} data-slot="event-popover-bar" className="my-0.5 w-[3px] shrink-0 rounded-full bg-tone-fg" />
-      <span className="min-w-0 break-words">{title}</span>
+      {/* A step up from the panel's 13px title: the event's name is what the popover is about. */}
+      <span className="min-w-0 text-base leading-6 break-words">{title}</span>
     </span>
   )
 
@@ -449,10 +450,8 @@ export function EventPopoverPanel({
             {shown.map((attendee, i) => (
               <li key={`${attendee.name}-${i}`} className="flex min-w-0 items-center gap-2">
                 <AttendeeAvatar attendee={attendee} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm leading-5 text-text-default">{attendee.name}</p>
-                  {attendee.role != null && <p className="truncate text-xs leading-4 text-text-muted">{attendee.role}</p>}
-                </div>
+                <p className="min-w-0 flex-1 truncate text-sm leading-5 text-text-default">{attendee.name}</p>
+                {attendee.role != null && <p className="shrink-0 text-xs leading-4 text-text-muted">{attendee.role}</p>}
               </li>
             ))}
           </ul>
