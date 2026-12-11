@@ -23,7 +23,7 @@
   ],
   "docs": "Undo countdown docs: https://uisatin.dev/components/toast-countdown",
   "meta": {
-    "version": "0.7.1",
+    "version": "1.0.0",
     "edition": "free",
     "props": {
       "Toast": {

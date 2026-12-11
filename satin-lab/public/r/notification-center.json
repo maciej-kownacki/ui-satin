@@ -34,7 +34,7 @@
   ],
   "docs": "Notification center docs: https://uisatin.dev/components/notification-center",
   "meta": {
-    "version": "0.7.1",
+    "version": "1.0.0",
     "edition": "pro",
     "props": {
       "NotificationCenter": {
