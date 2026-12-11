@@ -90,7 +90,7 @@ ${featuredImports}import { EventsCard, EventsCardDay, EventsCardEvent, EventsCar
           attendees={[
             { name: 'Athena Park', role: 'Organizer', response: 'accepted', tone: 'sky' },
             { name: 'Rajesh Kumar', response: 'accepted', avatar: '/people/rajesh.png' },
-            { name: 'Maya Lindqvist', response: 'accepted' },
+            { name: 'Maya Lindqvist', response: 'declined' },
           ]}
           note="We pick the onboarding empty states today."
         />
@@ -166,7 +166,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             details={
               <EventsCardEventPopover
                 joinUrl="https://meet.google.com/abc-defg-hij"
-                attendees={[as(athena, 'accepted', 'Organizer'), as(rajesh, 'accepted'), as(maya, 'accepted'), as(tomas, 'tentative'), as(grace, 'declined'), as(lena, 'accepted'), as(omar, 'accepted')]}
+                attendees={[as(athena, 'accepted', 'Organizer'), as(rajesh, 'accepted'), as(tomas, 'tentative'), as(grace, 'declined'), as(maya, 'accepted'), as(lena, 'pending'), as(omar, 'accepted')]}
                 note="We pick the onboarding empty states today. Bring the three directions from Tuesday and the numbers from the last test round."
               />
             }
