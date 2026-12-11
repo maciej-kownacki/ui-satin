@@ -1,0 +1,11 @@
+/*
+ * Tree view: focus sits on the treeitem (the li, which holds its folder's rows too), so the ring
+ * is drawn inside its own row only, as on a menu row, and not around the open folder's block.
+ * The rest of the look is Tailwind classes.
+ */
+[data-slot='tree-view-item']:focus-visible {
+  box-shadow: none;
+}
+[data-slot='tree-view-item']:focus-visible > [data-slot='tree-view-row'] {
+  box-shadow: inset 0 0 0 2px var(--action-focus-ring);
+}

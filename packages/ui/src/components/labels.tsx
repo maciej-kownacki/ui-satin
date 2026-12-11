@@ -208,6 +208,10 @@ export const defaultLabels = {
   /** "1.0 of 2.4 MB": the part sent and the total, both already formatted. */
   sentOfTotal: (sent: string, total: string) => `${sent} of ${total}`,
   showMore: (count: number) => `Show ${count} more`,
+  /** AvatarGroup's "+N" button: "+3 more people", so the name starts with what it shows. */
+  plusMorePeople: (count: number) => `+${count} more ${count === 1 ? 'person' : 'people'}`,
+  /** The title of AvatarGroup's list of the people behind "+N". */
+  morePeople: (count: number) => `${count} more ${count === 1 ? 'person' : 'people'}`,
   didntGetCode: 'Didn’t get it?',
   resendCode: 'Resend code',
   /** Before an InputOTP suggestion's code, for screen readers: "Use code 428 193 From Messages". */

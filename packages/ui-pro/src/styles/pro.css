@@ -27,3 +27,5 @@
 @import "./components/profile-menu.css";
 @import "./components/connect-apps.css";
 @import "./components/notification-center.css";
+@import "./components/resizable.css";
+@import "./components/tree-view.css";

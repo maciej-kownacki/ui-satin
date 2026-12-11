@@ -1,0 +1,28 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import TreeViewDemo, { TreeViewSyncDemo, options, syncOptions } from '../../demos/tree-view'
+import Chip from '../../components/Chip.astro'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+const syncHtml = await highlight(syncOptions)
+---
+
+<Docs current="tree-view">
+  <DocSection item={page('tree-view')} api={api['tree-view']}>
+    <TreeViewDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="sync-heading" class="flex flex-col gap-4 pt-8">
+      <h2 id="sync-heading" class="text-lg font-medium text-text-default">Pick several</h2>
+      <p class="text-base leading-6 text-text-muted">
+        <Chip>selectionMode="multiple"</Chip> puts a checkbox on every row. Checking a folder checks everything in it, and a
+        folder with only some of its rows checked shows a dash. <Chip>selected</Chip> lists every checked id, folders whose
+        rows are all checked included, so counting folders and files is a filter on it.
+      </p>
+      <TreeViewSyncDemo client:load codeHtml={syncHtml} />
+    </section>
+  </DocSection>
+</Docs>

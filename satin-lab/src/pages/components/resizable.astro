@@ -1,0 +1,28 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ResizableDemo, { ResizableSplitDemo, options, splitOptions } from '../../demos/resizable'
+import Chip from '../../components/Chip.astro'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+const splitHtml = await highlight(splitOptions)
+---
+
+<Docs current="resizable">
+  <DocSection item={page('resizable')} api={api['resizable']}>
+    <ResizableDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="split-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="split-title" class="text-lg font-medium text-text-default">One over the other</h2>
+      <p class="text-base leading-6 text-text-muted">
+        <Chip>direction="vertical"</Chip> stacks the panels, with the handle between them dragged up and down. Double-click it
+        to put both back where they started. A panel's <Chip>minSize</Chip> is its own: a group nested inside it doesn't
+        raise it, so give the outer panel a minimum its inner panels fit in.
+      </p>
+      <ResizableSplitDemo client:load codeHtml={splitHtml} />
+    </section>
+  </DocSection>
+</Docs>

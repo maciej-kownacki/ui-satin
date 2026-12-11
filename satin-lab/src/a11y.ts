@@ -46,10 +46,11 @@ export const a11y: Record<string, A11y> = {
   },
   avatar: {
     summary:
-      'Without `name` the initials are plain text. With `name` the avatar becomes `role="img"` named after the person, takes keyboard focus and shows the name in a tooltip; the initials are hidden. In an `AvatarGroup` (`role="group"`) the avatars share one tooltip.',
+      'Without `name` the initials are plain text. With `name` the avatar becomes `role="img"` named after the person, takes keyboard focus and shows the name in a tooltip; the initials are hidden. In an `AvatarGroup` (`role="group"`; give it an `aria-label` such as "Assignees") the avatars share one tooltip. With `max`, the "+N" button is named "+3 more people" (`plusMorePeople` in SatinLabels), starting with what it shows, and comes after the avatars in the tab order. It opens a dialog named "3 more people" (`morePeople`) with a list of the hidden people: each row is the person\'s name, the face hidden. Focus moves into the dialog and Escape returns it to the button. In a stack the focused avatar is raised, so its ring shows whole.',
     keyboard: [
-      { keys: ['Tab'], action: 'Focuses an avatar with a `name` and shows the name at once.' },
-      { keys: ['Esc'], action: 'Hides the name.' },
+      { keys: ['Tab'], action: 'Focuses an avatar with a `name` and shows the name at once, then the "+N" button.' },
+      { keys: ['Esc'], action: 'Hides the name, or closes the list of hidden people.' },
+      { keys: ['Enter'], action: 'On the "+N" button, opens the list of hidden people.' },
     ],
   },
   badge: {
@@ -979,6 +980,32 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Home', 'End'], action: 'Moves to the first or the last day of the week (from the locale, or `weekStartsOn`).' },
       { keys: ['Enter', 'Space'], action: 'Picks the focused day if it has free slots.' },
       { keys: ['Esc'], action: 'Closes the open tooltip; in AvailabilityDatePicker, a second Esc closes the calendar and returns focus to the field.' },
+    ],
+  },
+  resizable: {
+    summary:
+      'Each handle is a focusable `separator` (`aria-orientation` across the group\'s direction) named "Resize Navigation" after the panel before it (its `label`, else its `id`; `resizePanel` in SatinLabels, or the handle\'s own `label`). Its value is that panel\'s size in % of the group, with `aria-valuemin` (its folded size when collapsible, else its `minSize`) and `aria-valuemax`, both as far as the panel after the handle lets it go, so End lands on the maximum; and `aria-controls` points at it. Everything a drag does works from the keys too. A collapsed panel has `data-collapsed`, and is `inert` at size 0 so nothing hidden takes focus. The panels have no role of their own: give each a landmark or a heading inside (a `nav`, an `aside`).',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to the next handle, in page order.' },
+      { keys: ['←', '→'], action: 'Horizontal group: shrinks or grows the panel before the handle by 1% of the group; mirrored right to left. Shift: 10%.' },
+      { keys: ['↑', '↓'], action: 'Vertical group: shrinks or grows the panel above the handle by 1%. Shift: 10%.' },
+      { keys: ['Home', 'End'], action: 'Takes the panel before the handle to its minimum or its maximum (as far as the next panel allows).' },
+      { keys: ['Enter'], action: 'Folds the collapsible panel beside the handle (the one before it, else the one after), and opens it again at the size it had.' },
+    ],
+  },
+  'tree-view': {
+    summary:
+      'A WAI-ARIA `tree` named by its `aria-label` or `aria-labelledby`, of `treeitem`s with `aria-level`, `aria-setsize` and `aria-posinset`; a folder has `aria-expanded` and holds its rows in a `group`. Each row is named by its label and count only, not the rows inside it. The tree is one tab stop (roving tabindex), landing on the selected row or the last one focused. Single selection sets `aria-selected`; multiple sets `aria-checked` (`true`, `false` or `mixed`) on each row, whose checkbox is drawn only (no focus, hidden from screen readers), so there is no control inside a control. A folded folder\'s rows are `inert`, and folding a folder with focus inside moves focus onto it. Disabled rows are `aria-disabled`: reachable, not selectable. Checking a folder leaves its disabled rows as they are, so a folder with a disabled unchecked row stays `mixed`; that is by design, since the folder isn\'t all checked. The focus ring is drawn inside the focused row in `action/focus-ring`.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves into the tree, onto the selected or last focused row, and on out.' },
+      { keys: ['↑', '↓'], action: 'Moves to the row above or below.' },
+      { keys: ['→'], action: 'Opens a folded folder; on an open one, moves to its first row. Mirrored right to left.' },
+      { keys: ['←'], action: 'Folds an open folder; elsewhere, moves to the parent folder. Mirrored right to left.' },
+      { keys: ['Home', 'End'], action: 'Moves to the first or the last row on screen.' },
+      { keys: ['Space'], action: 'Selects the row, or checks and unchecks it (a folder with everything in it).' },
+      { keys: ['Enter'], action: 'Runs `onAction`; without it, opens or folds a folder, and selects (or checks) a file.' },
+      { keys: ['*'], action: 'Opens every folder at the focused row\'s level.' },
+      { keys: ['a–z'], action: 'Moves to the next row whose name starts with the letters typed.' },
     ],
   },
   scheduler: {

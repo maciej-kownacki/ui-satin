@@ -339,13 +339,17 @@ export const api: Record<string, Api> = {
     ],
   },
   avatar: {
-    description: 'The `Avatar` component is a wrapper around the `span` element that renders initials on a tone background.',
+    description:
+      'The `Avatar` component is a wrapper around the `span` element that renders initials on a tone background. `AvatarGroup` lines avatars up in a `div` with one shared name tooltip, and can stack them and put the rest behind a "+N" button.',
     props: [
       { name: 'initials', type: ['string'] },
       { name: 'size', type: ['16', '20', '24', '32', '40', '48'], default: '32' },
       { name: 'shape', type: ['"circle"', '"rounded"'], default: '"circle"' },
       { name: 'tone', type: tones, default: '"neutral"' },
       { name: 'name', type: ['string'] },
+      { name: 'AvatarGroup.max', type: ['number'] },
+      { name: 'AvatarGroup.stack', type: ['boolean'], default: 'false' },
+      { name: 'AvatarGroup.side', type: ['"top"', '"bottom"'], default: '"top"' },
     ],
   },
   banner: {
@@ -1958,6 +1962,42 @@ export const api: Record<string, Api> = {
       { name: 'defaultValue', type: ['Date', 'null'], default: 'null' },
       { name: 'onValueChange', type: ['(value: Date) => void'] },
       { name: 'today', type: ['Date'] },
+    ],
+  },
+  resizable: {
+    description:
+      'Resizable panels (Satin Pro, `@uisatin/pro/resizable`): a `ResizablePanelGroup` of `ResizablePanel`s with a `ResizableHandle` between each two. A size is a number in % (a share of the group) or a fixed `\'240px\'`; `minSize` and `maxSize` take the same units and are set in CSS, so the first paint is already right. Drags commit on release and call `onSizesChange` with every panel\'s size keyed by `id`; pass them back as `sizes` (controlled) or `defaultSizes`. A `collapsible` panel folds to `collapsedSize` (a `\'56px\'` rail, or 0) when dragged under half its `minSize`, or with Enter on a handle beside it; `onCollapsedChange` fires once the fold is committed, and content inside reads the fold as it shows, mid-drag, with `useResizablePanel()`. Double-click a handle to put both panels back to their own `defaultSize`. Nest a group inside a panel to split it the other way; the outer `minSize` doesn\'t grow with the nested panels\' minimums.',
+    props: [
+      { name: 'direction', type: ['"horizontal"', '"vertical"'], default: '"horizontal"' },
+      { name: 'sizes', type: ['ResizableSizes'] },
+      { name: 'defaultSizes', type: ['ResizableSizes'] },
+      { name: 'onSizesChange', type: ['(sizes: ResizableSizes) => void'] },
+      { name: 'ResizablePanel id', type: ['string'] },
+      { name: 'ResizablePanel label', type: ['string'], default: 'its id' },
+      { name: 'ResizablePanel defaultSize', type: ['number', '`${number}px`'] },
+      { name: 'ResizablePanel minSize / maxSize', type: ['number', '`${number}px`'], default: '0 / none' },
+      { name: 'ResizablePanel collapsible', type: ['boolean'], default: 'false' },
+      { name: 'ResizablePanel collapsedSize', type: ['number', '`${number}px`'], default: '0' },
+      { name: 'ResizablePanel onCollapsedChange', type: ['(collapsed: boolean) => void'] },
+      { name: 'ResizableHandle label', type: ['string'], default: '"Resize <panel>"' },
+      { name: 'useResizablePanel()', type: ['{ collapsed: boolean }'] },
+    ],
+  },
+  'tree-view': {
+    description:
+      'Tree view (Satin Pro, `@uisatin/pro/tree-view`): `TreeView` draws nested `items`, each `{ id, label, icon, count, trailing, children, disabled }`; a node with a `children` array is a folder. Folders open and fold under a chevron (`expanded` / `defaultExpanded` / `onExpandedChange`, a list of ids), mount their rows the first time they open, and show a guide line under their chevron (`guides`). With `selectionMode="single"` (the default) a click, Space or Enter selects one row (`selected`, a string or null). With `"multiple"` every row has a checkbox: checking a folder checks all its rows, a folder with only some of them checked is mixed, and `selected` lists every checked id, folders whose rows are all checked included; a folder id passed in checks its rows. The chevron only opens and folds. Enter and a double-click call `onAction(id)`; without it, they open or fold a folder. Name the tree with `aria-label` or `aria-labelledby`; `textValue` gives typeahead a name when `label` isn\'t a string.',
+    props: [
+      { name: 'items', type: ['TreeNode[]'] },
+      { name: 'selectionMode', type: ['"single"', '"multiple"'], default: '"single"' },
+      { name: 'selected', type: ['string | null (single)', 'string[] (multiple)'] },
+      { name: 'defaultSelected', type: ['string | null (single)', 'string[] (multiple)'], default: 'null / []' },
+      { name: 'onSelectedChange', type: ['(selected: string | null) => void', '(selected: string[]) => void'] },
+      { name: 'expanded', type: ['string[]'] },
+      { name: 'defaultExpanded', type: ['string[]'], default: '[]' },
+      { name: 'onExpandedChange', type: ['(expanded: string[]) => void'] },
+      { name: 'onAction', type: ['(id: string) => void'] },
+      { name: 'guides', type: ['boolean'], default: 'true' },
+      { name: 'TreeNode', type: ['{ id, label, textValue?, icon?, count?, trailing?, children?, disabled? }'] },
     ],
   },
   scheduler: {

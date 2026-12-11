@@ -1627,7 +1627,7 @@
       ]
     },
     "AvatarGroup": {
-      "description": "A row of avatars sharing one name tooltip. It opens after AVATAR_TOOLTIP_DELAY on the first person; while it's open, the next person gets it at once: it slides along the row (transform, 200 ms, ease-out) and its width eases to the new name, which fades in. It closes AVATAR_TOOLTIP_CLOSE after the pointer leaves the row, so the gaps between faces don't close it. Focus shows it at once, Escape and blur hide it.",
+      "description": "A row of avatars sharing one name tooltip. It opens after AVATAR_TOOLTIP_DELAY on the first person; while it's open, the next person gets it at once: it slides along the row (transform, 200 ms, ease-out) and its width eases to the new name, which fades in. It closes AVATAR_TOOLTIP_CLOSE after the pointer leaves the row, so the gaps between faces don't close it. Focus shows it at once, Escape and blur hide it. In a stack it centres on the part of a covered avatar that shows. With `max`, the avatars past it are replaced by a \"+N\" button, drawn as a neutral avatar of the same size and shape and named \"+N more people\" (`plusMorePeople` in SatinLabels). It opens a Popover titled \"N more people\" (`morePeople`) that lists the hidden avatars themselves, each as a 24px face and the person's name, so an avatar wrapped in your own component works too. Focus order: the avatars, then the button. Other props, `ref` included, go to the row's `div`.",
       "type": "AvatarGroupProps",
       "extends": [
         "React.ComponentProps<'div'>"
@@ -1639,6 +1639,19 @@
           "required": false,
           "default": "'top'",
           "description": "Where the shared name tooltip sits."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "description": "How many avatars to show; the rest go behind a \"+N\" button that lists them in a popover. One left over is shown instead of a \"+1\". The button takes the first avatar's size and shape, as rendered, so an avatar wrapped in your own component sets it too."
+        },
+        {
+          "name": "stack",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Overlap the avatars, the first on top, each cut out around the one before it."
         }
       ]
     }
@@ -8834,6 +8847,112 @@
       ]
     }
   },
+  "resizable": {
+    "ResizablePanelGroup": {
+      "type": "ResizablePanelGroupProps",
+      "extends": [
+        "React.ComponentProps<'div'>"
+      ],
+      "props": [
+        {
+          "name": "direction",
+          "type": "ResizableDirection",
+          "required": false,
+          "default": "'horizontal'",
+          "description": "Panels side by side (`horizontal`) or one over the other. @default 'horizontal'"
+        },
+        {
+          "name": "sizes",
+          "type": "ResizableSizes",
+          "required": false,
+          "description": "Controlled sizes, keyed by panel `id`; a panel missing here shows its `defaultSize`."
+        },
+        {
+          "name": "defaultSizes",
+          "type": "ResizableSizes",
+          "required": false,
+          "description": "Starting sizes keyed by panel `id`, over the panels' own `defaultSize` (sizes saved from an earlier visit)."
+        },
+        {
+          "name": "onSizesChange",
+          "type": "(sizes: ResizableSizes) => void",
+          "required": false,
+          "description": "Every panel's size after a drag ends, a key moves a handle or a double-click resets one."
+        }
+      ]
+    },
+    "ResizablePanel": {
+      "type": "ResizablePanelProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'id'>"
+      ],
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "The panel's key in `sizes`, `defaultSizes` and `onSizesChange`. Not the element's DOM id."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Names the panel for the handle after it: \"Resize Navigation\". Defaults to `id`."
+        },
+        {
+          "name": "defaultSize",
+          "type": "ResizableSize",
+          "required": true,
+          "description": "A share in % (`30`) or a fixed size (`'240px'`)."
+        },
+        {
+          "name": "minSize",
+          "type": "ResizableSize",
+          "required": false,
+          "description": "The least it can be dragged to, in % or px. @default 0"
+        },
+        {
+          "name": "maxSize",
+          "type": "ResizableSize",
+          "required": false,
+          "description": "The most it can be dragged to, in % or px."
+        },
+        {
+          "name": "collapsible",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Dragged under half its `minSize`, it folds to `collapsedSize`; Enter on the handle after it folds and opens it."
+        },
+        {
+          "name": "collapsedSize",
+          "type": "ResizableSize",
+          "required": false,
+          "description": "Its size folded, such as a `'48px'` icon rail. At 0 it's `inert`. @default 0"
+        },
+        {
+          "name": "onCollapsedChange",
+          "type": "(collapsed: boolean) => void",
+          "required": false,
+          "description": "Called when it folds or opens."
+        }
+      ]
+    },
+    "ResizableHandle": {
+      "type": "ResizableHandleProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The handle's accessible name. Defaults to \"Resize <panel before it>\" (`resizePanel` in SatinLabels)."
+        }
+      ]
+    }
+  },
   "review-queue": {
     "ReviewQueueRoot": {
       "description": "The queue's state, keys and editor; the parts go inside.",
@@ -12113,6 +12232,15 @@
           "required": false
         }
       ]
+    }
+  },
+  "tree-view": {
+    "TreeView": {
+      "type": "TreeViewProps",
+      "extends": [
+        "TreeViewSingleProps | TreeViewMultipleProps"
+      ],
+      "props": []
     }
   }
 }

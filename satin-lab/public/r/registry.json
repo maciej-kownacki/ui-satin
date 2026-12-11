@@ -248,6 +248,8 @@
       "registryDependencies": [
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/popover.json",
         "https://uisatin.dev/r/tooltip.json"
       ],
       "docs": "Avatar docs: https://uisatin.dev/components/avatar",
@@ -3266,6 +3268,31 @@
       ]
     },
     {
+      "name": "resizable",
+      "type": "registry:ui",
+      "title": "Resizable panels",
+      "description": "Panels side by side or stacked, with handles to drag, fold a panel to a rail and double-click back to the start.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/pixel-motion.json"
+      ],
+      "docs": "Resizable panels docs: https://uisatin.dev/components/resizable",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/resizable.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "review-queue",
       "type": "registry:ui",
       "title": "Review queue",
@@ -3484,6 +3511,30 @@
       "files": [
         {
           "path": "registry/satin/ui/tag-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tree-view",
+      "type": "registry:ui",
+      "title": "Tree view",
+      "description": "Nested folders and files to open, fold and pick from, one row or several with checkboxes.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/checkbox.json"
+      ],
+      "docs": "Tree view docs: https://uisatin.dev/components/tree-view",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/tree-view.tsx",
           "type": "registry:ui"
         }
       ]
@@ -5079,6 +5130,21 @@
       ]
     },
     {
+      "name": "resizable-demo",
+      "type": "registry:example",
+      "title": "Resizable panels example",
+      "description": "The shortest use of Resizable panels, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/resizable.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/resizable-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
       "name": "review-queue-demo",
       "type": "registry:example",
       "title": "Review queue example",
@@ -5164,6 +5230,21 @@
       "files": [
         {
           "path": "registry/satin/examples/tag-picker-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "tree-view-demo",
+      "type": "registry:example",
+      "title": "Tree view example",
+      "description": "The shortest use of Tree view, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/tree-view.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/tree-view-demo.tsx",
           "type": "registry:example"
         }
       ]

@@ -376,6 +376,13 @@ export const allNav: NavGroup[] = [
       { id: 'radio', title: 'Radio', href: '/components/radio', description: 'Lets people pick exactly one option from a short list.' },
       { id: 'relative-time', title: 'Relative time', href: '/components/relative-time', description: 'When something happened, as "5 min ago" today and the clock time before, kept current.' },
       {
+        id: 'resizable',
+        title: 'Resizable panels',
+        href: '/components/resizable',
+        description: 'Panels side by side or stacked, with handles to drag, fold a panel to a rail and double-click back to the start.',
+        edition: 'pro',
+      },
+      {
         id: 'scheduler',
         title: 'Scheduler',
         href: '/components/scheduler',
@@ -460,6 +467,13 @@ export const allNav: NavGroup[] = [
       { id: 'toggle', title: 'Toggle', href: '/components/toggle', description: 'A button that stays pressed to switch an option on or off.' },
       { id: 'toolbar', title: 'Toolbar', href: '/components/toolbar', description: 'A row of buttons and toggles that is one tab stop, moved through with the arrow keys.' },
       { id: 'tooltip', title: 'Tooltip', href: '/components/tooltip', description: 'Names an icon-only control and shows the shortcut that runs it.' },
+      {
+        id: 'tree-view',
+        title: 'Tree view',
+        href: '/components/tree-view',
+        description: 'Nested folders and files to open, fold and pick from, one row or several with checkboxes.',
+        edition: 'pro',
+      },
     ],
   },
 ]
@@ -471,6 +485,8 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'resizable',
+  'tree-view',
 ])
 
 /**

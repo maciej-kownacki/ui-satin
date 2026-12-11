@@ -45,6 +45,30 @@
     "limit": "12 kB"
   },
   {
+    "name": "Resizable panels (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/resizable.js",
+    "import": "{ ResizablePanelGroup, ResizablePanel, ResizableHandle }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "5 kB"
+  },
+  {
+    "name": "Tree view (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/tree-view.js",
+    "import": "{ TreeView }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "3.5 kB"
+  },
+  {
     "name": "styles.css",
     "path": "packages/ui/dist/styles.css",
     "gzip": true,
@@ -55,7 +79,7 @@
     "name": "Satin Pro styles.css (on top of Free's)",
     "path": "packages/ui-pro/dist/styles.css",
     "gzip": true,
-    "limit": "12 kB",
+    "limit": "12.1 kB",
     "rolldown": false
   },
   {
