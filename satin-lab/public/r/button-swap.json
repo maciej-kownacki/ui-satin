@@ -20,7 +20,7 @@
   ],
   "docs": "Button swap docs: https://uisatin.dev/components/button-swap",
   "meta": {
-    "version": "0.7.1",
+    "version": "1.0.0",
     "edition": "pro",
     "props": {
       "ButtonSwap": {
