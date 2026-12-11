@@ -220,7 +220,7 @@ describe('EventsCard', () => {
     expect(card().style.getPropertyValue('--satin-events-card-max-height')).toBe('none')
   })
 
-  it('fades the bottom while more is below, and makes a plain overflowing list a tab stop', () => {
+  it('fades the bottom while more is below, the top once scrolled, and makes a plain overflowing list a tab stop', () => {
     const plainEvents = events.map(({ href: _href, ...e }) => e)
     renderWithSatin(<EventsCard events={plainEvents} />)
     const body = document.querySelector<HTMLElement>('[data-slot="events-card-body"]')!
@@ -231,10 +231,29 @@ describe('EventsCard', () => {
     Object.defineProperty(body, 'clientHeight', { configurable: true, value: 400 })
     fireEvent.scroll(body)
     expect(body.hasAttribute('data-fade-end')).toBe(true)
+    expect(body.hasAttribute('data-fade-start')).toBe(false)
     expect(body.getAttribute('tabindex')).toBe('0')
+    body.scrollTop = 100
+    fireEvent.scroll(body)
+    expect(body.hasAttribute('data-fade-start')).toBe(true)
+    expect(body.hasAttribute('data-fade-end')).toBe(true)
+    expect(body.className).toContain('data-fade-start:data-fade-end:[mask-image:linear-gradient(to_bottom,transparent,black_32px,black_calc(100%_-_32px),transparent)]')
     body.scrollTop = 240
     fireEvent.scroll(body)
     expect(body.hasAttribute('data-fade-end')).toBe(false)
+    expect(body.hasAttribute('data-fade-start')).toBe(true)
+    body.scrollTop = 0
+    fireEvent.scroll(body)
+    expect(body.hasAttribute('data-fade-start')).toBe(false)
+  })
+
+  it('lifts the events beside a date by their rows\' top padding, so the first title shares the weekday\'s line; not when stacked', () => {
+    const { rerender } = renderWithSatin(<EventsCard events={events} today={at(11, 9)} />)
+    const list = () => screen.getByRole('list', { name: 'Friday, December 11, today' })
+    expect(list().className).toContain('-mt-1.5')
+    expect(list().className).toContain('@max-[399px]:mt-0')
+    rerender(<EventsCard events={events} today={at(11, 9)} size="sm" />)
+    expect(list().className).not.toContain('-mt-1.5')
   })
 
   it('shows an empty state with no events, or your own', () => {

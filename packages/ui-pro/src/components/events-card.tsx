@@ -34,7 +34,8 @@ import { cn } from '@uisatin/ui/lib/utils'
  *   `onDismiss`, a close button.
  *   For a demo meeting or an invite to answer.
  * - The days scroll inside the card past `maxHeight` (400px by default), the title staying put;
- *   while more is below, the list's last 32px fade out (a mask, so the same in Light and Dark).
+ *   while more is below, the list's last 32px fade out, and once it is scrolled down its first
+ *   32px fade too (one mask, so the same in Light and Dark).
  *   The empty state takes exactly `maxHeight`, so the card is as tall empty as it is full.
  * - In a container under 400px (an agent's reply, a narrow column) or at `size="sm"`, each date
  *   sits above its events instead of beside them.
@@ -240,7 +241,10 @@ export function EventsCardDay({ date: dateProp, today: todayProp, className, chi
           {labels.eventsCardDay(full, isToday)}
         </span>
       </time>
-      <ul aria-labelledby={labelId} className="flex min-w-0 flex-1 flex-col gap-1">
+      {/* Beside the date, the list moves up by its rows' 6px top padding, so the first title's
+          20px line shares its baseline with the weekday's 16px line (it sat 6px lower). Stacked,
+          the date is above and the gap does the spacing. */}
+      <ul aria-labelledby={labelId} className={cn('flex min-w-0 flex-1 flex-col gap-1', !stacked && '-mt-1.5 @max-[399px]:mt-0')}>
         {children}
       </ul>
     </li>
@@ -342,7 +346,8 @@ export function EventsCardEvent({
       )}
       {...props}
     >
-      <span aria-hidden data-slot="events-card-event-bar" className="w-[3px] shrink-0 rounded-full bg-tone-fg" />
+      {/* 2px in at the top and the bottom: its top meets the top of the weekday's line beside it. */}
+      <span aria-hidden data-slot="events-card-event-bar" className="my-0.5 w-[3px] shrink-0 rounded-full bg-tone-fg" />
       <div className="min-w-0 flex-1">
         <div className="text-sm leading-5 font-medium text-text-default">{titleNode}</div>
         <p className="flex min-w-0 items-center gap-1 text-sm leading-5 text-text-muted">
@@ -574,14 +579,16 @@ export function EventsCard({
     : React.Children.toArray(children)
   const hasDays = days.length > 0
 
-  // While more of the days is below, their last 32px fade out (the mask follows the scroll, so
-  // there is no motion of its own). A list that overflows with nothing focusable in it becomes a
+  // While more of the days is below, their last 32px fade out; once they are scrolled down, their
+  // first 32px fade too, so what passes under the title dissolves instead of being cut (the mask
+  // follows the scroll, so there is no motion of its own). A list that overflows with nothing focusable in it becomes a
   // tab stop, so the keyboard can scroll it.
   React.useEffect(() => {
     const el = scrollerRef.current
     if (!el || !hasDays) return
     const update = () => {
       const overflow = el.scrollHeight - el.clientHeight > 1
+      el.toggleAttribute('data-fade-start', overflow && el.scrollTop > 1)
       el.toggleAttribute('data-fade-end', overflow && el.scrollTop < el.scrollHeight - el.clientHeight - 1)
       const focusable = el.querySelector('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')
       if (overflow && !focusable) el.setAttribute('tabindex', '0')
@@ -637,7 +644,7 @@ export function EventsCard({
         <div
           ref={scrollerRef}
           data-slot="events-card-body"
-          className="max-h-(--satin-events-card-max-height) overflow-y-auto overscroll-contain outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--action-focus-ring)] data-fade-end:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_32px),transparent)]"
+          className="max-h-(--satin-events-card-max-height) overflow-y-auto overscroll-contain outline-none focus-visible:[box-shadow:inset_0_0_0_2px_var(--action-focus-ring)] data-fade-end:[mask-image:linear-gradient(to_bottom,black_calc(100%_-_32px),transparent)] data-fade-start:[mask-image:linear-gradient(to_bottom,transparent,black_32px)] data-fade-start:data-fade-end:[mask-image:linear-gradient(to_bottom,transparent,black_32px,black_calc(100%_-_32px),transparent)]"
         >
           <EventsCardContext.Provider value={context}>
             <ul data-slot="events-card-days" className="flex flex-col">
