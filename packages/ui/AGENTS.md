@@ -52,6 +52,7 @@ For work on the Satin repo; the npm copy of this file leaves this section out.
   - `setReducedMotion(true)` and `setColorScheme('dark')` drive the mocked `matchMedia`.
 - Cover: it renders; every key the component answers to (`user.tab()`, `user.keyboard('{Enter}')`, focus where it should be after); its words through `labels`; axe in light and dark. Find elements by role and name, the way a screen reader does.
 - jsdom has no layout or colours: sizes, positions and contrast aren't testable here (contrast is `npm run check:contrast`; look at the rest in the docs). Toasts and other timers: wrap in `act()` and wait the motion out.
+- A state that only lasts while work is in flight (`aria-busy`, a spinner, "Saving…") is checked while the test holds the work open: the fake `onLoadMore` or `onSave` keeps its resolve, and the test calls it in `act()` after the check. Never end the work on a short real timer such as `setTimeout(…, 10)`: a slow CI runner gets from the click to the check after the timer has fired, and the test fails on CI only (notification-center.test.tsx, "loads more, focuses the first new row").
 
 ```tsx
 import { describe, expect, it } from 'vitest'
