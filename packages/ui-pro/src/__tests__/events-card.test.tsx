@@ -3,7 +3,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
 import { Button } from '@uisatin/ui/button'
-import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardFeatured, type EventsCardItem } from '../components/events-card'
+import {
+  EventPopover,
+  EventPopoverPanel,
+  EventsCard,
+  EventsCardDay,
+  EventsCardEvent,
+  EventsCardEventPopover,
+  EventsCardFeatured,
+  type EventsCardAttendee,
+  type EventsCardItem,
+} from '../components/events-card'
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
@@ -312,6 +322,226 @@ describe('EventsCard', () => {
 
   it.each(['light', 'dark'] as const)('has no axe violations empty in %s', async (theme) => {
     renderWithSatin(<EventsCard events={[]} />, { theme })
+    await expectNoAxeViolations()
+  })
+})
+
+const people: EventsCardAttendee[] = [
+  { name: 'Athena Park', role: 'Organizer', avatar: '/people/athena.png' },
+  { name: 'Rajesh Kumar', role: 'Accepted', tone: 'green' },
+  { name: 'Maya Lindqvist', role: 'Maybe' },
+  { name: 'Tomás Herrera', role: 'Declined' },
+  { name: 'Grace Okafor' },
+  { name: 'Lena Fischer' },
+  { name: 'Omar Haddad' },
+]
+
+describe('EventsCard event details', () => {
+  const detailed: EventsCardItem[] = [
+    {
+      id: 'review',
+      title: 'Design review',
+      start: at(11, 15),
+      end: at(11, 15, 45),
+      tone: 'sky',
+      venue: 'google-meet',
+      location: 'meet.google.com/abc-defg-hij',
+      joinUrl: 'https://meet.google.com/abc-defg-hij',
+      href: '/events/review',
+      attendees: people,
+      note: 'Bring the latest onboarding flows; we decide on the empty states.',
+    },
+    { id: 'focus', title: 'Focus time', start: at(11, 17), end: at(11, 18) },
+  ]
+
+  it('opens a popover from the row on click, anchored to it, and calls onEventClick on open', async () => {
+    const onEventClick = vi.fn()
+    const { user } = renderWithSatin(<EventsCard events={detailed} today={at(11, 9)} onEventClick={onEventClick} />)
+    const trigger = screen.getByRole('button', { name: 'Design review' })
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+    expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    // With details the title is a button, not the link: href moves into the popover.
+    expect(screen.queryByRole('link', { name: 'Design review' })).toBeNull()
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: 'Design review' })
+    expect(trigger.getAttribute('aria-expanded')).toBe('true')
+    expect(onEventClick).toHaveBeenCalledTimes(1)
+    expect(onEventClick).toHaveBeenCalledWith(expect.objectContaining({ id: 'review' }))
+    // Focus moves into the panel, first to its close button.
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(within(dialog).getByRole('link', { name: 'Open in calendar' }).getAttribute('href')).toBe('/events/review')
+    // A row without details stays as before.
+    expect(screen.getByRole('button', { name: 'Focus time' }).hasAttribute('aria-haspopup')).toBe(false)
+  })
+
+  it('shows the full date, the time with plain spaces, the venue with Join, the attendees and the note', async () => {
+    const { user } = renderWithSatin(<EventsCard events={detailed} today={at(11, 9)} />)
+    await user.click(screen.getByRole('button', { name: 'Design review' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Design review' })
+    const when = dialog.querySelector('[data-slot="event-popover-when"]')!
+    const [day, time] = when.querySelectorAll('time')
+    expect(day.textContent).toBe('Friday, December 11')
+    expect(day.getAttribute('dateTime')).toBe('2026-12-11')
+    expect(time.textContent).toBe('3:00 – 3:45 PM')
+    const where = dialog.querySelector('[data-slot="event-popover-where"]')!
+    expect(where.textContent).toContain('Google Meet')
+    expect(where.textContent).toContain('meet.google.com/abc-defg-hij')
+    const join = within(dialog).getByRole('link', { name: 'Join' })
+    expect(join.getAttribute('href')).toBe('https://meet.google.com/abc-defg-hij')
+    expect(join.getAttribute('target')).toBe('_blank')
+    // Five attendees with full names, then "+2 more"; the list is named by its heading.
+    const list = within(dialog).getByRole('list', { name: 'Attendees · 7' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((li) => li.querySelector('p')!.textContent)).toEqual(['Athena Park', 'Rajesh Kumar', 'Maya Lindqvist', 'Tomás Herrera', 'Grace Okafor'])
+    expect(rows[0].textContent).toContain('Organizer')
+    expect(rows[0].querySelector('img')!.getAttribute('src')).toBe('/people/athena.png')
+    expect(rows[1].querySelector('[data-slot="avatar"]')!.textContent).toBe('RK')
+    expect(rows[1].querySelector('[data-slot="avatar"]')!.getAttribute('data-tone')).toBe('green')
+    expect(dialog.querySelector('[data-slot="event-popover-more"]')!.textContent).toBe('+2 more')
+    const note = dialog.querySelector('[data-slot="event-popover-note"]')!
+    expect(note.textContent).toContain('onboarding flows')
+    expect(note.className).toContain('line-clamp-4')
+    // The header's bar in the event's tone.
+    expect(dialog.querySelector('[data-slot="event-popover-bar"]')!.getAttribute('data-tone')).toBe('sky')
+  })
+
+  it('closes on Escape and on its close button, focus back on the row', async () => {
+    const { user } = renderWithSatin(<EventsCard events={detailed} today={at(11, 9)} />)
+    const trigger = screen.getByRole('button', { name: 'Design review' })
+    await user.click(trigger)
+    await screen.findByRole('dialog', { name: 'Design review' })
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: 'Design review' })
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('leaves Join out in person and the whole place out without a venue or location', async () => {
+    const { user } = renderWithSatin(
+      <EventsCard
+        today={at(11, 9)}
+        events={[
+          { id: 'room', title: 'Offsite', start: at(11, 9), venue: 'in-person', location: 'Room 4', joinUrl: 'https://x.test', attendees: [{ name: 'Athena Park' }] },
+          { id: 'plain', title: 'Focus', start: '2026-12-11', allDay: true, note: 'Heads down.' },
+        ]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Offsite' }))
+    let dialog = await screen.findByRole('dialog', { name: 'Offsite' })
+    expect(within(dialog).queryByRole('link', { name: 'Join' })).toBeNull()
+    expect(dialog.querySelector('[data-slot="event-popover-where"]')!.textContent).toBe('In personRoom 4')
+    expect(dialog.querySelector('[data-slot="event-popover-more"]')).toBeNull()
+    expect(within(dialog).queryByRole('link', { name: 'Open in calendar' })).toBeNull()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+    dialog = await screen.findByRole('dialog', { name: 'Focus' })
+    expect(dialog.querySelector('[data-slot="event-popover-where"]')).toBeNull()
+    expect(dialog.querySelector('[data-slot="event-popover-attendees"]')).toBeNull()
+    expect(dialog.querySelectorAll('[data-slot="event-popover-when"] time')[1].textContent).toBe('All day')
+  })
+
+  it('takes the row\'s own facts into EventsCardEventPopover, and opens by default without taking focus', async () => {
+    const onClick = vi.fn()
+    const { user } = renderWithSatin(
+      <EventsCard today={at(11, 9)}>
+        <EventsCardDay date="2026-12-11">
+          <EventsCardEvent
+            title="Sprint planning"
+            start={at(11, 14)}
+            end={at(11, 15)}
+            tone="green"
+            venue="teams"
+            href="/planning"
+            onClick={onClick}
+            defaultDetailsOpen
+            details={<EventsCardEventPopover attendees={[{ name: 'Rajesh Kumar' }]} joinUrl="https://teams.test/j" data-testid="panel" />}
+          />
+        </EventsCardDay>
+      </EventsCard>,
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Sprint planning' })
+    expect(screen.getByTestId('panel')).toBe(dialog)
+    expect(dialog.contains(document.activeElement)).toBe(false)
+    expect(dialog.querySelector('[data-slot="event-popover-where"]')!.textContent).toContain('Microsoft Teams')
+    expect(within(dialog).getByRole('link', { name: 'Open in calendar' }).getAttribute('href')).toBe('/planning')
+    // onClick runs on opening only, not on the click that closes.
+    const trigger = screen.getByRole('button', { name: 'Sprint planning' })
+    await user.click(trigger)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onClick).not.toHaveBeenCalled()
+    await user.click(trigger)
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('throws outside an EventsCardEvent', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(() => renderWithSatin(<EventsCardEventPopover />)).toThrow(/details/)
+    error.mockRestore()
+  })
+
+  it('runs standalone as EventPopover on any trigger, controlled', async () => {
+    const onOpenChange = vi.fn()
+    function Standalone() {
+      const [open, setOpen] = React.useState(false)
+      return (
+        <EventPopover
+          title="Retro"
+          start={at(18, 16)}
+          end={at(18, 16, 45)}
+          venue="zoom"
+          attendees={[{ name: 'Lena Fischer', role: 'Organizer' }]}
+          open={open}
+          onOpenChange={(next) => (setOpen(next), onOpenChange(next))}
+        >
+          <Button>Retro</Button>
+        </EventPopover>
+      )
+    }
+    const { user } = renderWithSatin(<Standalone />)
+    const trigger = screen.getByRole('button', { name: 'Retro' })
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog', { name: 'Retro' })
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    expect(dialog.textContent).toContain('Lena Fischer')
+    expect(dialog.textContent).toContain('Friday, December 18')
+    await user.keyboard('{Escape}')
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('renders in place as EventPopoverPanel, a dialog with its close button calling onClose', async () => {
+    const onClose = vi.fn()
+    const ref = React.createRef<HTMLDivElement>()
+    const { user } = renderWithSatin(<EventPopoverPanel ref={ref} title="Retro" start={at(18, 16)} onClose={onClose} />)
+    const dialog = screen.getByRole('dialog', { name: 'Retro' })
+    expect(ref.current).toBe(dialog)
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('says its words through SatinLabels', () => {
+    renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} venue="zoom" joinUrl="https://z.test" href="/r" attendees={people} />, {
+      labels: {
+        eventsCardAttendees: (n) => `Uczestnicy · ${n}`,
+        eventsCardMoreAttendees: (n) => `i ${n} więcej`,
+        eventsCardJoin: 'Dołącz',
+        eventsCardOpenInCalendar: 'Otwórz w kalendarzu',
+      },
+    })
+    expect(screen.getByRole('list', { name: 'Uczestnicy · 7' })).toBeTruthy()
+    expect(screen.getByText('i 2 więcej')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Dołącz' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Otwórz w kalendarzu' })).toBeTruthy()
+  })
+
+  it.each(['light', 'dark'] as const)('has no axe violations open in %s', async (theme) => {
+    renderWithSatin(<EventsCard events={detailed} today={at(11, 9)} />, { theme })
+    fireEvent.click(screen.getByRole('button', { name: 'Design review' }))
+    await screen.findByRole('dialog', { name: 'Design review' })
     await expectNoAxeViolations()
   })
 })

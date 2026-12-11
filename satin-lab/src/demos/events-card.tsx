@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Avatar, AvatarGroup } from '@uisatin/ui/avatar'
 import { Button } from '@uisatin/ui/button'
-import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardFeatured } from '@uisatin/pro/events-card'
+import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardEventPopover, EventsCardFeatured, type EventsCardAttendee } from '@uisatin/pro/events-card'
 import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
 
 /**
@@ -10,11 +10,24 @@ import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } 
  * marked with its venue, overflow the card's 400px, so the days scroll under the title and fade
  * at the bottom. The featured row (a demo meeting to try) sits above the days and closes with
  * its cross; the switches bring it back and take out the previous / next buttons. Empty keeps
- * the card's height: the empty state fills the same 400px.
+ * the card's height: the empty state fills the same 400px. Every event opens its details: who is
+ * coming (two to five people, two with photos), and for some a note and a call to join; the
+ * row's link moves into the popover's foot.
  */
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 const TODAY = '2026-12-11'
+
+// The people on the demo's calendar; two have photos, the rest show their initials.
+const athena: EventsCardAttendee = { name: 'Athena Park', tone: 'sky' }
+const rajesh: EventsCardAttendee = { name: 'Rajesh Kumar', avatar: '/people/rajesh.png' }
+const nora: EventsCardAttendee = { name: 'Nora Whitfield', avatar: '/people/demo-host.jpg' }
+const maya: EventsCardAttendee = { name: 'Maya Lindqvist', tone: 'fuchsia' }
+const tomas: EventsCardAttendee = { name: 'Tomás Herrera', tone: 'amber' }
+const grace: EventsCardAttendee = { name: 'Grace Okafor', tone: 'green' }
+const lena: EventsCardAttendee = { name: 'Lena Fischer', tone: 'plum' }
+const omar: EventsCardAttendee = { name: 'Omar Haddad', tone: 'brand' }
+const as = (person: EventsCardAttendee, role: string): EventsCardAttendee => ({ ...person, role })
 
 export const controls: ShowcaseControl[] = [
   {
@@ -54,7 +67,7 @@ function code(v: Record<string, string>) {
 <EventsCard events={[]}${nav}${featuredProp}
 />`
   return `import { Avatar, AvatarGroup } from '@uisatin/ui/avatar'
-${featuredImports}import { EventsCard, EventsCardDay, EventsCardEvent${on(v, 'featured') ? ', EventsCardFeatured' : ''} } from '@uisatin/pro/events-card'
+${featuredImports}import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardEventPopover${on(v, 'featured') ? ', EventsCardFeatured' : ''} } from '@uisatin/pro/events-card'
 
 <EventsCard${nav}${featuredProp}
 >
@@ -70,6 +83,17 @@ ${featuredImports}import { EventsCard, EventsCardDay, EventsCardEvent${on(v, 'fe
           <Avatar size={20} initials="AP" name="Athena Park" tone="sky" />
           <Avatar size={20} initials="RK" name="Rajesh Kumar" tone="green" />
         </AvatarGroup>
+      }
+      details={
+        <EventsCardEventPopover
+          joinUrl="https://meet.google.com/abc-defg-hij"
+          attendees={[
+            { name: 'Athena Park', role: 'Organizer', tone: 'sky' },
+            { name: 'Rajesh Kumar', role: 'Accepted', avatar: '/people/rajesh.png' },
+            { name: 'Maya Lindqvist', role: 'Accepted' },
+          ]}
+          note="We pick the onboarding empty states today."
+        />
       }
     />
     <EventsCardEvent title="Customer interview" start={new Date(2026, 11, 11, 16, 30)} end={new Date(2026, 11, 11, 17, 0)} tone="fuchsia" venue="zoom" href="/calendar/interview" />
@@ -139,21 +163,88 @@ function Preview({ v }: { v: Record<string, string> }) {
                 <Avatar size={20} initials="RK" name="Rajesh Kumar" tone="green" />
               </AvatarGroup>
             }
+            details={
+              <EventsCardEventPopover
+                joinUrl="https://meet.google.com/abc-defg-hij"
+                attendees={[as(athena, 'Organizer'), as(rajesh, 'Accepted'), as(maya, 'Accepted'), as(tomas, 'Maybe'), as(grace, 'Declined'), as(lena, 'Accepted'), as(omar, 'Accepted')]}
+                note="We pick the onboarding empty states today. Bring the three directions from Tuesday and the numbers from the last test round."
+              />
+            }
           />
-          <EventsCardEvent title="Customer interview" start={at(11, 16, 30)} end={at(11, 17)} tone="fuchsia" venue="zoom" href="#interview" />
+          <EventsCardEvent
+            title="Customer interview"
+            start={at(11, 16, 30)}
+            end={at(11, 17)}
+            tone="fuchsia"
+            venue="zoom"
+            href="#interview"
+            details={<EventsCardEventPopover joinUrl="https://zoom.us/j/5550123" attendees={[as(maya, 'Organizer'), as(nora, 'Accepted')]} note="Northwind's ops lead. Ask about the weekly export." />}
+          />
         </EventsCardDay>
         <EventsCardDay date="2026-12-14">
-          <EventsCardEvent title="1:1 with Athena" start={at(14, 10)} end={at(14, 10, 30)} tone="sky" venue="in-person" location="Room 4" href="#one-on-one" />
-          <EventsCardEvent title="Sprint planning" start={at(14, 14)} end={at(14, 15)} tone="green" venue="teams" href="#sprint-planning" />
+          <EventsCardEvent
+            title="1:1 with Athena"
+            start={at(14, 10)}
+            end={at(14, 10, 30)}
+            tone="sky"
+            venue="in-person"
+            location="Room 4"
+            href="#one-on-one"
+            details={<EventsCardEventPopover attendees={[as(athena, 'Organizer'), as(rajesh, 'Accepted')]} />}
+          />
+          <EventsCardEvent
+            title="Sprint planning"
+            start={at(14, 14)}
+            end={at(14, 15)}
+            tone="green"
+            venue="teams"
+            href="#sprint-planning"
+            details={
+              <EventsCardEventPopover
+                joinUrl="https://teams.microsoft.com/l/meetup-join/demo"
+                attendees={[as(grace, 'Organizer'), as(rajesh, 'Accepted'), as(omar, 'Accepted'), as(lena, 'Maybe')]}
+              />
+            }
+          />
         </EventsCardDay>
         <EventsCardDay date="2026-12-15">
-          <EventsCardEvent title="Roadmap sync" start={at(15, 11)} end={at(15, 11, 45)} tone="plum" venue="google-meet" href="#roadmap" />
+          <EventsCardEvent
+            title="Roadmap sync"
+            start={at(15, 11)}
+            end={at(15, 11, 45)}
+            tone="plum"
+            venue="google-meet"
+            href="#roadmap"
+            details={<EventsCardEventPopover attendees={[as(lena, 'Organizer'), as(athena, 'Accepted'), as(tomas, 'Declined')]} />}
+          />
         </EventsCardDay>
         <EventsCardDay date="2026-12-16">
-          <EventsCardEvent title="Team offsite" start="2026-12-16" allDay tone="amber" venue="in-person" location="Lisbon office" href="#offsite" />
+          <EventsCardEvent
+            title="Team offsite"
+            start="2026-12-16"
+            allDay
+            tone="amber"
+            venue="in-person"
+            location="Lisbon office"
+            href="#offsite"
+            details={
+              <EventsCardEventPopover
+                attendees={[as(nora, 'Organizer'), as(athena, 'Accepted'), as(rajesh, 'Accepted'), as(maya, 'Accepted'), as(grace, 'Maybe')]}
+                note="Breakfast from 9. The afternoon is the 2027 plan; laptops optional."
+              />
+            }
+          />
         </EventsCardDay>
         <EventsCardDay date="2026-12-18">
-          <EventsCardEvent title="Retro" start={at(18, 16)} end={at(18, 16, 45)} tone="neutral" venue="zoom" href="#retro" />
+          <EventsCardEvent
+            title="Retro"
+            start={at(18, 16)}
+            end={at(18, 16, 45)}
+            tone="neutral"
+            venue="zoom"
+            href="#retro"
+            details={<EventsCardEventPopover joinUrl="https://zoom.us/j/5550456" attendees={[as(omar, 'Organizer'), as(tomas, 'Accepted'), as(lena, 'Accepted')]} />}
+          />
         </EventsCardDay>
       </EventsCard>
     </div>

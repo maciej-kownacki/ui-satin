@@ -5692,8 +5692,56 @@
         }
       ]
     },
+    "EventPopoverPanel": {
+      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the tone's bar and the title with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, \"Join\" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted `role`; five, then \"+N more\"), the `note` under a rule (four lines at most) and \"Open in calendar\" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
+      "type": "EventPopoverPanelProps",
+      "extends": [
+        "EventPopoverDetails",
+        "Omit<React.ComponentProps<'div'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "required": false,
+          "description": "Runs on the close button."
+        }
+      ]
+    },
+    "EventPopover": {
+      "description": "An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below the trigger, aligned to its start by default (`side`, `align`), flipped and shifted to stay inside the viewport. Escape, a press outside and the close button close it, and focus goes back to the trigger. Other props, `ref` included, go to the panel's `div`.",
+      "type": "EventPopoverProps",
+      "extends": [
+        "EventPopoverDetails",
+        "FloatingProps",
+        "Omit<React.ComponentProps<'div'>, 'title' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The trigger, rendered with `asChild`: a Button, a link-like button."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        }
+      ]
+    },
     "EventsCardEvent": {
-      "description": "One event: its tone's bar, the title, the time and `location`, `meta` at the end. With `href` or `onClick` the whole row is its target. Other props, `ref` included, go to its `li`.",
+      "description": "One event: its tone's bar, the title, the time and `location`, `meta` at the end. With `href` or `onClick` the whole row is its target; with `details` the row opens them. Other props, `ref` included, go to its `li`.",
       "type": "EventsCardEventProps",
       "extends": [
         "Omit<React.ComponentProps<'li'>, 'title' | 'onClick'>"
@@ -5764,9 +5812,42 @@
           "name": "onClick",
           "type": "React.MouseEventHandler<HTMLButtonElement>",
           "required": false,
-          "description": "Makes the row a button."
+          "description": "Makes the row a button. With `details`, it runs when the row opens them."
+        },
+        {
+          "name": "details",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "An `EventsCardEventPopover`, the event's details: the row becomes a button that opens them in a popover anchored to the row, and `href` moves into its foot as \"Open in calendar\"."
+        },
+        {
+          "name": "detailsOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "The details popover's open state, controlled."
+        },
+        {
+          "name": "defaultDetailsOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Opens the popover on the first render; focus stays where it is until a click opens it again."
+        },
+        {
+          "name": "onDetailsOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
         }
       ]
+    },
+    "EventsCardEventPopover": {
+      "description": "The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time, venue, location and `href` (as \"Open in calendar\"), plus what only the popover shows, the `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its start by default. Other props, `ref` included, go to the panel's `div`.",
+      "type": "EventsCardEventPopoverProps",
+      "extends": [
+        "Pick<EventPopoverDetails, 'joinUrl' | 'attendees' | 'note'>",
+        "FloatingProps",
+        "Omit<React.ComponentProps<'div'>, 'title' | 'children'>"
+      ],
+      "props": []
     },
     "EventsCardFeatured": {
       "description": "A highlighted row above the days, the full width of the card's content: a panel on Banner's mesh (or bg/muted, `background=\"plain\"`) with a picture, a title, a line, an action and, with `onDismiss`, a close button. Pass it as the card's `featured`. Other props, `ref` included, go to its `div`.",
@@ -5885,7 +5966,7 @@
           "name": "onEventClick",
           "type": "(event: EventsCardItem) => void",
           "required": false,
-          "description": "Runs when an event in `events` without `href` is clicked; makes those rows buttons."
+          "description": "Runs when an event in `events` without `href` is clicked, which makes those rows buttons; for an event with a popover, when the popover opens."
         },
         {
           "name": "today",

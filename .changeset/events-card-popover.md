@@ -1,0 +1,5 @@
+---
+'@uisatin/pro': minor
+---
+
+Events card: an event's details in a popover. Pass an `EventsCardEventPopover` as an event's `details` (it takes the row's own title, tone, time, venue, location and `href`), or put `attendees`, `note` or `joinUrl` on an item in `events`; the row's title becomes a button that opens a popover below the row (`onClick` and `onEventClick` run on opening; `detailsOpen`, `defaultDetailsOpen`, `onDetailsOpenChange`). It is Popover's 320px surface: the tone's bar and the title with a tertiary close button, the full date and the time, the venue's mark and name with the location and a "Join" link for a call with `joinUrl`, the attendees (24px photo or initials, full name, a muted `role`; five, then "+N more"), a `note` under a rule cut at four lines, and the row's `href` as "Open in calendar". `EventPopover` is the same popover standalone on any trigger, `EventPopoverPanel` its panel in place. New words in SatinLabels: `eventsCardAttendees`, `eventsCardMoreAttendees`, `eventsCardJoin`, `eventsCardOpenInCalendar`; the close button uses `close`.

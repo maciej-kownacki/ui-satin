@@ -3043,19 +3043,23 @@
       "title": "Events card",
       "description": "The next events from a calendar, grouped by day, as a card for a dashboard or an agent’s reply.",
       "dependencies": [
-        "iconoir-react@^7.12.2"
+        "iconoir-react@^7.12.2",
+        "radix-ui@^1.8.1"
       ],
       "registryDependencies": [
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/satin-pro-styles.json",
         "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/avatar.json",
         "https://uisatin.dev/r/badge.json",
         "https://uisatin.dev/r/banner.json",
         "https://uisatin.dev/r/button.json",
         "https://uisatin.dev/r/card.json",
         "https://uisatin.dev/r/dot.json",
         "https://uisatin.dev/r/empty-state.json",
-        "https://uisatin.dev/r/labels.json"
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/popover.json",
+        "https://uisatin.dev/r/separator.json"
       ],
       "docs": "Events card docs: https://uisatin.dev/components/events-card",
       "meta": {

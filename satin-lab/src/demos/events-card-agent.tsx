@@ -9,15 +9,69 @@ import { Showcase, type ShowcaseOption } from '../components/Showcase'
  * and sorts, each event marked with its venue. Under 400px of container each date sits above
  * its events; Small also tightens the padding to 12px. Two days fit the default 400px, so the
  * reply doesn't scroll. Today is fixed at Friday, December 11, 2026, as on the dashboard demo.
+ * Each event carries its attendees, so a click opens its details in a popover below the row.
  */
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
+// Each event carries its attendees (and some a note or a call link), so each row opens its details.
 const events: EventsCardItem[] = [
-  { id: 'review', title: 'Design review', start: at(11, 15), end: at(11, 15, 45), venue: 'google-meet' },
-  { id: 'standup', title: 'Team standup', start: at(11, 9, 30), end: at(11, 9, 45), tone: 'neutral', venue: 'zoom' },
-  { id: 'one-on-one', title: '1:1 with Athena', start: at(14, 10), end: at(14, 10, 30), tone: 'sky', venue: 'teams' },
-  { id: 'planning', title: 'Sprint planning', start: at(14, 14), end: at(14, 15), tone: 'green', venue: 'in-person', location: 'Room 4' },
+  {
+    id: 'review',
+    title: 'Design review',
+    start: at(11, 15),
+    end: at(11, 15, 45),
+    venue: 'google-meet',
+    joinUrl: 'https://meet.google.com/abc-defg-hij',
+    attendees: [
+      { name: 'Athena Park', role: 'Organizer', tone: 'sky' },
+      { name: 'Rajesh Kumar', role: 'Accepted', avatar: '/people/rajesh.png' },
+      { name: 'Maya Lindqvist', role: 'Maybe', tone: 'fuchsia' },
+    ],
+    note: 'We pick the onboarding empty states today.',
+  },
+  {
+    id: 'standup',
+    title: 'Team standup',
+    start: at(11, 9, 30),
+    end: at(11, 9, 45),
+    tone: 'neutral',
+    venue: 'zoom',
+    joinUrl: 'https://zoom.us/j/5550123',
+    attendees: [
+      { name: 'Omar Haddad', role: 'Organizer', tone: 'brand' },
+      { name: 'Grace Okafor', role: 'Accepted', tone: 'green' },
+      { name: 'Lena Fischer', role: 'Accepted', tone: 'plum' },
+      { name: 'Tomás Herrera', role: 'Accepted', tone: 'amber' },
+    ],
+  },
+  {
+    id: 'one-on-one',
+    title: '1:1 with Athena',
+    start: at(14, 10),
+    end: at(14, 10, 30),
+    tone: 'sky',
+    venue: 'teams',
+    attendees: [
+      { name: 'Athena Park', role: 'Organizer', tone: 'sky' },
+      { name: 'Nora Whitfield', role: 'Accepted', avatar: '/people/demo-host.jpg' },
+    ],
+  },
+  {
+    id: 'planning',
+    title: 'Sprint planning',
+    start: at(14, 14),
+    end: at(14, 15),
+    tone: 'green',
+    venue: 'in-person',
+    location: 'Room 4',
+    attendees: [
+      { name: 'Grace Okafor', role: 'Organizer', tone: 'green' },
+      { name: 'Rajesh Kumar', role: 'Accepted', avatar: '/people/rajesh.png' },
+      { name: 'Omar Haddad', role: 'Declined', tone: 'brand' },
+    ],
+    note: 'Bring the estimates for the import flow.',
+  },
 ]
 
 const sizes = [
@@ -34,7 +88,20 @@ import { EventsCard } from '@uisatin/pro/events-card'
   <EventsCard
     className="mt-3"${size === 'sm' ? '\n    size="sm"' : ''}
     events={[
-      { id: 'review', title: 'Design review', start: reviewStart, end: reviewEnd, venue: 'google-meet' },
+      {
+        id: 'review',
+        title: 'Design review',
+        start: reviewStart,
+        end: reviewEnd,
+        venue: 'google-meet',
+        joinUrl: 'https://meet.google.com/abc-defg-hij',
+        attendees: [
+          { name: 'Athena Park', role: 'Organizer' },
+          { name: 'Rajesh Kumar', role: 'Accepted', avatar: rajeshPhoto },
+          { name: 'Maya Lindqvist', role: 'Maybe' },
+        ],
+        note: 'We pick the onboarding empty states today.',
+      },
       { id: 'standup', title: 'Team standup', start: standupStart, end: standupEnd, tone: 'neutral', venue: 'zoom' },
       { id: 'one-on-one', title: '1:1 with Athena', start: oneOnOneStart, end: oneOnOneEnd, tone: 'sky', venue: 'teams' },
       { id: 'planning', title: 'Sprint planning', start: planningStart, end: planningEnd, tone: 'green', venue: 'in-person', location: 'Room 4' },

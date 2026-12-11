@@ -2,7 +2,15 @@
 import * as React from 'react'
 import { SatinLabels } from '@uisatin/ui/labels'
 import {
+  EventPopover,
+  EventPopoverPanel,
   EventsCard,
+  EventsCardEventPopover,
+  type EventPopoverDetails,
+  type EventPopoverPanelProps,
+  type EventPopoverProps,
+  type EventsCardAttendee,
+  type EventsCardEventPopoverProps,
   EventsCardDay,
   EventsCardEvent,
   EventsCardFeatured,
@@ -118,3 +126,48 @@ void noStart
 void badTone
 void venues
 void badVenue
+
+// Event details: the attendees' shape, the popover standalone, in place and on a row.
+const attendees: EventsCardAttendee[] = [
+  { name: 'Athena Park', avatar: '/athena.png', role: 'Organizer' },
+  { name: 'Rajesh Kumar', tone: 'green', role: <i>Accepted</i> },
+]
+// @ts-expect-error: an attendee needs a name
+const noName: EventsCardAttendee = { avatar: '/x.png' }
+// @ts-expect-error: no such avatar tone
+const badAttendeeTone: EventsCardAttendee = { name: 'x', tone: 'teal' }
+export const detailedItem: EventsCardItem = { id: 'd', title: 'x', start: new Date(), attendees, note: <p>Bring notes</p>, joinUrl: 'https://meet.test' }
+
+const panelRef = React.createRef<HTMLDivElement>()
+const details: EventPopoverDetails = { title: 'Retro', start: '2026-12-18T16:00', end: new Date(), venue: 'zoom', joinUrl: 'https://z.test', attendees, note: 'x', href: '/r', target: '_blank' }
+export const popovers = (
+  <>
+    <EventPopover {...details} side="right" align="start" sideOffset={4} container={null} defaultOpen onOpenChange={(open) => void open}>
+      <button />
+    </EventPopover>
+    <EventPopover title="x" start={new Date()} open={false} ref={panelRef} className="w-80" />
+    <EventPopoverPanel {...details} onClose={() => {}} ref={panelRef} />
+    <EventsCardEvent
+      title="Planning"
+      start={new Date()}
+      details={<EventsCardEventPopover attendees={attendees} note="x" joinUrl="https://t.test" side="bottom" align="end" ref={panelRef} />}
+      detailsOpen
+      defaultDetailsOpen
+      onDetailsOpenChange={(open) => void open}
+    />
+  </>
+)
+// @ts-expect-error: a popover needs its event's start
+export const noPopoverStart = <EventPopover title="x" />
+// @ts-expect-error: the row's popover takes the title from the row
+export const rowTitle = <EventsCardEventPopover title="x" />
+// @ts-expect-error: no such side
+export const badSide = <EventPopover title="x" start={new Date()} side="inside" />
+const popoverProps: EventPopoverProps = { title: 'x', start: new Date() }
+const panelProps: EventPopoverPanelProps = { title: 'x', start: new Date() }
+const rowPopoverProps: EventsCardEventPopoverProps = { attendees }
+export const popoverParts = [popoverProps, panelProps, rowPopoverProps]
+export const popoverWords = [eventsCardLabels.eventsCardJoin, eventsCardLabels.eventsCardOpenInCalendar, eventsCardLabels.eventsCardAttendees(3), eventsCardLabels.eventsCardMoreAttendees(2)]
+
+void noName
+void badAttendeeTone

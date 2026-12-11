@@ -3,6 +3,7 @@ import Docs from '../../layouts/Docs.astro'
 import DocSection from '../../components/DocSection.astro'
 import EventsCardDemo, { options } from '../../demos/events-card'
 import EventsCardAgentDemo, { options as agentOptions } from '../../demos/events-card-agent'
+import EventsCardPopoverDemo, { options as popoverOptions } from '../../demos/events-card-popover'
 import Chip from '../../components/Chip.astro'
 import { api } from '../../api'
 import { page } from '../../nav'
@@ -10,6 +11,7 @@ import { highlight } from '../../lib/highlight'
 
 const codeHtml = await highlight(options)
 const agentHtml = await highlight(agentOptions)
+const popoverHtml = await highlight(popoverOptions)
 ---
 
 <Docs current="events-card">
@@ -25,6 +27,20 @@ const agentHtml = await highlight(agentOptions)
         Two days fit the default <Chip>maxHeight</Chip> of 400px, so the reply doesn't scroll.
       </p>
       <EventsCardAgentDemo client:load codeHtml={agentHtml} />
+    </section>
+
+    <section aria-labelledby="popover-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="popover-title" class="text-lg font-medium text-text-default">Event popover</h2>
+      <p class="text-base leading-6 text-text-muted">
+        Clicking an event opens its details below the row: when, where (with <Chip>Join</Chip> for a call that has a
+        <Chip>joinUrl</Chip>), who is coming by full name with a role or a reply, a note cut at four lines, and the row's
+        <Chip>href</Chip> as Open in calendar. Pass an <Chip>EventsCardEventPopover</Chip> as the event's
+        <Chip>details</Chip>, which takes the title, time and venue from the row, or put <Chip>attendees</Chip>,
+        <Chip>note</Chip> and <Chip>joinUrl</Chip> on an item in <Chip>events</Chip>. Five people are listed, then
+        "+N more". <Chip>EventPopover</Chip> is the same popover on any trigger; here it is shown open, in place, as
+        <Chip>EventPopoverPanel</Chip>.
+      </p>
+      <EventsCardPopoverDemo client:load codeHtml={popoverHtml} />
     </section>
   </DocSection>
 </Docs>
