@@ -428,8 +428,9 @@ export function EventsCardFeatured({
           <img src={glow.dark} alt="" aria-hidden className={cn(glowClass, 'mix-blend-screen')} />
         </>
       )}
-      {/* The picture starts level with the title's first line; the action stays centred on the row. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2">
+      {/* The picture starts level with the title's first line, outside the wrapping part, so an
+          action that wraps under the text starts at the text's edge, not under the picture. */}
+      <div className="flex min-w-0 flex-1 items-start gap-3">
         {media != null && (
           <span
             aria-hidden
@@ -443,11 +444,13 @@ export function EventsCardFeatured({
             {media}
           </span>
         )}
-        <div className="min-w-40 flex-1">
-          <p className="text-sm leading-5 font-medium text-text-default">{title}</p>
-          {description != null && <p className="text-sm leading-5 text-text-muted">{description}</p>}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2 self-center">
+          <div className="min-w-40 flex-1">
+            <p className="text-sm leading-5 font-medium text-text-default">{title}</p>
+            {description != null && <p className="text-sm leading-5 text-text-muted">{description}</p>}
+          </div>
+          {action != null && <div className="flex shrink-0 items-center">{action}</div>}
         </div>
-        {action != null && <div className="flex shrink-0 items-center self-center">{action}</div>}
       </div>
       {onDismiss && (
         <Button
