@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Avatar, AvatarGroup } from '@uisatin/ui/avatar'
 import { Button } from '@uisatin/ui/button'
-import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardEventPopover, EventsCardFeatured, type EventsCardAttendee } from '@uisatin/pro/events-card'
+import { EventsCard, EventsCardDay, EventsCardEvent, EventsCardEventPopover, EventsCardFeatured, type EventsCardAttendee, type EventsCardResponse } from '@uisatin/pro/events-card'
 import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
 
 /**
@@ -27,7 +27,7 @@ const tomas: EventsCardAttendee = { name: 'Tomás Herrera', tone: 'amber' }
 const grace: EventsCardAttendee = { name: 'Grace Okafor', tone: 'green' }
 const lena: EventsCardAttendee = { name: 'Lena Fischer', tone: 'plum' }
 const omar: EventsCardAttendee = { name: 'Omar Haddad', tone: 'brand' }
-const as = (person: EventsCardAttendee, role: string): EventsCardAttendee => ({ ...person, role })
+const as = (person: EventsCardAttendee, response: EventsCardResponse, role?: string): EventsCardAttendee => ({ ...person, response, role })
 
 export const controls: ShowcaseControl[] = [
   {
@@ -88,9 +88,9 @@ ${featuredImports}import { EventsCard, EventsCardDay, EventsCardEvent, EventsCar
         <EventsCardEventPopover
           joinUrl="https://meet.google.com/abc-defg-hij"
           attendees={[
-            { name: 'Athena Park', role: 'Organizer', tone: 'sky' },
-            { name: 'Rajesh Kumar', role: 'Accepted', avatar: '/people/rajesh.png' },
-            { name: 'Maya Lindqvist', role: 'Accepted' },
+            { name: 'Athena Park', role: 'Organizer', response: 'accepted', tone: 'sky' },
+            { name: 'Rajesh Kumar', response: 'accepted', avatar: '/people/rajesh.png' },
+            { name: 'Maya Lindqvist', response: 'accepted' },
           ]}
           note="We pick the onboarding empty states today."
         />
@@ -166,7 +166,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             details={
               <EventsCardEventPopover
                 joinUrl="https://meet.google.com/abc-defg-hij"
-                attendees={[as(athena, 'Organizer'), as(rajesh, 'Accepted'), as(maya, 'Accepted'), as(tomas, 'Maybe'), as(grace, 'Declined'), as(lena, 'Accepted'), as(omar, 'Accepted')]}
+                attendees={[as(athena, 'accepted', 'Organizer'), as(rajesh, 'accepted'), as(maya, 'accepted'), as(tomas, 'tentative'), as(grace, 'declined'), as(lena, 'accepted'), as(omar, 'accepted')]}
                 note="We pick the onboarding empty states today. Bring the three directions from Tuesday and the numbers from the last test round."
               />
             }
@@ -178,7 +178,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             tone="fuchsia"
             venue="zoom"
             href="#interview"
-            details={<EventsCardEventPopover joinUrl="https://zoom.us/j/5550123" attendees={[as(maya, 'Organizer'), as(nora, 'Accepted')]} note="Northwind's ops lead. Ask about the weekly export." />}
+            details={<EventsCardEventPopover joinUrl="https://zoom.us/j/5550123" attendees={[as(maya, 'accepted', 'Organizer'), as(nora, 'accepted')]} note="Northwind's ops lead. Ask about the weekly export." />}
           />
         </EventsCardDay>
         <EventsCardDay date="2026-12-14">
@@ -190,7 +190,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             venue="in-person"
             location="Room 4"
             href="#one-on-one"
-            details={<EventsCardEventPopover attendees={[as(athena, 'Organizer'), as(rajesh, 'Accepted')]} />}
+            details={<EventsCardEventPopover attendees={[as(athena, 'accepted', 'Organizer'), as(rajesh, 'accepted')]} />}
           />
           <EventsCardEvent
             title="Sprint planning"
@@ -202,7 +202,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             details={
               <EventsCardEventPopover
                 joinUrl="https://teams.microsoft.com/l/meetup-join/demo"
-                attendees={[as(grace, 'Organizer'), as(rajesh, 'Accepted'), as(omar, 'Accepted'), as(lena, 'Maybe')]}
+                attendees={[as(grace, 'accepted', 'Organizer'), as(rajesh, 'accepted'), as(omar, 'accepted'), as(lena, 'tentative')]}
               />
             }
           />
@@ -215,7 +215,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             tone="plum"
             venue="google-meet"
             href="#roadmap"
-            details={<EventsCardEventPopover attendees={[as(lena, 'Organizer'), as(athena, 'Accepted'), as(tomas, 'Declined')]} />}
+            details={<EventsCardEventPopover attendees={[as(lena, 'accepted', 'Organizer'), as(athena, 'accepted'), as(tomas, 'declined')]} />}
           />
         </EventsCardDay>
         <EventsCardDay date="2026-12-16">
@@ -229,7 +229,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             href="#offsite"
             details={
               <EventsCardEventPopover
-                attendees={[as(nora, 'Organizer'), as(athena, 'Accepted'), as(rajesh, 'Accepted'), as(maya, 'Accepted'), as(grace, 'Maybe')]}
+                attendees={[as(nora, 'accepted', 'Organizer'), as(athena, 'accepted'), as(rajesh, 'accepted'), as(maya, 'accepted'), as(grace, 'tentative')]}
                 note="Breakfast from 9. The afternoon is the 2027 plan; laptops optional."
               />
             }
@@ -243,7 +243,7 @@ function Preview({ v }: { v: Record<string, string> }) {
             tone="neutral"
             venue="zoom"
             href="#retro"
-            details={<EventsCardEventPopover joinUrl="https://zoom.us/j/5550456" attendees={[as(omar, 'Organizer'), as(tomas, 'Accepted'), as(lena, 'Accepted')]} />}
+            details={<EventsCardEventPopover joinUrl="https://zoom.us/j/5550456" attendees={[as(omar, 'accepted', 'Organizer'), as(tomas, 'accepted'), as(lena, 'accepted')]} />}
           />
         </EventsCardDay>
       </EventsCard>

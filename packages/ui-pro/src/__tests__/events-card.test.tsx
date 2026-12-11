@@ -11,6 +11,7 @@ import {
   EventsCardEvent,
   EventsCardEventPopover,
   EventsCardFeatured,
+  pickEventPopoverSide,
   type EventsCardAttendee,
   type EventsCardItem,
 } from '../components/events-card'
@@ -201,14 +202,19 @@ describe('EventsCard', () => {
     expect(fills(marks[1]).has('#4b53bc')).toBe(true)
     expect(fills(marks[2]).has('#0b5cff')).toBe(true)
     expect(marks[3].querySelector('[fill^="#"]')).toBeNull()
-    // Without a location the name is written out and the mark hidden.
+    // The mark follows the title on its line; the time line keeps the time and the place.
+    expect(marks[0].previousElementSibling!.textContent).toBe('Design review')
+    const timeLine = (m: Element) => m.closest('li')!.querySelector('time')!.parentElement!
+    expect(timeLine(marks[0]).querySelector('svg')).toBeNull()
+    // Without a location the name is written out after the time and the mark hidden.
     expect(marks[0].getAttribute('aria-hidden')).toBe('true')
-    expect(marks[0].parentElement!.textContent).toContain('Google Meet')
-    expect(marks[1].parentElement!.textContent).toContain('Microsoft Teams')
+    expect(timeLine(marks[0]).textContent).toContain('Google Meet')
+    expect(timeLine(marks[1]).textContent).toContain('Microsoft Teams')
     // Next to a location the mark is an image named by the venue.
     expect(screen.getByRole('img', { name: 'Zoom' })).toBe(marks[2])
     expect(screen.getByRole('img', { name: 'In person' })).toBe(marks[3])
-    expect(marks[3].parentElement!.textContent).toContain('Room 4')
+    expect(timeLine(marks[3]).textContent).toContain('Room 4')
+    expect(timeLine(marks[3]).textContent).not.toContain('In person')
     const focus = screen.getByText('Focus').closest('li')!
     expect(focus.querySelector('[data-slot="events-card-venue"]')).toBeNull()
     expect(focus.textContent).not.toContain('·')
@@ -327,10 +333,10 @@ describe('EventsCard', () => {
 })
 
 const people: EventsCardAttendee[] = [
-  { name: 'Athena Park', role: 'Organizer', avatar: '/people/athena.png' },
-  { name: 'Rajesh Kumar', role: 'Accepted', tone: 'green' },
-  { name: 'Maya Lindqvist', role: 'Maybe' },
-  { name: 'Tomás Herrera', role: 'Declined' },
+  { name: 'Athena Park', role: 'Organizer', response: 'accepted', avatar: '/people/athena.png' },
+  { name: 'Rajesh Kumar', response: 'declined', tone: 'green' },
+  { name: 'Maya Lindqvist', response: 'tentative' },
+  { name: 'Tomás Herrera', response: 'pending' },
   { name: 'Grace Okafor' },
   { name: 'Lena Fischer' },
   { name: 'Omar Haddad' },
@@ -394,6 +400,17 @@ describe('EventsCard event details', () => {
     const rows = within(list).getAllByRole('listitem')
     expect(rows.map((li) => li.querySelector('p')!.textContent)).toEqual(['Athena Park', 'Rajesh Kumar', 'Maya Lindqvist'])
     expect(rows[0].textContent).toContain('Organizer')
+    // Each reply is a badge on the face, hidden, and read after the name.
+    const badges = rows.map((li) => li.querySelector('[data-slot="event-popover-response"]'))
+    expect(badges.map((b) => b?.getAttribute('data-tone'))).toEqual(['green', 'red', 'amber'])
+    expect(badges.every((b) => b!.closest('[aria-hidden="true"]'))).toBe(true)
+    expect(rows.map((li) => li.querySelector('.sr-only')!.textContent)).toEqual([', Accepted', ', Declined', ', Maybe'])
+    // Only the role shows at the row's end.
+    expect(rows[1].textContent).toBe('RKRajesh Kumar, Declined')
+    // The header carries the venue's mark after the title, hidden; the dialog's name is the title alone.
+    const titleMark = dialog.querySelector('[data-slot="event-popover-title-venue"]')!
+    expect(titleMark.getAttribute('data-venue')).toBe('google-meet')
+    expect(titleMark.closest('[aria-hidden="true"]')).toBeTruthy()
     expect(rows[0].querySelector('img')!.getAttribute('src')).toBe('/people/athena.png')
     expect(rows[1].querySelector('[data-slot="avatar"]')!.textContent).toBe('RK')
     expect(rows[1].querySelector('[data-slot="avatar"]')!.getAttribute('data-tone')).toBe('green')
@@ -557,9 +574,18 @@ describe('EventsCard event details', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('has no badge for a pending reply, still read out', () => {
+    renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} attendees={[{ name: 'Tomás Herrera', response: 'pending' }, { name: 'Grace Okafor' }]} />)
+    const rows = within(screen.getByRole('list')).getAllByRole('listitem')
+    expect(rows[0].querySelector('[data-slot="event-popover-response"]')).toBeNull()
+    expect(rows[0].querySelector('.sr-only')!.textContent).toBe(', Awaiting response')
+    expect(rows[1].querySelector('.sr-only')).toBeNull()
+  })
+
   it('says its words through SatinLabels', () => {
     renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} venue="zoom" joinUrl="https://z.test" href="/r" attendees={people} />, {
       labels: {
+        eventsCardAccepted: 'Przyjęte',
         eventsCardAttendees: (n) => `Uczestnicy · ${n}`,
         eventsCardMoreAttendees: (n) => `i ${n} więcej`,
         eventsCardJoin: 'Dołącz',
@@ -568,6 +594,7 @@ describe('EventsCard event details', () => {
     })
     expect(screen.getByRole('list', { name: 'Uczestnicy · 7' })).toBeTruthy()
     expect(screen.getByText('i 4 więcej')).toBeTruthy()
+    expect(screen.getByText(', Przyjęte')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Dołącz' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Otwórz w kalendarzu' })).toBeTruthy()
   })
@@ -577,5 +604,70 @@ describe('EventsCard event details', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Design review' }))
     await screen.findByRole('dialog', { name: 'Design review' })
     await expectNoAxeViolations()
+  })
+})
+
+describe('pickEventPopoverSide', () => {
+  // A 44px row; the viewport is 800px tall. Room = the gap to the edge, less the 8px offset and 8px margin.
+  const row = (top: number) => ({ top, bottom: top + 44 })
+
+  it('opens below whenever there is 240px of room there, even with more above', () => {
+    expect(pickEventPopoverSide(row(100), 800)).toEqual({ side: 'bottom', room: 640 })
+    expect(pickEventPopoverSide(row(500), 800)).toEqual({ side: 'bottom', room: 240 })
+  })
+
+  it('opens above only when below is short and above has more', () => {
+    expect(pickEventPopoverSide(row(520), 800)).toEqual({ side: 'top', room: 504 })
+  })
+
+  it('stays below when neither side has 240px and below has as much', () => {
+    expect(pickEventPopoverSide(row(200), 500)).toEqual({ side: 'bottom', room: 240 })
+    expect(pickEventPopoverSide(row(150), 380)).toEqual({ side: 'bottom', room: 170 })
+    expect(pickEventPopoverSide(row(200), 380)).toEqual({ side: 'top', room: 184 })
+  })
+
+  it('takes the offset, the margin and the minimum, and never returns negative room', () => {
+    expect(pickEventPopoverSide(row(100), 800, { sideOffset: 4, padding: 0, minHeight: 700 })).toEqual({ side: 'bottom', room: 652 })
+    expect(pickEventPopoverSide({ top: -50, bottom: 820 }, 800)).toEqual({ side: 'bottom', room: 0 })
+  })
+})
+
+describe('EventsCard popover side', () => {
+  const item: EventsCardItem = { id: 'r', title: 'Design review', start: at(11, 15), note: 'Bring the flows.' }
+  // jsdom has no viewport height for Radix's own collision pass, so its data-side means nothing
+  // here; the room the card measured says which side it picked (below: the gap under the row).
+  const rect = (top: number) => ({ top, bottom: top + 44, left: 0, right: 400, width: 400, height: 44, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+
+  it('opens below a row near the top, capped at the room there', async () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(100))
+    const { user } = renderWithSatin(<EventsCard events={[item]} today={at(11, 9)} />)
+    await user.click(screen.getByRole('button', { name: 'Design review' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Design review' })
+    expect(dialog.style.getPropertyValue('--satin-event-popover-room')).toBe(`${window.innerHeight - 144 - 16}px`)
+    expect(dialog.className).toContain('max-h-[min(var(--radix-popover-content-available-height),var(--satin-event-popover-room))]')
+    spy.mockRestore()
+  })
+
+  it('opens above a row with no room below, capped at the room above', async () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(window.innerHeight - 60))
+    const { user } = renderWithSatin(<EventsCard events={[item]} today={at(11, 9)} />)
+    await user.click(screen.getByRole('button', { name: 'Design review' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Design review' })
+    expect(dialog.style.getPropertyValue('--satin-event-popover-room')).toBe(`${window.innerHeight - 60 - 16}px`)
+    spy.mockRestore()
+  })
+})
+
+describe('EventPopover side', () => {
+  it('keeps the side you pass, without capping it', async () => {
+    const { user } = renderWithSatin(
+      <EventPopover title="Retro" start={at(18, 16)} side="left">
+        <Button>Retro</Button>
+      </EventPopover>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Retro' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Retro' })
+    expect(dialog.getAttribute('data-side')).toBe('left')
+    expect(dialog.style.getPropertyValue('--satin-event-popover-room')).toBe('')
   })
 })

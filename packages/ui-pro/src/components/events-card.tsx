@@ -27,15 +27,17 @@ import { PopoverPanel } from '@uisatin/ui/popover'
  * - An event (`EventsCardEvent`): a 3px bar in its tone's `tone/fg` (Badge's tones, brand by
  *   default, the same colour the Scheduler gives it), the title in 13px medium and its time
  *   range ("3:00 – 3:45 PM", written in `dateLocale`) in text/muted, with an optional
- *   `venue` (a 14px mark: a map pin in text/muted in person, the Google Meet, Microsoft Teams
- *   and Zoom logos in their own colours) and `location` after it, and `meta` (an AvatarGroup, a Badge) at the row's end. With `href` or
+ *   `venue` (a 14px mark right after the title: a map pin in text/muted in person, the Google
+ *   Meet, Microsoft Teams and Zoom logos in their own colours) and `location` after the time,
+ *   and `meta` (an AvatarGroup, a Badge) at the row's end. With `href` or
  *   `onClick` the title is a link or a button stretched over the row, with List Item's
  *   bg/hover and a 2px focus ring inside the row; `meta` stays its own control on top.
  * - An event's details (`EventsCardEventPopover`, passed as its `details`, or `attendees`, `note`
- *   and `joinUrl` on an item in `events`): the row becomes a button that opens a popover below it,
- *   Popover's 320px surface with the tone's bar and title, when (the full date, then the time),
- *   where (the venue's mark and name, the location, "Join" for a call), the attendees (24px faces,
- *   full names, a muted role; three, then "+N more"), a note in a card (two lines, then "Show more") and
+ *   and `joinUrl` on an item in `events`): the row becomes a button that opens a popover below it
+ *   (above only when there is under 240px below and more room above), Popover's 320px surface
+ *   with the title and the venue's mark, when (the full date, then the time), where (the venue's
+ *   mark and name, the location, "Join" for a call), the attendees (20px faces with their reply's
+ *   badge, full names, a muted role; three, then "+N more"), a note in a card (two lines, then "Show more") and
  *   the row's `href` as "Open in calendar". `EventPopover` is the same popover on any trigger.
  * - A featured row (`EventsCardFeatured`, passed as the card's `featured`): a panel on Banner's
  *   mesh the full width of the card's content, under the title and above the days, with a 32px
@@ -62,7 +64,8 @@ import { PopoverPanel } from '@uisatin/ui/popover'
  * image named by the venue ("Google Meet") next to a `location`; without one the venue's name is
  * written out and the mark is hidden. A row with details is a button with `aria-haspopup="dialog"`
  * and `aria-expanded`; its popover is a dialog named by the event's title, its attendees a list
- * named by their heading. Escape, a press outside and the close button close it, and focus goes
+ * named by their heading, each reply read after the name ("Rajesh Kumar, Accepted"). Escape, a
+ * press outside and the close button close it, and focus goes
  * back to the row's button. When the days overflow, their scroller is a tab stop so
  * the keyboard can scroll it. No motion beyond the rows' colour on hover.
  *
@@ -97,6 +100,11 @@ export const eventsCardLabels = {
   /** The note's toggle when it runs past two lines. */
   eventsCardShowMore: 'Show more',
   eventsCardShowLess: 'Show less',
+  /** An attendee's reply, read after their name (the badge on the face is hidden). */
+  eventsCardAccepted: 'Accepted',
+  eventsCardDeclined: 'Declined',
+  eventsCardTentative: 'Maybe',
+  eventsCardPending: 'Awaiting response',
 }
 
 type EventsCardLabels = typeof eventsCardLabels
@@ -295,9 +303,14 @@ export interface EventsCardAttendee {
   avatar?: string
   /** The initials' tone when there is no photo. Default `neutral`. */
   tone?: AvatarTone
-  /** A muted line under the name: "Organizer", "Accepted", "Declined", "Maybe". */
+  /** Muted, at the row's end: what they are to the event, "Organizer". */
   role?: React.ReactNode
+  /** Their reply: a 12px badge on the face's corner (a green check, a red x, an amber "?"), read after the name. `pending` has no badge. */
+  response?: EventsCardResponse
 }
+
+/** An attendee's reply to the invite. */
+export type EventsCardResponse = 'accepted' | 'declined' | 'tentative' | 'pending'
 
 /** What an event's popover shows. */
 export interface EventPopoverDetails {
@@ -332,21 +345,58 @@ const initialsOf = (name: string) =>
     .map((part) => part[0]!.toUpperCase())
     .join('')
 
-/** A face at 24px: the photo, or the initials when there is none or it fails. Decorative: the name is beside it. */
+// A reply's badge: its tone and its glyph, drawn on an 8px grid with iconoir's round caps and
+// joins (two more iconoir icons cost more than these three paths). Pending has none.
+const responseBadge = {
+  accepted: { tone: 'green', glyph: 'M1.75 4.25 3.25 5.75 6.25 2.25' },
+  declined: { tone: 'red', glyph: 'M2.25 2.25l3.5 3.5M5.75 2.25l-3.5 3.5' },
+  tentative: { tone: 'amber', glyph: 'M2.75 3a1.25 1.25 0 1 1 1.75 1.15c-.3.13-.5.4-.5.72v.13M4 6.6v.05' },
+} as const
+const responseLabel = {
+  accepted: 'eventsCardAccepted',
+  declined: 'eventsCardDeclined',
+  tentative: 'eventsCardTentative',
+  pending: 'eventsCardPending',
+} as const
+
+/**
+ * A face at 20px: the photo, or the initials when there is none or it fails, with the reply's
+ * badge on its bottom-right corner. Decorative: the name and the reply are written beside it.
+ */
 function AttendeeAvatar({ attendee }: { attendee: EventsCardAttendee }) {
   const [broken, setBroken] = React.useState<string>()
-  if (attendee.avatar && broken !== attendee.avatar)
-    return (
-      <img
-        src={attendee.avatar}
-        alt=""
-        width={24}
-        height={24}
-        onError={() => setBroken(attendee.avatar)}
-        className="size-5 shrink-0 rounded-full object-cover"
-      />
-    )
-  return <Avatar aria-hidden size={20} initials={initialsOf(attendee.name)} tone={attendee.tone ?? 'neutral'} />
+  const badge = attendee.response !== undefined && attendee.response !== 'pending' ? responseBadge[attendee.response] : undefined
+  return (
+    <span aria-hidden className="relative flex size-5 shrink-0">
+      {attendee.avatar && broken !== attendee.avatar ? (
+        <img
+          src={attendee.avatar}
+          alt=""
+          width={24}
+          height={24}
+          onError={() => setBroken(attendee.avatar)}
+          className="size-5 rounded-full object-cover"
+        />
+      ) : (
+        <Avatar size={20} initials={initialsOf(attendee.name)} tone={attendee.tone ?? 'neutral'} />
+      )}
+      {badge && (
+        // 12px, a third of it past the face's corner, cut out of the face by a 2px ring in the
+        // popover's own colour. The glyph is that colour too, so it reads on the tone's fill in
+        // Light (a dark fill, a white glyph) and in Dark (a light fill, a dark glyph).
+        <span
+          data-slot="event-popover-response"
+          data-response={attendee.response}
+          data-tone={badge.tone}
+          className="absolute -end-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-tone-fg text-bg-popover ring-2 ring-bg-popover"
+        >
+          <svg viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round" className="size-2">
+            <path d={badge.glyph} />
+          </svg>
+        </span>
+      )}
+    </span>
+  )
 }
 
 /** An icon or mark in a 20px line, beside a fact's first line. */
@@ -392,10 +442,10 @@ export interface EventPopoverPanelProps extends EventPopoverDetails, Omit<React.
 
 /**
  * The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you
- * anchor yourself). Popover's surface, 320px: the title (no tone bar) with a close button,
- * when (the full date, then the time or "All day"), where (the venue's mark and name, the
- * location, "Join" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted
- * `role`; three, then "+N more"), the `note` in a card (two lines, then "Show more") and "Open in
+ * anchor yourself). Popover's surface, 320px: the title (no tone bar) and the venue's mark with a
+ * close button, when (the full date, then the time or "All day"), where (the venue's mark and
+ * name, the location, "Join" for a call with `joinUrl`), the attendees (a 20px face with the
+ * `response` badge, the full name, a muted `role`; three, then "+N more"), the `note` in a card (two lines, then "Show more") and "Open in
  * calendar" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by
  * the title).
  */
@@ -423,6 +473,7 @@ export function EventPopoverPanel({
   const day = plainSpaces(new Intl.DateTimeFormat(labels.dateLocale, { weekday: 'long', month: 'long', day: 'numeric' }).format(start))
   const when = formatWhen(labels, start, end, allDay)
   const Mark = venue === undefined ? (location != null ? MapPin : undefined) : venueMarks[venue]
+  const TitleMark = venue === undefined ? undefined : venueMarks[venue]
   const venueName = venue === undefined ? undefined : labels[venueLabel[venue]]
   const place = venueName ?? location
   const placeDetail = venueName !== undefined ? location : undefined
@@ -434,7 +485,16 @@ export function EventPopoverPanel({
   const header = (
     // A step up from the panel's 13px title: the event's name is what the popover is about. No tone
     // bar: the popover opens from its row, which has one. The title leaves room for the close button.
-    <span className={cn('block min-w-0 text-base leading-6 break-words', onClose && 'pe-7')}>{title}</span>
+    // The venue's mark follows its last word, 6px on, centred on that 24px line (hidden: the where
+    // row below names the venue).
+    <span className={cn('block min-w-0 text-base leading-6 break-words', onClose && 'pe-7')}>
+      {title}
+      {TitleMark && (
+        <span aria-hidden className="ms-1.5 inline-flex h-6 items-center align-top">
+          <TitleMark data-slot="event-popover-title-venue" data-venue={venue} className="size-4 shrink-0 text-text-muted" />
+        </span>
+      )}
+    </span>
   )
 
   const body = (
@@ -478,6 +538,7 @@ export function EventPopoverPanel({
               <li key={`${attendee.name}-${i}`} className="flex min-w-0 items-center gap-2">
                 <AttendeeAvatar attendee={attendee} />
                 <p className="min-w-0 flex-1 truncate text-sm leading-5 text-text-default">{attendee.name}</p>
+                {attendee.response !== undefined && <span className="sr-only">, {labels[responseLabel[attendee.response]]}</span>}
                 {attendee.role != null && <p className="shrink-0 text-xs leading-4 text-text-muted">{attendee.role}</p>}
               </li>
             ))}
@@ -541,7 +602,27 @@ export function EventPopoverPanel({
 /** Opened by a click (not `defaultOpen`): only then does focus move into the panel. */
 type Opened = React.RefObject<boolean>
 
+/** The least room below the trigger that still opens the popover downward: its title, when, where and footer. */
+const POPOVER_MIN_HEIGHT = 240
+
+/**
+ * @internal Which side the event popover opens on, and the room it has there. Below unless the
+ * room under the trigger (to the viewport's bottom, less the gap and the 8px margin) is under
+ * `minHeight` and the room above is larger. The popover takes the room it gets and scrolls.
+ */
+export function pickEventPopoverSide(
+  anchor: { top: number; bottom: number },
+  viewportHeight: number,
+  { sideOffset = 8, padding = 8, minHeight = POPOVER_MIN_HEIGHT }: { sideOffset?: number; padding?: number; minHeight?: number } = {},
+): { side: 'top' | 'bottom'; room: number } {
+  const below = viewportHeight - anchor.bottom - sideOffset - padding
+  const above = anchor.top - sideOffset - padding
+  const side = below >= minHeight || below >= above ? 'bottom' : 'top'
+  return { side, room: Math.max(0, Math.floor(side === 'bottom' ? below : above)) }
+}
+
 interface FloatingProps {
+  /** The side it opens on. Default: below the trigger, unless there is under 240px of room there and more above. */
   side?: 'top' | 'right' | 'bottom' | 'left'
   align?: 'start' | 'center' | 'end'
   sideOffset?: number
@@ -549,42 +630,58 @@ interface FloatingProps {
   container?: HTMLElement | null
 }
 
-/** The panel in Radix's Popover Content: positioned, flipped and shifted to stay 8px inside the viewport. */
-function FloatingPanel({
-  side = 'bottom',
-  align = 'end',
-  sideOffset = 8,
-  container,
-  opened,
-  ...panel
-}: FloatingProps & EventPopoverPanelProps & { opened: Opened }) {
+type FloatingPanelProps = FloatingProps & EventPopoverPanelProps & { opened: Opened; anchor: React.RefObject<HTMLElement | null> }
+
+/** The panel in Radix's Popover Content, in its Portal: mounted only while open. */
+function FloatingPanel({ container, ...props }: FloatingPanelProps) {
   return (
     <PopoverPrimitive.Portal container={container}>
-      <PopoverPrimitive.Content
-        asChild
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        collisionPadding={8}
-        // Open by default (a page that loads with it open), focus stays where it is; opened by a
-        // click or a key, it moves into the panel.
-        onOpenAutoFocus={(e) => {
-          if (!opened.current) e.preventDefault()
-        }}
-      >
-        <EventPopoverPanel
-          {...panel}
-          className={cn(
-            'pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) focus-visible:outline-none',
-            // Where neither side has room for all of it, it is as tall as the room there is and its
-            // body scrolls, under the title and above the sticky footer.
-            'max-h-(--radix-popover-content-available-height)',
-            'data-[state=open]:animate-[satin-enter_var(--duration-base)_var(--ease-out)]',
-            panel.className,
-          )}
-        />
-      </PopoverPrimitive.Content>
+      <FloatingContent {...props} />
     </PopoverPrimitive.Portal>
+  )
+}
+
+/**
+ * Positioned on the side `pickEventPopoverSide` picks when it opens (or the given `side`), shifted
+ * to stay 8px inside the viewport. Radix would flip a popover that doesn't fit whole to a side
+ * where it does, so the first rows of a card opened upward; capped at the room on its side, it
+ * always fits there, never flips, and its body scrolls instead.
+ */
+function FloatingContent({ side, align = 'end', sideOffset = 8, opened, anchor, ...panel }: Omit<FloatingPanelProps, 'container'>) {
+  // Measured once per opening: the content mounts when the popover opens.
+  const [auto] = React.useState(() => {
+    const el = anchor.current
+    if (side !== undefined || !el || typeof window === 'undefined') return undefined
+    return pickEventPopoverSide(el.getBoundingClientRect(), window.innerHeight, { sideOffset })
+  })
+  return (
+    <PopoverPrimitive.Content
+      asChild
+      side={side ?? auto?.side ?? 'bottom'}
+      align={align}
+      sideOffset={sideOffset}
+      collisionPadding={8}
+      // Open by default (a page that loads with it open), focus stays where it is; opened by a
+      // click or a key, it moves into the panel.
+      onOpenAutoFocus={(e) => {
+        if (!opened.current) e.preventDefault()
+      }}
+    >
+      <EventPopoverPanel
+        {...panel}
+        style={auto ? ({ '--satin-event-popover-room': `${auto.room}px`, ...panel.style } as React.CSSProperties) : panel.style}
+        className={cn(
+          'pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) focus-visible:outline-none',
+          // Where it doesn't fit whole, it is as tall as the room there is and its body scrolls,
+          // under the title and above the sticky footer.
+          auto
+            ? 'max-h-[min(var(--radix-popover-content-available-height),var(--satin-event-popover-room))]'
+            : 'max-h-(--radix-popover-content-available-height)',
+          'data-[state=open]:animate-[satin-enter_var(--duration-base)_var(--ease-out)]',
+          panel.className,
+        )}
+      />
+    </PopoverPrimitive.Content>
   )
 }
 
@@ -615,16 +712,22 @@ export interface EventPopoverProps extends EventPopoverDetails, FloatingProps, O
 /**
  * An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is
  * coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below
- * the trigger, aligned to its end by default (`side`, `align`), flipped and shifted to stay
- * inside the viewport. Escape, a press outside and the close button close it, and focus goes
+ * the trigger, aligned to its end by default (`side`, `align`); above it only when there is under
+ * 240px below and more room above. Shifted to stay inside the viewport, and as tall as the room it
+ * has, its body scrolling. Escape, a press outside and the close button close it, and focus goes
  * back to the trigger. Other props, `ref` included, go to the panel's `div`.
  */
 export function EventPopover({ children, open: openProp, defaultOpen, onOpenChange, ...props }: EventPopoverProps) {
   const [open, setOpen, opened] = useOpen(openProp, defaultOpen, onOpenChange)
+  const anchor = React.useRef<HTMLButtonElement>(null)
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
-      {children != null && <PopoverPrimitive.Trigger asChild>{children}</PopoverPrimitive.Trigger>}
-      <FloatingPanel {...props} opened={opened} onClose={() => setOpen(false)} />
+      {children != null && (
+        <PopoverPrimitive.Trigger asChild ref={anchor}>
+          {children}
+        </PopoverPrimitive.Trigger>
+      )}
+      <FloatingPanel {...props} anchor={anchor} opened={opened} onClose={() => setOpen(false)} />
     </PopoverPrimitive.Root>
   )
 }
@@ -641,9 +744,9 @@ export interface EventsCardEventProps extends Omit<React.ComponentProps<'li'>, '
   allDay?: boolean
   /** The bar's colour, one of Badge's tones. Default `brand`. */
   tone?: EventsCardTone
-  /** Where it happens: a 14px mark after the time (a map pin, or the Google Meet, Microsoft Teams, Zoom logo), with the venue's name written out when there is no `location`. */
+  /** Where it happens: a 14px mark after the title (a map pin, or the Google Meet, Microsoft Teams, Zoom logo), with the venue's name written out after the time when there is no `location`. */
   venue?: EventsCardVenue
-  /** After the time (and the venue's mark), muted: a room, a meeting link. */
+  /** After the time, muted: a room, a meeting link. */
   location?: React.ReactNode
   /** At the row's end, its own control on top of the row's link: an AvatarGroup, a Badge. */
   meta?: React.ReactNode
@@ -667,6 +770,7 @@ export interface EventsCardEventProps extends Omit<React.ComponentProps<'li'>, '
 
 interface EventsCardEventContextValue {
   details: EventPopoverDetails
+  anchor: React.RefObject<HTMLElement | null>
   opened: Opened
   close: () => void
 }
@@ -699,6 +803,7 @@ export function EventsCardEvent({
   const labels = useLabels()
   const timeId = React.useId()
   const [open, setOpen, opened] = useOpen(detailsOpen, defaultDetailsOpen, onDetailsOpenChange)
+  const anchor = React.useRef<HTMLElement>(null)
   const start = toDate(startProp)
   const end = endProp === undefined ? undefined : toDate(endProp)
   const when = formatWhen(labels, start, end, allDay)
@@ -709,7 +814,7 @@ export function EventsCardEvent({
 
   // As in List's Item: the title is the link or button, and its ::after covers the row.
   const stretch = 'outline-none after:absolute after:inset-0'
-  const titleText = <span className="block truncate">{title}</span>
+  const titleText = <span className="block min-w-0 truncate">{title}</span>
   const titleNode = hasPopover ? (
     // Radix's Trigger gives it aria-haspopup="dialog", aria-expanded and aria-controls.
     <PopoverPrimitive.Trigger asChild>
@@ -718,7 +823,7 @@ export function EventsCardEvent({
         aria-describedby={timeId}
         data-slot="events-card-event-target"
         onClick={(e) => !open && onClick?.(e)}
-        className={cn(stretch, 'block w-full cursor-pointer text-start')}
+        className={cn(stretch, 'block min-w-0 cursor-pointer text-start')}
       >
         {titleText}
       </button>
@@ -730,12 +835,12 @@ export function EventsCardEvent({
         rel={target === '_blank' ? 'noopener noreferrer' : undefined}
         aria-describedby={timeId}
         data-slot="events-card-event-target"
-        className={cn(stretch, 'text-inherit no-underline')}
+        className={cn(stretch, 'block min-w-0 text-inherit no-underline')}
       >
         {titleText}
       </a>
     ) : onClick ? (
-      <button type="button" aria-describedby={timeId} data-slot="events-card-event-target" onClick={onClick} className={cn(stretch, 'block w-full cursor-pointer text-start')}>
+      <button type="button" aria-describedby={timeId} data-slot="events-card-event-target" onClick={onClick} className={cn(stretch, 'block min-w-0 cursor-pointer text-start')}>
         {titleText}
       </button>
     ) : (
@@ -759,23 +864,28 @@ export function EventsCardEvent({
       {/* 6px in at the top and the bottom: shorter than the title and time it marks, centred on them. */}
       <span aria-hidden data-slot="events-card-event-bar" className="my-1.5 w-[3px] shrink-0 rounded-full bg-tone-fg" />
       <div className="min-w-0 flex-1">
-        <div className="text-sm leading-5 font-medium text-text-default">{titleNode}</div>
-        <p className="flex min-w-0 items-center gap-1 text-sm leading-5 text-text-muted">
-          <time id={timeId} dateTime={allDay ? dayKey(start) : start.toISOString()} className="shrink-0 tabular-nums">
-            {when}
-          </time>
-          {(venue !== undefined || location != null) && <span aria-hidden>·</span>}
+        {/* The venue's mark follows the title, 6px on, centred on its 20px line; the title
+            truncates before it. */}
+        <div className="flex min-w-0 items-center gap-1.5 text-sm leading-5 font-medium text-text-default">
+          {titleNode}
           {Mark && (
-            // Named by the venue next to a location; hidden when the venue's name is written out.
+            // Named by the venue next to a location; hidden when the venue's name is written out
+            // in the time line.
             <Mark
               data-slot="events-card-venue"
               data-venue={venue}
               role={location != null ? 'img' : undefined}
               aria-label={location != null ? venueName : undefined}
               aria-hidden={location != null ? undefined : true}
-              className="size-3.5 shrink-0"
+              className="size-3.5 shrink-0 text-text-muted"
             />
           )}
+        </div>
+        <p className="flex min-w-0 items-center gap-1 text-sm leading-5 text-text-muted">
+          <time id={timeId} dateTime={allDay ? dayKey(start) : start.toISOString()} className="shrink-0 tabular-nums">
+            {when}
+          </time>
+          {(venue !== undefined || location != null) && <span aria-hidden>·</span>}
           {(location != null || venueName !== undefined) && <span className="min-w-0 truncate">{location ?? venueName}</span>}
         </p>
       </div>
@@ -785,13 +895,17 @@ export function EventsCardEvent({
   if (!hasPopover) return row
   const context: EventsCardEventContextValue = {
     details: { title, start: startProp, end: endProp, allDay, tone, venue, location, href, target },
+    anchor,
     opened,
     close: () => setOpen(false),
   }
   // The popover hangs off the whole row; the title's button is only its trigger.
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
-      <PopoverPrimitive.Anchor asChild>{row}</PopoverPrimitive.Anchor>
+      {/* Radix types the Anchor's ref as a div's; asChild puts it on the row's li. */}
+      <PopoverPrimitive.Anchor asChild ref={anchor as React.RefObject<HTMLDivElement | null>}>
+        {row}
+      </PopoverPrimitive.Anchor>
       <EventsCardEventContext.Provider value={context}>{popover}</EventsCardEventContext.Provider>
     </PopoverPrimitive.Root>
   )
@@ -811,7 +925,18 @@ export interface EventsCardEventPopoverProps
 export function EventsCardEventPopover({ joinUrl, attendees, note, ...props }: EventsCardEventPopoverProps) {
   const row = React.useContext(EventsCardEventContext)
   if (!row) throw new Error('EventsCardEventPopover goes in an EventsCardEvent\'s `details`.')
-  return <FloatingPanel {...row.details} {...props} joinUrl={joinUrl} attendees={attendees} note={note} opened={row.opened} onClose={row.close} />
+  return (
+    <FloatingPanel
+      {...row.details}
+      {...props}
+      joinUrl={joinUrl}
+      attendees={attendees}
+      note={note}
+      anchor={row.anchor}
+      opened={row.opened}
+      onClose={row.close}
+    />
+  )
 }
 
 /* ---------- featured ---------- */

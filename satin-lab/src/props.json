@@ -5693,7 +5693,7 @@
       ]
     },
     "EventPopoverPanel": {
-      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the title (no tone bar) with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, \"Join\" for a call with `joinUrl`), the attendees (a 24px face, the full name, a muted `role`; three, then \"+N more\"), the `note` in a card (two lines, then \"Show more\") and \"Open in calendar\" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
+      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the title (no tone bar) and the venue's mark with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, \"Join\" for a call with `joinUrl`), the attendees (a 20px face with the `response` badge, the full name, a muted `role`; three, then \"+N more\"), the `note` in a card (two lines, then \"Show more\") and \"Open in calendar\" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
       "type": "EventPopoverPanelProps",
       "extends": [
         "EventPopoverDetails",
@@ -5709,7 +5709,7 @@
       ]
     },
     "EventPopover": {
-      "description": "An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below the trigger, aligned to its end by default (`side`, `align`), flipped and shifted to stay inside the viewport. Escape, a press outside and the close button close it, and focus goes back to the trigger. Other props, `ref` included, go to the panel's `div`.",
+      "description": "An event's details in a popover, opened by its `children` (the trigger, `asChild`): who is coming (full names, a role or a reply), when, where, a note and a link to the calendar. Below the trigger, aligned to its end by default (`side`, `align`); above it only when there is under 240px below and more room above. Shifted to stay inside the viewport, and as tall as the room it has, its body scrolling. Escape, a press outside and the close button close it, and focus goes back to the trigger. Other props, `ref` included, go to the panel's `div`.",
       "type": "EventPopoverProps",
       "extends": [
         "EventPopoverDetails",
@@ -5782,13 +5782,13 @@
           "name": "venue",
           "type": "EventsCardVenue",
           "required": false,
-          "description": "Where it happens: a 14px mark after the time (a map pin, or the Google Meet, Microsoft Teams, Zoom logo), with the venue's name written out when there is no `location`."
+          "description": "Where it happens: a 14px mark after the title (a map pin, or the Google Meet, Microsoft Teams, Zoom logo), with the venue's name written out after the time when there is no `location`."
         },
         {
           "name": "location",
           "type": "React.ReactNode",
           "required": false,
-          "description": "After the time (and the venue's mark), muted: a room, a meeting link."
+          "description": "After the time, muted: a room, a meeting link."
         },
         {
           "name": "meta",

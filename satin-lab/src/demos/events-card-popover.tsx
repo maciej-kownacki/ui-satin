@@ -13,13 +13,13 @@ import { Showcase, type ShowcaseOption } from '../components/Showcase'
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
 const attendees: EventsCardAttendee[] = [
-  { name: 'Athena Park', role: 'Organizer', tone: 'sky' },
-  { name: 'Rajesh Kumar', role: 'Accepted', avatar: '/people/rajesh.png' },
-  { name: 'Nora Whitfield', role: 'Accepted', avatar: '/people/demo-host.jpg' },
-  { name: 'Maya Lindqvist', role: 'Maybe', tone: 'fuchsia' },
-  { name: 'Tomás Herrera', role: 'Declined', tone: 'amber' },
-  { name: 'Grace Okafor', role: 'Accepted', tone: 'green' },
-  { name: 'Lena Fischer', role: 'Accepted', tone: 'plum' },
+  { name: 'Athena Park', role: 'Organizer', response: 'accepted', tone: 'sky' },
+  { name: 'Rajesh Kumar', response: 'accepted', avatar: '/people/rajesh.png' },
+  { name: 'Nora Whitfield', response: 'accepted', avatar: '/people/demo-host.jpg' },
+  { name: 'Maya Lindqvist', response: 'tentative', tone: 'fuchsia' },
+  { name: 'Tomás Herrera', response: 'declined', tone: 'amber' },
+  { name: 'Grace Okafor', response: 'accepted', tone: 'green' },
+  { name: 'Lena Fischer', response: 'accepted', tone: 'plum' },
 ]
 
 const note =
@@ -40,13 +40,13 @@ const cardCode = `import { EventsCard, EventsCardDay, EventsCardEvent, EventsCar
         <EventsCardEventPopover
           joinUrl="https://meet.google.com/abc-defg-hij"
           attendees={[
-            { name: 'Athena Park', role: 'Organizer', tone: 'sky' },
-            { name: 'Rajesh Kumar', role: 'Accepted', avatar: '/people/rajesh.png' },
-            { name: 'Nora Whitfield', role: 'Accepted', avatar: '/people/nora.jpg' },
-            { name: 'Maya Lindqvist', role: 'Maybe' },
-            { name: 'Tomás Herrera', role: 'Declined' },
-            { name: 'Grace Okafor', role: 'Accepted' },
-            { name: 'Lena Fischer', role: 'Accepted' },
+            { name: 'Athena Park', role: 'Organizer', response: 'accepted', tone: 'sky' },
+            { name: 'Rajesh Kumar', response: 'accepted', avatar: '/people/rajesh.png' },
+            { name: 'Nora Whitfield', response: 'accepted', avatar: '/people/nora.jpg' },
+            { name: 'Maya Lindqvist', response: 'tentative' },
+            { name: 'Tomás Herrera', response: 'declined' },
+            { name: 'Grace Okafor', response: 'accepted' },
+            { name: 'Lena Fischer', response: 'accepted' },
           ]}
           note="We pick the onboarding empty states today…"
         />
