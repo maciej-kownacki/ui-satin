@@ -746,16 +746,18 @@ export function EventsCardEvent({
     <li
       data-slot="events-card-event"
       data-tone={tone}
+      // While its popover is open the row is in the selected look, so it is clear which event it is about.
+      data-open={hasPopover && open ? '' : undefined}
       className={cn(
-        'relative flex min-w-0 items-stretch gap-3 rounded-lg px-2 py-1.5',
+        'relative flex min-w-0 items-stretch gap-3 rounded-lg px-2 py-1.5 data-open:bg-bg-selected',
         interactive &&
           'transition-colors duration-(--duration-fast) ease-(--ease-out) hover:bg-bg-hover has-[[data-slot=events-card-event-target]:focus-visible]:[box-shadow:inset_0_0_0_2px_var(--action-focus-ring)]',
         className,
       )}
       {...props}
     >
-      {/* 2px in at the top and the bottom: its top meets the top of the weekday's line beside it. */}
-      <span aria-hidden data-slot="events-card-event-bar" className="my-0.5 w-[3px] shrink-0 rounded-full bg-tone-fg" />
+      {/* 6px in at the top and the bottom: shorter than the title and time it marks, centred on them. */}
+      <span aria-hidden data-slot="events-card-event-bar" className="my-1.5 w-[3px] shrink-0 rounded-full bg-tone-fg" />
       <div className="min-w-0 flex-1">
         <div className="text-sm leading-5 font-medium text-text-default">{titleNode}</div>
         <p className="flex min-w-0 items-center gap-1 text-sm leading-5 text-text-muted">

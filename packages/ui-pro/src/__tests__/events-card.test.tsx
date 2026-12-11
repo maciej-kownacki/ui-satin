@@ -427,6 +427,18 @@ describe('EventsCard event details', () => {
     expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
   })
 
+  it('highlights the row while its popover is open', async () => {
+    const { user } = renderWithSatin(<EventsCard events={detailed} today={at(11, 9)} />)
+    const trigger = screen.getByRole('button', { name: 'Design review' })
+    const row = trigger.closest('[data-slot="events-card-event"]')!
+    expect(row.hasAttribute('data-open')).toBe(false)
+    await user.click(trigger)
+    await screen.findByRole('dialog', { name: 'Design review' })
+    expect(row.hasAttribute('data-open')).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(row.hasAttribute('data-open')).toBe(false)
+  })
+
   it('closes on Escape and on its close button, focus back on the row', async () => {
     const { user } = renderWithSatin(<EventsCard events={detailed} today={at(11, 9)} />)
     const trigger = screen.getByRole('button', { name: 'Design review' })
