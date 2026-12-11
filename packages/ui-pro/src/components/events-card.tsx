@@ -544,6 +544,8 @@ function FloatingPanel({
           {...panel}
           className={cn(
             'pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) focus-visible:outline-none',
+            // Where neither side has room for all of it, it is as tall as the room there is and scrolls.
+            'max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain',
             'data-[state=open]:animate-[satin-enter_var(--duration-base)_var(--ease-out)]',
             panel.className,
           )}
