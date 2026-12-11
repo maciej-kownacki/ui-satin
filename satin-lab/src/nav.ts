@@ -294,6 +294,13 @@ export const allNav: NavGroup[] = [
           },
         ],
       },      { id: 'empty-state', title: 'Empty state', href: '/components/empty-state', description: 'Fills a space with no content yet: says why it is empty and offers the first step.' },
+      {
+        id: 'events-card',
+        title: 'Events card',
+        href: '/components/events-card',
+        description: 'The next events from a calendar, grouped by day, as a card for a dashboard or an agent’s reply.',
+        edition: 'pro',
+      },
       { id: 'file-upload', title: 'File upload', href: '/components/file-upload', description: 'Takes files by drop or browse, shows each upload and what failed, then the attached files.' },
       {
         id: 'filter-bar',
@@ -471,6 +478,7 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'events-card',
 ])
 
 /**

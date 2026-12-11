@@ -3038,6 +3038,37 @@
       ]
     },
     {
+      "name": "events-card",
+      "type": "registry:ui",
+      "title": "Events card",
+      "description": "The next events from a calendar, grouped by day, as a card for a dashboard or an agent’s reply.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/card.json",
+        "https://uisatin.dev/r/dot.json",
+        "https://uisatin.dev/r/empty-state.json",
+        "https://uisatin.dev/r/labels.json"
+      ],
+      "docs": "Events card docs: https://uisatin.dev/components/events-card",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/events-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "filter-bar",
       "type": "registry:ui",
       "title": "Filter bar",
@@ -4969,6 +5000,21 @@
       "files": [
         {
           "path": "registry/satin/examples/date-availability-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "events-card-demo",
+      "type": "registry:example",
+      "title": "Events card example",
+      "description": "The shortest use of Events card, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/events-card.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/events-card-demo.tsx",
           "type": "registry:example"
         }
       ]

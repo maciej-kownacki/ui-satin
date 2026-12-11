@@ -5670,6 +5670,213 @@
       ]
     }
   },
+  "events-card": {
+    "EventsCardDay": {
+      "description": "One day: its date (number, month, weekday) and a list of its events, which are the `children` (`EventsCardEvent`, `EventsCardFeatured`). Other props, `ref` included, go to its `li`.",
+      "type": "EventsCardDayProps",
+      "extends": [
+        "React.ComponentProps<'li'>"
+      ],
+      "props": [
+        {
+          "name": "date",
+          "type": "EventsCardDate",
+          "required": true,
+          "description": "The day."
+        },
+        {
+          "name": "today",
+          "type": "boolean",
+          "required": false,
+          "description": "Marks the day as today (the dot and \"today\" read out). Default: whether `date` is the card's today."
+        }
+      ]
+    },
+    "EventsCardEvent": {
+      "description": "One event: its tone's bar, the title, the time and `location`, `meta` at the end. With `href` or `onClick` the whole row is its target. Other props, `ref` included, go to its `li`.",
+      "type": "EventsCardEventProps",
+      "extends": [
+        "Omit<React.ComponentProps<'li'>, 'title' | 'onClick'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "start",
+          "type": "EventsCardDate",
+          "required": true,
+          "description": "When it starts. Without `end` only the start time shows."
+        },
+        {
+          "name": "end",
+          "type": "EventsCardDate",
+          "required": false,
+          "description": "When it ends: the row shows the range, \" – PM\"."
+        },
+        {
+          "name": "allDay",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Shows \"All day\" in place of the times."
+        },
+        {
+          "name": "tone",
+          "type": "EventsCardTone",
+          "required": false,
+          "default": "'brand'",
+          "description": "The bar's colour, one of Badge's tones. Default `brand`."
+        },
+        {
+          "name": "location",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "After the time, muted: a room, \"Google Meet\"."
+        },
+        {
+          "name": "meta",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "At the row's end, its own control on top of the row's link: an AvatarGroup, a Badge."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Makes the row a link to the event."
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "required": false,
+          "description": "Link target, e.g. `_blank`."
+        },
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLButtonElement>",
+          "required": false,
+          "description": "Makes the row a button."
+        }
+      ]
+    },
+    "EventsCardFeatured": {
+      "description": "A highlighted row among a day's events: a bg/muted panel with a picture, a title, a line and an action. Other props, `ref` included, go to its `li`.",
+      "type": "EventsCardFeaturedProps",
+      "extends": [
+        "Omit<React.ComponentProps<'li'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The line under the title, muted."
+        },
+        {
+          "name": "media",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A picture on the left, cut to a 48px rounded square: an `<img>`, a video still."
+        },
+        {
+          "name": "action",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "At the end: a Button (\"Start now\"). Under the text when the card is narrow."
+        }
+      ]
+    },
+    "EventsCard": {
+      "description": "The card: its title and previous / next, then the days from `events` or `children`, or the empty state. Other props, `ref` included, go to its root `div`.",
+      "type": "EventsCardProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The card's title. Default \"Coming up\" (`eventsCardTitle`); `null` leaves the title out (name the card with `aria-label`)."
+        },
+        {
+          "name": "onPrevious",
+          "type": "() => void",
+          "required": false,
+          "description": "Shows the previous button, and runs on it."
+        },
+        {
+          "name": "onNext",
+          "type": "() => void",
+          "required": false,
+          "description": "Shows the next button, and runs on it."
+        },
+        {
+          "name": "previousDisabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "nextDisabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "actions",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "More in the header, after the title: a \"See all\" link."
+        },
+        {
+          "name": "events",
+          "type": "EventsCardItem[]",
+          "required": false,
+          "description": "The events, in any order: grouped by their start's day and sorted. Use the parts as `children` for a featured row."
+        },
+        {
+          "name": "onEventClick",
+          "type": "(event: EventsCardItem) => void",
+          "required": false,
+          "description": "Runs when an event in `events` without `href` is clicked; makes those rows buttons."
+        },
+        {
+          "name": "today",
+          "type": "EventsCardDate",
+          "required": false,
+          "description": "The day to mark as today. Default: the browser's today, once on the client."
+        },
+        {
+          "name": "size",
+          "type": "'sm' | 'md'",
+          "required": false,
+          "default": "'md'",
+          "description": "`sm`: 12px in and each date above its events, for a chat or a side panel. Default `md`."
+        },
+        {
+          "name": "empty",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Shown when there is nothing to list. Default: an EmptyState, \"No upcoming events\"."
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "`EventsCardDay`s, when `events` isn't given."
+        }
+      ]
+    }
+  },
   "field-group": {
     "FieldGroup": {
       "type": "FieldGroupProps",

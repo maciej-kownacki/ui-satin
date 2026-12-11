@@ -548,5 +548,17 @@
       "@lexical/table"
     ],
     "limit": "38 kB"
+  },
+  {
+    "name": "Events card (Satin Pro; Button, Card's variants, Dot and EmptyState come from @uisatin/ui, the peer, left out; three iconoir-react icons counted)",
+    "path": "packages/ui-pro/dist/components/events-card.js",
+    "import": "{ EventsCard }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "3.2 kB"
   }
 ]

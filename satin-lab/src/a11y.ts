@@ -263,6 +263,15 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Esc'], action: 'Closes the menu.' },
     ],
   },
+  'events-card': {
+    summary:
+      'The card is a `group` named by its title ("Coming up"). The days are a list; each day\'s date is a `<time dateTime="2026-12-11">` whose visible number, month and weekday are hidden and replaced by the date in full, "Friday, December 11" (`eventsCardDay`), with ", today" on today, which also carries `aria-current="date"`; the brand dot is decorative. That full date names the day\'s own list of events, so moving into it announces the day. An event\'s time is a `<time>` too. With `href` or `onClick` the event\'s title is a link or a button stretched over the row, named by the title and described by its time; `meta` stays its own control on top. Rows without either are plain list items and no tab stop. The previous and next buttons are named "Previous events" and "Next events" (SatinLabels) and are `disabled` without a handler or with `previousDisabled` / `nextDisabled`. The featured row\'s picture is hidden; its action is an ordinary button.',
+    keyboard: [
+      { keys: ['Tab', 'Shift+Tab'], action: 'Moves through previous, next, the featured row\'s action and each interactive event, in reading order.' },
+      { keys: ['Enter'], action: 'On an event: follows its link or runs its `onClick`.' },
+      { keys: ['Enter', 'Space'], action: 'On previous or next: runs `onPrevious` or `onNext`.' },
+    ],
+  },
   'empty-state': {
     summary:
       'A plain `div` with no role. The icon is hidden. The title is a paragraph, not a heading, so add a heading around it if the page outline needs one. `actions` are your own buttons or links.',
