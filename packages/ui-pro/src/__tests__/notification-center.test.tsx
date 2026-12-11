@@ -290,6 +290,9 @@ describe('NotificationCenter', () => {
       { id: 'd', title: 'Older one', at: daysAgo(3) },
       { id: 'e', title: 'Older two', at: daysAgo(4) },
     ]
+    // The page arrives when the test says so, not on a timer: a timer short enough to keep the
+    // test fast can fire before a slow runner gets from the click to the aria-busy check.
+    let arrive = () => {}
     function Paged() {
       const [items, setItems] = React.useState(base)
       const [loadingMore, setLoadingMore] = React.useState(false)
@@ -301,10 +304,10 @@ describe('NotificationCenter', () => {
           loadingMore={loadingMore}
           onLoadMore={() => {
             setLoadingMore(true)
-            setTimeout(() => {
+            arrive = () => {
               setItems((all) => [...all, ...older])
               setLoadingMore(false)
-            }, 10)
+            }
           }}
         />
       )
@@ -312,6 +315,7 @@ describe('NotificationCenter', () => {
     const { user } = renderWithSatin(<Paged />)
     await user.click(screen.getByRole('button', { name: 'Load more' }))
     expect(region().getAttribute('aria-busy')).toBe('true')
+    act(() => arrive())
     await waitFor(() => expect(rowTitles()).toHaveLength(5))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Older one' }))
     expect(live().textContent).toBe('')
