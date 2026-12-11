@@ -14,7 +14,7 @@ const events: EventsCardItem[] = [
   { id: 'one-on-one', title: '1:1 with Athena', start: at(18, 10), end: at(18, 10, 30), location: 'Room 4' },
 ]
 
-/** Intl puts narrow and thin spaces around the dash and before PM; compare with plain ones. */
+/** Other text (dates) may still carry Intl's narrow spaces; compare with plain ones. */
 const plain = (text: string | null) => text!.replace(/\s/g, ' ')
 
 const days = () => within(screen.getByRole('group', { name: 'Coming up' })).getAllByRole('list')[0]
@@ -29,6 +29,12 @@ describe('EventsCard', () => {
     expect(within(first).getAllByRole('listitem').map((li) => plain(li.textContent))).toEqual(['Design review3:00 – 3:45 PM'])
     expect(within(second).getAllByRole('listitem').map((li) => li.querySelector('.font-medium')!.textContent)).toEqual(['1:1 with Athena', 'Sprint planning'])
     expect(second.textContent).toContain('Room 4')
+  })
+
+  it('writes times with plain spaces, so server and client render the same text', () => {
+    renderWithSatin(<EventsCard events={events} today={at(11, 9)} />)
+    const link = screen.getByRole('link', { name: 'Design review' })
+    expect(document.getElementById(link.getAttribute('aria-describedby')!)!.textContent).toBe('3:00 – 3:45 PM')
   })
 
   it('marks today with aria-current and dates each day in a <time>', () => {

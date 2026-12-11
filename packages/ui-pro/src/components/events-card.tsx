@@ -255,7 +255,12 @@ export function EventsCardEvent({
   const start = toDate(startProp)
   const end = endProp === undefined ? undefined : toDate(endProp)
   const fmt = new Intl.DateTimeFormat(labels.dateLocale, { hour: 'numeric', minute: '2-digit' })
-  const when = allDay ? labels.eventsCardAllDay : end ? fmt.formatRange(start, end) : fmt.format(start)
+  // ICU versions differ in the spaces they put in a time (Node writes a thin space around the dash and
+  // a narrow no-break space before PM, Chrome plain spaces), so normalize them: the server and the
+  // client must render the same text or React's hydration fails.
+  const when = allDay
+    ? labels.eventsCardAllDay
+    : (end ? fmt.formatRange(start, end) : fmt.format(start)).replace(/[\u00a0\u2009\u202f]/g, ' ')
   const interactive = href !== undefined || onClick !== undefined
   const Mark = venue === undefined ? undefined : venueMarks[venue]
   const venueName = venue === undefined ? undefined : labels[venueLabel[venue]]
