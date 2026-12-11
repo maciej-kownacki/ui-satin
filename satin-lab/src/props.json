@@ -5672,7 +5672,7 @@
   },
   "events-card": {
     "EventsCardDay": {
-      "description": "One day: its date (number, month, weekday) and a list of its events, which are the `children` (`EventsCardEvent`, `EventsCardFeatured`). Other props, `ref` included, go to its `li`.",
+      "description": "One day: its date (number, weekday, month) and a list of its events, which are the `children` (`EventsCardEvent`, `EventsCardFeatured`). Other props, `ref` included, go to its `li`.",
       "type": "EventsCardDayProps",
       "extends": [
         "React.ComponentProps<'li'>"
@@ -5734,7 +5734,7 @@
           "name": "venue",
           "type": "EventsCardVenue",
           "required": false,
-          "description": "Where it happens: a 14px mark after the time (a map pin, Google Meet, Microsoft Teams, Zoom), with the venue's name written out when there is no `location`."
+          "description": "Where it happens: a 14px mark after the time (a map pin, or the Google Meet, Microsoft Teams, Zoom logo), with the venue's name written out when there is no `location`."
         },
         {
           "name": "location",
@@ -5769,7 +5769,7 @@
       ]
     },
     "EventsCardFeatured": {
-      "description": "A highlighted row above the days, the full width of the card's content: a bg/muted panel with a picture, a title, a line, an action and, with `onDismiss`, a close button. Pass it as the card's `featured`. Other props, `ref` included, go to its `div`.",
+      "description": "A highlighted row above the days, the full width of the card's content: a panel on Banner's mesh (or bg/muted, `background=\"plain\"`) with a picture, a title, a line, an action and, with `onDismiss`, a close button. Pass it as the card's `featured`. Other props, `ref` included, go to its `div`.",
       "type": "EventsCardFeaturedProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'title'>"
@@ -5790,7 +5790,7 @@
           "name": "media",
           "type": "React.ReactNode",
           "required": false,
-          "description": "A picture on the left, filling a 48px slot (`object-fit: cover`): an `<img>` of at least 144px for 3x screens, a video still."
+          "description": "A picture on the left, filling a 32px slot level with the title's top (`object-fit: cover`): an `<img>` of at least 96px for 3x screens, a video still."
         },
         {
           "name": "mediaShape",
@@ -5816,6 +5816,13 @@
           "type": "string",
           "required": false,
           "description": "The close button's name. Default: the `dismiss` label (\"Dismiss\")."
+        },
+        {
+          "name": "background",
+          "type": "'mesh' | 'plain'",
+          "required": false,
+          "default": "'mesh'",
+          "description": "`mesh`: Banner's glows over bg/card (its horizontal pair, one line or two). `plain`: bg/muted. Default `mesh`."
         }
       ]
     },

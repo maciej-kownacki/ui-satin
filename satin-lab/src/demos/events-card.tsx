@@ -105,8 +105,8 @@ function Preview({ v }: { v: Record<string, string> }) {
   const nav = on(v, 'nav') ? { onPrevious: () => {}, onNext: () => {}, previousDisabled: true } : {}
   const featured = on(v, 'featured') && showDemo && (
     <EventsCardFeatured
-      // A 192px photo for the 48px slot: sharp up to 4x.
-      media={<img src="/people/demo-host.jpg" alt="" width={48} height={48} />}
+      // A 192px photo for the 32px slot: sharp at any density.
+      media={<img src="/people/demo-host.jpg" alt="" width={32} height={32} />}
       title="Try a demo meeting"
       description="See how meeting notes work in two minutes"
       action={

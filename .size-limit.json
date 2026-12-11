@@ -550,7 +550,7 @@
     "limit": "38 kB"
   },
   {
-    "name": "Events card (Satin Pro; Button, Card's variants, Dot and EmptyState come from @uisatin/ui, the peer, left out; five iconoir-react icons and three venue marks counted)",
+    "name": "Events card (Satin Pro; Button, Card's variants, Banner's mesh, Dot and EmptyState come from @uisatin/ui, the peer, left out; five iconoir-react icons and three full-colour venue logos counted)",
     "path": "packages/ui-pro/dist/components/events-card.js",
     "import": "{ EventsCard }",
     "ignore": [
@@ -559,6 +559,6 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "4.3 kB"
+    "limit": "5 kB"
   }
 ]

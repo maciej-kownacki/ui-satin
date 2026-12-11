@@ -88,6 +88,8 @@ export const noEventStart = <EventsCardEvent title="x" />
 export const noTitle = <EventsCardFeatured />
 // @ts-expect-error: the media slot is a circle or a square
 export const badShape = <EventsCardFeatured title="x" mediaShape="pill" />
+// @ts-expect-error: the featured row's background is mesh or plain
+export const badBackground = <EventsCardFeatured title="x" background="gradient" />
 // @ts-expect-error: no such venue
 export const badEventVenue = <EventsCardEvent title="x" start={new Date()} venue="skype" />
 

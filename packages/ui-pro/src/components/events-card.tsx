@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Calendar, MapPin, NavArrowLeft, NavArrowRight, Xmark } from 'iconoir-react'
 import type { BadgeTone } from '@uisatin/ui/badge'
+import { bannerMesh } from '@uisatin/ui/banner'
 import { Button } from '@uisatin/ui/button'
 import { cardVariants } from '@uisatin/ui/card'
 import { Dot } from '@uisatin/ui/dot'
@@ -13,8 +14,8 @@ import { cn } from '@uisatin/ui/lib/utils'
 /**
  * EventsCard: the next few events from a calendar, as a card for a dashboard or an agent's
  * reply. A title ("Coming up") with optional previous and next buttons, then one group per day
- * split by a dashed rule: the date on the left (the day's number, month and weekday, a brand
- * dot on today), its events on the right.
+ * split by a dashed rule: the date on the left (the day's number as tall as the weekday and
+ * month beside it, a red dot on today), its events on the right.
  *
  * - The shell is Card's (`cardVariants`: bg/popover, a border/default edge, radius-2xl, 16px in,
  *   12px at `size="sm"`), full width of its container. The title is Card's (Label/lg); the
@@ -23,13 +24,14 @@ import { cn } from '@uisatin/ui/lib/utils'
  * - An event (`EventsCardEvent`): a 3px bar in its tone's `tone/fg` (Badge's tones, brand by
  *   default, the same colour the Scheduler gives it), the title in 13px medium and its time
  *   range ("3:00 – 3:45 PM", written in `dateLocale`) in text/muted, with an optional
- *   `venue` (a 14px mark: a map pin in person, Google Meet, Microsoft Teams, Zoom, drawn in
- *   text/muted) and `location` after it, and `meta` (an AvatarGroup, a Badge) at the row's end. With `href` or
+ *   `venue` (a 14px mark: a map pin in text/muted in person, the Google Meet, Microsoft Teams
+ *   and Zoom logos in their own colours) and `location` after it, and `meta` (an AvatarGroup, a Badge) at the row's end. With `href` or
  *   `onClick` the title is a link or a button stretched over the row, with List Item's
  *   bg/hover and a 2px focus ring inside the row; `meta` stays its own control on top.
- * - A featured row (`EventsCardFeatured`, passed as the card's `featured`): a bg/muted panel the
- *   full width of the card's content, under the title and above the days, with a 48px picture
- *   (round by default), a title, a line under it, an action and, with `onDismiss`, a close button.
+ * - A featured row (`EventsCardFeatured`, passed as the card's `featured`): a panel on Banner's
+ *   mesh the full width of the card's content, under the title and above the days, with a 32px
+ *   picture (round by default) level with the title, a line under it, an action and, with
+ *   `onDismiss`, a close button.
  *   For a demo meeting or an invite to answer.
  * - The days scroll inside the card past `maxHeight` (400px by default), the title staying put;
  *   while more is below, the list's last 32px fade out (a mask, so the same in Light and Dark).
@@ -92,23 +94,58 @@ export type EventsCardTone = BadgeTone
 /** Where an event happens: in person, or the call app it runs on. */
 export type EventsCardVenue = 'in-person' | 'google-meet' | 'teams' | 'zoom'
 
-// The call apps' marks, simplified to one colour (currentColor) on a 16px grid: Meet's camera
-// with its cut corner, Teams' T with a person beside it, Zoom's camera in a rounded square.
-const svg = (d: string) =>
-  function Mark(props: React.ComponentProps<'svg'>) {
-    return (
-      <svg viewBox="0 0 16 16" fill="currentColor" fillRule="evenodd" {...props}>
-        <path d={d} />
-      </svg>
-    )
-  }
+// The call apps' own logos, in their brand colours. The one exception to semantic tokens in the
+// kit: a logo is drawn in its owner's colours, the same in Light and Dark (each mark brings its
+// own tile or holds up on its own, so none needs a backdrop). Google Meet is the 2020 camera mark,
+// Microsoft Teams the purple tile with its T and two people (the small shading shapes left out,
+// invisible at 14px), Zoom the app icon: a white camera on its blue (#0B5CFF) rounded square.
+function GoogleMeetMark(props: React.ComponentProps<'svg'>) {
+  return (
+    <svg viewBox="0 0 87.5 72" {...props}>
+      <path fill="#00832d" d="m49.5 36 8.53 9.75 11.47 7.33 2-17.02-2-16.64-11.69 6.44z" />
+      <path fill="#0066da" d="M0 51.5V66c0 3.315 2.685 6 6 6h14.5l3-10.96-3-9.54-9.95-3z" />
+      <path fill="#e94235" d="M20.5 0 0 20.5l10.55 3 9.95-3 2.95-9.41z" />
+      <path fill="#2684fc" d="M20.5 20.5H0v31h20.5z" />
+      <path
+        fill="#00ac47"
+        d="M82.6 8.68 69.5 19.42v33.66l13.16 10.79c1.97 1.54 4.85.135 4.85-2.37V11c0-2.535-2.945-3.925-4.91-2.32zM49.5 36v15.5h-29V72h43c3.315 0 6-2.685 6-6V53.08z"
+      />
+      <path fill="#ffba00" d="M63.5 0h-43v20.5h29V36l20-16.57V6c0-3.315-2.685-6-6-6z" />
+    </svg>
+  )
+}
+function TeamsMark(props: React.ComponentProps<'svg'>) {
+  return (
+    <svg viewBox="0 0 2228.833 2073.333" {...props}>
+      <path
+        fill="#5059c9"
+        d="M1554.637 777.5h575.713c54.391 0 98.483 44.092 98.483 98.483v524.398c0 199.901-162.051 361.952-361.952 361.952h-1.711c-199.901.028-361.975-162-362.004-361.901V828.971c0-28.427 23.044-51.471 51.471-51.471z"
+      />
+      <circle cx="1943.75" cy="440.583" r="233.25" fill="#5059c9" />
+      <circle cx="1218.083" cy="336.917" r="336.917" fill="#7b83eb" />
+      <path
+        fill="#7b83eb"
+        d="M1667.323 777.5H717.01c-53.743 1.33-96.257 45.931-95.01 99.676v598.105c-7.505 322.519 247.657 590.16 570.167 598.053 322.51-7.893 577.671-275.534 570.167-598.053V877.176c1.245-53.745-41.268-98.346-95.011-99.676z"
+      />
+      <rect y="466.5" width="1140.333" height="1140.333" rx="95.01" fill="#4b53bc" />
+      <path fill="#fff" d="M820.211 828.193H630.241v517.297H509.211V828.193H320.123V727.844h500.088z" />
+    </svg>
+  )
+}
+function ZoomMark(props: React.ComponentProps<'svg'>) {
+  return (
+    <svg viewBox="0 0 16 16" {...props}>
+      <rect width="16" height="16" rx="3.6" fill="#0b5cff" />
+      <rect x="3" y="5.25" width="6.9" height="5.5" rx="1.4" fill="#fff" />
+      <path fill="#fff" d="m10.7 7.25 1.62-1.3c.4-.32.98-.04.98.47v3.16c0 .51-.58.79-.98.47l-1.62-1.3z" />
+    </svg>
+  )
+}
 const venueMarks = {
   'in-person': MapPin,
-  'google-meet': svg('M5 3.5h5A1.5 1.5 0 0 1 11.5 5v6a1.5 1.5 0 0 1-1.5 1.5H2.5A1.5 1.5 0 0 1 1 11V7.5ZM12.5 6.8 15 4.8v6.4l-2.5-2Z'),
-  teams: svg(
-    'M2 4.5A1 1 0 0 1 3 3.5h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Zm1.75 1.5v1.25h1.6V10h1.3V7.25h1.6V6ZM12.75 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM11 7h3.5a.5.5 0 0 1 .5.5V10a2.5 2.5 0 0 1-4 2Z',
-  ),
-  zoom: svg('M5 1h6a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4Zm-.5 4.5a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h4.5a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1Zm6 1.6v1.8l2 1.4V5.7Z'),
+  'google-meet': GoogleMeetMark,
+  teams: TeamsMark,
+  zoom: ZoomMark,
 }
 const venueLabel = {
   'in-person': 'eventsCardInPerson',
@@ -156,7 +193,7 @@ export interface EventsCardDayProps extends React.ComponentProps<'li'> {
 }
 
 /**
- * One day: its date (number, month, weekday) and a list of its events, which are the
+ * One day: its date (number, weekday, month) and a list of its events, which are the
  * `children` (`EventsCardEvent`, `EventsCardFeatured`). Other props, `ref` included, go to its `li`.
  */
 export function EventsCardDay({ date: dateProp, today: todayProp, className, children, ...props }: EventsCardDayProps) {
@@ -183,16 +220,21 @@ export function EventsCardDay({ date: dateProp, today: todayProp, className, chi
       )}
       {...props}
     >
-      <time data-slot="events-card-date" dateTime={key} className={cn('flex shrink-0 items-start gap-2', !stacked && 'w-28 @max-[399px]:w-auto')}>
-        <span aria-hidden className="text-2xl leading-8 font-semibold text-text-default tabular-nums">
+      {/* The numeral is as tall as the two lines beside it: from the first line's cap top to the
+          second line's baseline is 16px + Geist's cap height at 13px (0.71 × 13 = 9.2px), 25.2px,
+          which is the cap height of Geist at 36px (25.6px; the ramp stops at 24px). At line-height 1
+          its cap top sits 5.2px down its box, and the lines' 2px top padding puts their first
+          cap top at 5.4px, so the two start and end together. */}
+      <time data-slot="events-card-date" dateTime={key} className={cn('flex shrink-0 items-start gap-3', !stacked && 'w-32 @max-[399px]:w-auto')}>
+        <span aria-hidden data-slot="events-card-date-number" className="text-[36px] leading-none font-semibold text-text-default tabular-nums">
           {date.getDate()}
         </span>
         <span aria-hidden className="flex min-w-0 flex-col pt-0.5">
           <span className="flex items-center gap-1 text-sm leading-4 font-medium text-text-default">
-            <span className="truncate">{month}</span>
-            {isToday && <Dot data-tone="brand" className="-mx-1" />}
+            <span className="truncate">{weekday}</span>
+            {isToday && <Dot data-tone="red" className="-mx-1" />}
           </span>
-          <span className="text-sm leading-4 text-text-muted">{weekday}</span>
+          <span className="truncate text-sm leading-4 text-text-muted">{month}</span>
         </span>
         <span id={labelId} className="sr-only">
           {labels.eventsCardDay(full, isToday)}
@@ -217,7 +259,7 @@ export interface EventsCardEventProps extends Omit<React.ComponentProps<'li'>, '
   allDay?: boolean
   /** The bar's colour, one of Badge's tones. Default `brand`. */
   tone?: EventsCardTone
-  /** Where it happens: a 14px mark after the time (a map pin, Google Meet, Microsoft Teams, Zoom), with the venue's name written out when there is no `location`. */
+  /** Where it happens: a 14px mark after the time (a map pin, or the Google Meet, Microsoft Teams, Zoom logo), with the venue's name written out when there is no `location`. */
   venue?: EventsCardVenue
   /** After the time (and the venue's mark), muted: a room, a meeting link. */
   location?: React.ReactNode
@@ -333,7 +375,7 @@ export interface EventsCardFeaturedProps extends Omit<React.ComponentProps<'div'
   title: React.ReactNode
   /** The line under the title, muted. */
   description?: React.ReactNode
-  /** A picture on the left, filling a 48px slot (`object-fit: cover`): an `<img>` of at least 144px for 3x screens, a video still. */
+  /** A picture on the left, filling a 32px slot level with the title's top (`object-fit: cover`): an `<img>` of at least 96px for 3x screens, a video still. */
   media?: React.ReactNode
   /** The slot's shape: `circle` for a person's photo, `square` (radius-lg) for a still or a logo. Default `circle`. */
   mediaShape?: 'circle' | 'square'
@@ -343,11 +385,13 @@ export interface EventsCardFeaturedProps extends Omit<React.ComponentProps<'div'
   onDismiss?: () => void
   /** The close button's name. Default: the `dismiss` label ("Dismiss"). */
   dismissLabel?: string
+  /** `mesh`: Banner's glows over bg/card (its horizontal pair, one line or two). `plain`: bg/muted. Default `mesh`. */
+  background?: 'mesh' | 'plain'
 }
 
 /**
- * A highlighted row above the days, the full width of the card's content: a bg/muted panel with
- * a picture, a title, a line, an action and, with `onDismiss`, a close button. Pass it as the
+ * A highlighted row above the days, the full width of the card's content: a panel on Banner's
+ * mesh (or bg/muted, `background="plain"`) with a picture, a title, a line, an action and, with `onDismiss`, a close button. Pass it as the
  * card's `featured`. Other props, `ref` included, go to its `div`.
  */
 export function EventsCardFeatured({
@@ -358,24 +402,41 @@ export function EventsCardFeatured({
   action,
   onDismiss,
   dismissLabel,
+  background = 'mesh',
   className,
   ...props
 }: EventsCardFeaturedProps) {
   const labels = useLabels()
+  const glow = bannerMesh.horizontal[description != null ? 'two' : 'one']
+  // As in Banner: the light glow in Multiply shows on white and is gone on dark, the dark glow in
+  // Screen glows on dark and is gone on white, so the mesh follows the theme without variables.
+  const glowClass = 'pointer-events-none absolute -inset-px -z-10 size-[calc(100%+2px)] max-w-none object-cover'
   return (
     <div
       data-slot="events-card-featured"
-      className={cn('flex items-center gap-2 rounded-xl border border-border-default bg-bg-muted p-2', className)}
+      data-background={background}
+      className={cn(
+        'relative isolate flex items-center gap-2 overflow-clip rounded-xl border border-border-default p-2',
+        background === 'mesh' ? 'bg-bg-card' : 'bg-bg-muted',
+        className,
+      )}
       {...props}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+      {background === 'mesh' && (
+        <>
+          <img src={glow.light} alt="" aria-hidden className={cn(glowClass, 'mix-blend-multiply')} />
+          <img src={glow.dark} alt="" aria-hidden className={cn(glowClass, 'mix-blend-screen')} />
+        </>
+      )}
+      {/* The picture starts level with the title's first line; the action stays centred on the row. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-2">
         {media != null && (
           <span
             aria-hidden
             data-slot="events-card-featured-media"
             data-shape={mediaShape}
             className={cn(
-              'flex size-12 shrink-0 overflow-hidden bg-bg-card *:size-full *:object-cover',
+              'flex size-8 shrink-0 overflow-hidden bg-bg-card *:size-full *:object-cover',
               mediaShape === 'circle' ? 'rounded-full' : 'rounded-lg',
             )}
           >
@@ -386,7 +447,7 @@ export function EventsCardFeatured({
           <p className="text-sm leading-5 font-medium text-text-default">{title}</p>
           {description != null && <p className="text-sm leading-5 text-text-muted">{description}</p>}
         </div>
-        {action != null && <div className="flex shrink-0 items-center">{action}</div>}
+        {action != null && <div className="flex shrink-0 items-center self-center">{action}</div>}
       </div>
       {onDismiss && (
         <Button

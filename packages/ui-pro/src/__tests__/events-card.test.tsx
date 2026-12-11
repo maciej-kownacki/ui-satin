@@ -41,11 +41,20 @@ describe('EventsCard', () => {
     renderWithSatin(<EventsCard events={events} today="2026-12-11" />)
     const [today, later] = document.querySelectorAll<HTMLElement>('[data-slot="events-card-day"]')
     expect(today.getAttribute('aria-current')).toBe('date')
-    expect(today.querySelector('[data-slot="dot"]')).toBeTruthy()
+    expect(today.querySelector('[data-slot="dot"]')!.getAttribute('data-tone')).toBe('red')
     expect(later.hasAttribute('aria-current')).toBe(false)
     expect(later.querySelector('[data-slot="dot"]')).toBeNull()
     expect(today.querySelector('time[data-slot="events-card-date"]')!.getAttribute('dateTime')).toBe('2026-12-11')
     expect(later.querySelector('time[data-slot="events-card-date"]')!.getAttribute('dateTime')).toBe('2026-12-18')
+  })
+
+  it('writes the weekday above the month, the full date unchanged for screen readers', () => {
+    renderWithSatin(<EventsCard events={events} today="2026-12-11" />)
+    const date = document.querySelector('time[data-slot="events-card-date"]')!
+    const lines = [...date.querySelectorAll(':scope > span[aria-hidden] > span')].map((line) => line.textContent)
+    expect(lines).toEqual(['Fri', 'December'])
+    expect(date.querySelector('[data-slot="events-card-date-number"]')!.textContent).toBe('11')
+    expect(screen.getByRole('list', { name: 'Friday, December 11, today' })).toBeTruthy()
   })
 
   it('makes a row with href a link named by its title and described by its time', async () => {
@@ -117,6 +126,11 @@ describe('EventsCard', () => {
     expect(featured.textContent).toContain('Try a demo meeting')
     // A person's photo fills a fully round slot by default.
     expect(featured.querySelector('[data-slot="events-card-featured-media"]')!.getAttribute('data-shape')).toBe('circle')
+    // Banner's mesh by default: its light and dark glows, decorative.
+    expect(featured.getAttribute('data-background')).toBe('mesh')
+    const glows = featured.querySelectorAll(':scope > img')
+    expect(glows).toHaveLength(2)
+    expect([...glows].every((img) => img.getAttribute('alt') === '' && img.getAttribute('src')!.startsWith('data:image/webp'))).toBe(true)
     // No close button without onDismiss.
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Start now' }))
@@ -143,6 +157,13 @@ describe('EventsCard', () => {
     expect(screen.getByRole('link', { name: 'Design review' })).toBeTruthy()
   })
 
+  it('drops the mesh with background="plain"', () => {
+    renderWithSatin(<EventsCardFeatured title="Invite" background="plain" />)
+    const featured = document.querySelector('[data-slot="events-card-featured"]')!
+    expect(featured.getAttribute('data-background')).toBe('plain')
+    expect(featured.querySelector('img')).toBeNull()
+  })
+
   it('names the close button with dismissLabel or the dismiss label', () => {
     renderWithSatin(<EventsCardFeatured title="Invite" onDismiss={() => {}} dismissLabel="Hide invite" />)
     expect(screen.getByRole('button', { name: 'Hide invite' })).toBeTruthy()
@@ -164,6 +185,12 @@ describe('EventsCard', () => {
     const marks = [...document.querySelectorAll('[data-slot="events-card-venue"]')]
     expect(marks.map((m) => m.getAttribute('data-venue'))).toEqual(['google-meet', 'teams', 'zoom', 'in-person'])
     expect(marks.every((m) => m.tagName.toLowerCase() === 'svg')).toBe(true)
+    // The call apps are their logos in their own colours; in person is the kit's pin in currentColor.
+    const fills = (m: Element) => new Set([...m.querySelectorAll('[fill]')].map((n) => n.getAttribute('fill')))
+    expect(fills(marks[0])).toEqual(new Set(['#00832d', '#0066da', '#e94235', '#2684fc', '#00ac47', '#ffba00']))
+    expect(fills(marks[1]).has('#4b53bc')).toBe(true)
+    expect(fills(marks[2]).has('#0b5cff')).toBe(true)
+    expect(marks[3].querySelector('[fill^="#"]')).toBeNull()
     // Without a location the name is written out and the mark hidden.
     expect(marks[0].getAttribute('aria-hidden')).toBe('true')
     expect(marks[0].parentElement!.textContent).toContain('Google Meet')
