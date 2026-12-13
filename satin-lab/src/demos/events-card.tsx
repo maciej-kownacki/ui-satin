@@ -12,7 +12,7 @@ import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } 
  * its cross; the switches bring it back and take out the previous / next buttons. Empty keeps
  * the card's height: the empty state fills the same 400px. Every event opens its details: who is
  * coming (two to five people, two with photos), and for some a note and a call to join; the
- * row's link moves into the popover's foot.
+ * row's link moves into the popover's where row, beside Join or Directions.
  */
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
@@ -51,7 +51,6 @@ function code(v: Record<string, string>) {
   featured={
     showDemo && (
       <EventsCardFeatured
-        media={<img src={host} alt="" />}
         title="Try a demo meeting"
         description="See how meeting notes work in two minutes"
         action={<Button size="xs" variant="secondary">Start now</Button>}
@@ -129,8 +128,6 @@ function Preview({ v }: { v: Record<string, string> }) {
   const nav = on(v, 'nav') ? { onPrevious: () => {}, onNext: () => {}, previousDisabled: true } : {}
   const featured = on(v, 'featured') && showDemo && (
     <EventsCardFeatured
-      // A 192px photo for the 32px slot: sharp at any density.
-      media={<img src="/people/demo-host.jpg" alt="" width={32} height={32} />}
       title="Try a demo meeting"
       description="See how meeting notes work in two minutes"
       action={

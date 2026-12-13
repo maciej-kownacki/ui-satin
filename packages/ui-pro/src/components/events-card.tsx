@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { Calendar, MapPin, NavArrowLeft, NavArrowRight, Xmark } from 'iconoir-react'
 import { Popover as PopoverPrimitive } from 'radix-ui'
-import { Avatar, type AvatarTone } from '@uisatin/ui/avatar'
+import { AVATAR_TOOLTIP_DELAY, Avatar, type AvatarTone } from '@uisatin/ui/avatar'
 import type { BadgeTone } from '@uisatin/ui/badge'
 import { bannerMesh } from '@uisatin/ui/banner'
 import { Button } from '@uisatin/ui/button'
@@ -13,6 +13,7 @@ import { EmptyState } from '@uisatin/ui/empty-state'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { PopoverPanel } from '@uisatin/ui/popover'
+import { Tooltip } from '@uisatin/ui/tooltip'
 
 /**
  * EventsCard: the next few events from a calendar, as a card for a dashboard or an agent's
@@ -32,13 +33,15 @@ import { PopoverPanel } from '@uisatin/ui/popover'
  *   and `meta` (an AvatarGroup, a Badge) at the row's end. With `href` or
  *   `onClick` the title is a link or a button stretched over the row, with List Item's
  *   bg/hover and a 2px focus ring inside the row; `meta` stays its own control on top.
- * - An event's details (`EventsCardEventPopover`, passed as its `details`, or `attendees`, `note`
- *   and `joinUrl` on an item in `events`): the row becomes a button that opens a popover below it
- *   (above only when there is under 240px below and more room above), Popover's 320px surface
- *   with the title and the venue's mark, when (the full date, then the time), where (the venue's
- *   mark and name, the location, "Join" for a call), the attendees (20px faces with their reply's
- *   badge, full names, a muted role; three, then "+N more"), a note in a card (two lines, then "Show more") and
- *   the row's `href` as "Open in calendar". `EventPopover` is the same popover on any trigger.
+ * - An event's details (`EventsCardEventPopover`, passed as its `details`, or `attendees`, `note`,
+ *   `joinUrl` and `directionsUrl` on an item in `events`): the row becomes a button that opens a
+ *   popover below it (above only when there is under 240px below and more room above), Popover's
+ *   320px surface with the title, when (the full date, then the time), where (the venue's mark and
+ *   name, the location, and at its end the row's `href` as "Open in calendar" with "Join" for a
+ *   call or "Directions" in person), a note in a card (two lines, then "Show more") and the
+ *   attendees (20px faces with their reply's badge, full names, a muted role; three, then the
+ *   rest's faces stacked with "+N more", their names in a tooltip). `EventPopover` is the same
+ *   popover on any trigger.
  * - A featured row (`EventsCardFeatured`, passed as the card's `featured`): a panel on Banner's
  *   mesh the full width of the card's content, under the title and above the days, with a 32px
  *   picture (round by default) level with the title, a line under it, an action and, with
@@ -92,10 +95,11 @@ export const eventsCardLabels = {
   eventsCardZoom: 'Zoom',
   /** A day read in full: "Friday, December 11, today". `date` is written in `dateLocale`. */
   eventsCardDay: (date: string, today: boolean) => (today ? `${date}, today` : date),
-  /** The event popover: the attendees' heading, the count past the three shown, the call's join button and the footer's link. */
+  /** The event popover: the attendees' heading, the count past the three shown, the where row's buttons (a call's Join, an in-person venue's Directions, the event in the calendar). */
   eventsCardAttendees: (count: number) => `Attendees · ${count}`,
   eventsCardMoreAttendees: (count: number) => `+${count} more`,
   eventsCardJoin: 'Join',
+  eventsCardDirections: 'Directions',
   eventsCardOpenInCalendar: 'Open in calendar',
   /** The note's toggle when it runs past two lines. */
   eventsCardShowMore: 'Show more',
@@ -269,7 +273,7 @@ export function EventsCardDay({ date: dateProp, today: todayProp, className, chi
           its cap top sits 5.2px down its box, and the lines' 2px top padding puts their first
           cap top at 5.4px, so the two start and end together. */}
       <time data-slot="events-card-date" dateTime={key} className={cn('flex shrink-0 items-start gap-3', !stacked && 'w-32 @max-[399px]:w-auto')}>
-        <span aria-hidden data-slot="events-card-date-number" className="text-[36px] leading-none font-semibold text-text-default tabular-nums">
+        <span aria-hidden data-slot="events-card-date-number" className="text-[36px] leading-none font-normal text-text-default tabular-nums">
           {date.getDate()}
         </span>
         <span aria-hidden className="flex min-w-0 flex-col pt-0.5">
@@ -322,20 +326,29 @@ export interface EventPopoverDetails {
   tone?: EventsCardTone
   venue?: EventsCardVenue
   location?: React.ReactNode
-  /** The call's link: a "Join" button beside a Google Meet, Teams or Zoom venue. */
+  /** The call's link: a primary "Join" button at the end of the where row, for a Google Meet, Teams or Zoom venue. */
   joinUrl?: string
-  /** Everyone invited: the first three listed, then "+N more". */
+  /**
+   * The way there: a primary "Directions" button at the end of the where row, for an `in-person`
+   * venue, opening in a new tab. Default: a Google Maps search for `location` when it is a string.
+   */
+  directionsUrl?: string
+  /** Everyone invited: the first three listed, then the rest's faces stacked, "+N more", their names in a tooltip. */
   attendees?: EventsCardAttendee[]
   /** A note in a bg/muted card under where the event is, cut at two lines with "Show more". */
   note?: React.ReactNode
-  /** The event in the calendar: an "Open in calendar" link at the foot. */
+  /** The event in the calendar: a secondary "Open in calendar" link at the end of the where row (in a row of its own without one). */
   href?: string
-  /** The footer link's target, e.g. `_blank`. */
+  /** The "Open in calendar" link's target, e.g. `_blank`. */
   target?: string
 }
 
-/** How many attendees the popover lists before "+N more". */
+/** How many attendees the popover lists before "+N more", and how many of the rest's faces it stacks. */
 const ATTENDEES_SHOWN = 3
+const FACES_SHOWN = 3
+
+/** A Google Maps search for a place, the default way to an in-person event. */
+const mapsSearch = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`
 
 const initialsOf = (name: string) =>
   name
@@ -361,13 +374,14 @@ const responseLabel = {
 
 /**
  * A face at 20px: the photo, or the initials when there is none or it fails, with the reply's
- * badge on its bottom-right corner. Decorative: the name and the reply are written beside it.
+ * badge on its bottom-right corner (`badge={false}` leaves it off). Decorative: the name and the
+ * reply are written beside it.
  */
-function AttendeeAvatar({ attendee }: { attendee: EventsCardAttendee }) {
+function AttendeeAvatar({ attendee, badge: showBadge = true, className }: { attendee: EventsCardAttendee; badge?: boolean; className?: string }) {
   const [broken, setBroken] = React.useState<string>()
-  const badge = attendee.response !== undefined && attendee.response !== 'pending' ? responseBadge[attendee.response] : undefined
+  const badge = showBadge && attendee.response !== undefined && attendee.response !== 'pending' ? responseBadge[attendee.response] : undefined
   return (
-    <span aria-hidden className="relative flex size-5 shrink-0">
+    <span aria-hidden className={cn('relative flex size-5 shrink-0 rounded-full', className)}>
       {attendee.avatar && broken !== attendee.avatar ? (
         <img
           src={attendee.avatar}
@@ -399,7 +413,50 @@ function AttendeeAvatar({ attendee }: { attendee: EventsCardAttendee }) {
   )
 }
 
-/** An icon or mark in a 20px line, beside a fact's first line. */
+/**
+ * The attendees past the three listed: up to three of their faces, 20px, each over the last by 6px
+ * and cut out of it by a 2px ring in bg/popover, a "+N" face for any beyond those, then "+N more"
+ * in text/muted. One button: its tooltip lists their full names, one a line, and its name says
+ * the count and the names.
+ */
+function MoreAttendees({ attendees }: { attendees: EventsCardAttendee[] }) {
+  const labels = useLabels()
+  const faces = attendees.slice(0, FACES_SHOWN)
+  const beyond = attendees.length - faces.length
+  const more = labels.eventsCardMoreAttendees(attendees.length)
+  const face = 'ring-2 ring-bg-popover not-first:-ms-1.5'
+  return (
+    <Tooltip
+      side="top"
+      delay={AVATAR_TOOLTIP_DELAY}
+      label={
+        <span className="flex flex-col">
+          {attendees.map((attendee, i) => (
+            <span key={`${attendee.name}-${i}`}>{attendee.name}</span>
+          ))}
+        </span>
+      }
+    >
+      <button
+        type="button"
+        data-slot="event-popover-more"
+        aria-label={`${more}: ${attendees.map((a) => a.name).join(', ')}`}
+        className="flex cursor-default items-center gap-2 self-start rounded-md outline-none focus-visible:[box-shadow:0_0_0_2px_var(--action-focus-ring)]"
+      >
+        <span aria-hidden className="flex">
+          {faces.map((attendee, i) => (
+            <AttendeeAvatar key={`${attendee.name}-${i}`} attendee={attendee} badge={false} className={face} />
+          ))}
+          {beyond > 0 && <Avatar data-slot="event-popover-more-count" size={20} initials={`+${beyond}`} tone="neutral" className={face} />}
+        </span>
+        <span aria-hidden className="text-sm leading-5 text-text-muted">
+          {more}
+        </span>
+      </button>
+    </Tooltip>
+  )
+}
+
 /**
  * The note in a bg/muted card under where the event is: two lines, then "Show more" opens the
  * rest in place ("Show less" closes it). The toggle shows only when the note runs past two lines.
@@ -442,12 +499,13 @@ export interface EventPopoverPanelProps extends EventPopoverDetails, Omit<React.
 
 /**
  * The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you
- * anchor yourself). Popover's surface, 320px: the title (no tone bar) and the venue's mark with a
- * close button, when (the full date, then the time or "All day"), where (the venue's mark and
- * name, the location, "Join" for a call with `joinUrl`), the attendees (a 20px face with the
- * `response` badge, the full name, a muted `role`; three, then "+N more"), the `note` in a card (two lines, then "Show more") and "Open in
- * calendar" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by
- * the title).
+ * anchor yourself). Popover's surface, 320px: the title (no tone bar, no venue mark: the where row
+ * has it) with a close button, when (the full date, then the time or "All day"), where (the
+ * venue's mark and name, the location, and at the row's end "Open in calendar" with `href` and
+ * "Join" for a call with `joinUrl` or "Directions" in person), the `note` in a card (two lines,
+ * then "Show more"), the attendees (a 20px face with the `response` badge, the full name, a muted
+ * `role`; three, then the rest's faces stacked with "+N more", their names in a tooltip). Other
+ * props, `ref` included, go to the panel's `div` (a `dialog` named by the title).
  */
 export function EventPopoverPanel({
   title,
@@ -458,6 +516,7 @@ export function EventPopoverPanel({
   venue,
   location,
   joinUrl,
+  directionsUrl,
   attendees,
   note,
   href,
@@ -473,28 +532,48 @@ export function EventPopoverPanel({
   const day = plainSpaces(new Intl.DateTimeFormat(labels.dateLocale, { weekday: 'long', month: 'long', day: 'numeric' }).format(start))
   const when = formatWhen(labels, start, end, allDay)
   const Mark = venue === undefined ? (location != null ? MapPin : undefined) : venueMarks[venue]
-  const TitleMark = venue === undefined ? undefined : venueMarks[venue]
   const venueName = venue === undefined ? undefined : labels[venueLabel[venue]]
   const place = venueName ?? location
   const placeDetail = venueName !== undefined ? location : undefined
   const call = venue !== undefined && venue !== 'in-person'
   const hasJoin = call && joinUrl !== undefined
+  const directions = venue === 'in-person' ? (directionsUrl ?? (typeof location === 'string' ? mapsSearch(location) : undefined)) : undefined
   const shown = attendees?.slice(0, ATTENDEES_SHOWN) ?? []
-  const more = (attendees?.length ?? 0) - shown.length
+  const rest = attendees?.slice(ATTENDEES_SHOWN) ?? []
+
+  // At the where row's end, centred on it, the name and location truncating before them; in a row
+  // of their own, at the same end, when there is no place.
+  const actions = (href !== undefined || hasJoin || directions !== undefined) && (
+    <div data-slot="event-popover-actions" className="flex shrink-0 items-center gap-2 self-center">
+      {href !== undefined && (
+        <Button asChild variant="secondary" size="xs">
+          <a href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined}>
+            {labels.eventsCardOpenInCalendar}
+          </a>
+        </Button>
+      )}
+      {hasJoin && (
+        <Button asChild variant="primary" size="xs">
+          <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-slot="event-popover-join">
+            {labels.eventsCardJoin}
+          </a>
+        </Button>
+      )}
+      {directions !== undefined && (
+        <Button asChild variant="primary" size="xs">
+          <a href={directions} target="_blank" rel="noopener noreferrer" data-slot="event-popover-directions">
+            {labels.eventsCardDirections}
+          </a>
+        </Button>
+      )}
+    </div>
+  )
 
   const header = (
     // A step up from the panel's 13px title: the event's name is what the popover is about. No tone
-    // bar: the popover opens from its row, which has one. The title leaves room for the close button.
-    // The venue's mark follows its last word, 6px on, centred on that 24px line (hidden: the where
-    // row below names the venue).
-    <span className={cn('block min-w-0 text-base leading-6 break-words', onClose && 'pe-7')}>
-      {title}
-      {TitleMark && (
-        <span aria-hidden className="ms-1.5 inline-flex h-6 items-center align-top">
-          <TitleMark data-slot="event-popover-title-venue" data-venue={venue} className="size-4 shrink-0 text-text-muted" />
-        </span>
-      )}
-    </span>
+    // bar: the popover opens from its row, which has one; no venue mark: the where row below has it.
+    // The title leaves room for the close button.
+    <span className={cn('block min-w-0 text-base leading-6 break-words', onClose && 'pe-7')}>{title}</span>
   )
 
   const body = (
@@ -513,7 +592,7 @@ export function EventPopoverPanel({
             </time>
           </div>
         </div>
-        {place != null && (
+        {place != null ? (
           <div data-slot="event-popover-where" className="flex gap-2">
             {Mark && (
               <span aria-hidden className={cn(factIcon, 'text-text-muted')}>
@@ -524,7 +603,10 @@ export function EventPopoverPanel({
               <p className="truncate text-text-default">{place}</p>
               {placeDetail != null && <p className="truncate text-text-muted">{placeDetail}</p>}
             </div>
+            {actions}
           </div>
+        ) : (
+          actions && <div className="flex justify-end">{actions}</div>
         )}
       </div>
       {note != null && <EventNote note={note} />}
@@ -543,34 +625,7 @@ export function EventPopoverPanel({
               </li>
             ))}
           </ul>
-          {more > 0 && (
-            <p data-slot="event-popover-more" className="text-sm leading-5 text-text-muted">
-              {labels.eventsCardMoreAttendees(more)}
-            </p>
-          )}
-        </div>
-      )}
-      {(href !== undefined || hasJoin) && (
-        // Sticky at the bottom of the scrolling body, so its buttons stay in view however much is
-        // above; a short fade above it shows that more scrolls under it.
-        <div
-          data-slot="event-popover-footer"
-          className="sticky bottom-0 -mx-2.5 flex justify-end gap-2 bg-bg-popover px-2.5 pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-linear-to-t before:from-bg-popover before:to-transparent"
-        >
-          {href !== undefined && (
-            <Button asChild variant="secondary" size="xs">
-              <a href={href} target={target} rel={target === '_blank' ? 'noopener noreferrer' : undefined}>
-                {labels.eventsCardOpenInCalendar}
-              </a>
-            </Button>
-          )}
-          {hasJoin && (
-            <Button asChild variant="primary" size="xs">
-              <a href={joinUrl} target="_blank" rel="noopener noreferrer" data-slot="event-popover-join">
-                {labels.eventsCardJoin}
-              </a>
-            </Button>
-          )}
+          {rest.length > 0 && <MoreAttendees attendees={rest} />}
         </div>
       )}
     </>
@@ -602,7 +657,7 @@ export function EventPopoverPanel({
 /** Opened by a click (not `defaultOpen`): only then does focus move into the panel. */
 type Opened = React.RefObject<boolean>
 
-/** The least room below the trigger that still opens the popover downward: its title, when, where and footer. */
+/** The least room below the trigger that still opens the popover downward: its title, when and where with its buttons. */
 const POPOVER_MIN_HEIGHT = 240
 
 /**
@@ -672,8 +727,8 @@ function FloatingContent({ side, align = 'end', sideOffset = 8, opened, anchor, 
         style={auto ? ({ '--satin-event-popover-room': `${auto.room}px`, ...panel.style } as React.CSSProperties) : panel.style}
         className={cn(
           'pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) focus-visible:outline-none',
-          // Where it doesn't fit whole, it is as tall as the room there is and its body scrolls,
-          // under the title and above the sticky footer.
+          // Where it doesn't fit whole, it is as tall as the room there is and its body scrolls
+          // under the title.
           auto
             ? 'max-h-[min(var(--radix-popover-content-available-height),var(--satin-event-popover-room))]'
             : 'max-h-(--radix-popover-content-available-height)',
@@ -758,7 +813,7 @@ export interface EventsCardEventProps extends Omit<React.ComponentProps<'li'>, '
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   /**
    * An `EventsCardEventPopover`, the event's details: the row becomes a button that opens them in a
-   * popover anchored to the row, and `href` moves into its foot as "Open in calendar".
+   * popover anchored to the row, and `href` moves into its where row as "Open in calendar".
    */
   details?: React.ReactNode
   /** The details popover's open state, controlled. */
@@ -912,17 +967,17 @@ export function EventsCardEvent({
 }
 
 export interface EventsCardEventPopoverProps
-  extends Pick<EventPopoverDetails, 'joinUrl' | 'attendees' | 'note'>,
+  extends Pick<EventPopoverDetails, 'joinUrl' | 'directionsUrl' | 'attendees' | 'note'>,
     FloatingProps,
     Omit<React.ComponentProps<'div'>, 'title' | 'children'> {}
 
 /**
  * The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time,
  * venue, location and `href` (as "Open in calendar"), plus what only the popover shows, the
- * `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its end by
+ * `attendees`, the `note`, the call's `joinUrl` and an in-person venue's `directionsUrl`. Below the row, aligned to its end by
  * default. Other props, `ref` included, go to the panel's `div`.
  */
-export function EventsCardEventPopover({ joinUrl, attendees, note, ...props }: EventsCardEventPopoverProps) {
+export function EventsCardEventPopover({ joinUrl, directionsUrl, attendees, note, ...props }: EventsCardEventPopoverProps) {
   const row = React.useContext(EventsCardEventContext)
   if (!row) throw new Error('EventsCardEventPopover goes in an EventsCardEvent\'s `details`.')
   return (
@@ -930,6 +985,7 @@ export function EventsCardEventPopover({ joinUrl, attendees, note, ...props }: E
       {...row.details}
       {...props}
       joinUrl={joinUrl}
+      directionsUrl={directionsUrl}
       attendees={attendees}
       note={note}
       anchor={row.anchor}
@@ -1052,10 +1108,11 @@ export interface EventsCardItem {
   location?: React.ReactNode
   meta?: React.ReactNode
   href?: string
-  /** With any of these three, the row opens an `EventsCardEventPopover` with them. */
+  /** With any of these four, the row opens an `EventsCardEventPopover` with them. */
   attendees?: EventsCardAttendee[]
   note?: React.ReactNode
   joinUrl?: string
+  directionsUrl?: string
 }
 
 export interface EventsCardProps extends Omit<React.ComponentProps<'div'>, 'title'> {
@@ -1137,13 +1194,13 @@ export function EventsCard({
     ? byDay(events).map(([key, day]) => (
         <EventsCardDay key={key} date={day.date}>
           {day.events.map((item) => {
-            const { id, attendees, note, joinUrl, ...e } = item
-            const hasDetails = (attendees?.length ?? 0) > 0 || note != null || joinUrl !== undefined
+            const { id, attendees, note, joinUrl, directionsUrl, ...e } = item
+            const hasDetails = (attendees?.length ?? 0) > 0 || note != null || joinUrl !== undefined || directionsUrl !== undefined
             return hasDetails ? (
               <EventsCardEvent
                 key={id}
                 {...e}
-                details={<EventsCardEventPopover attendees={attendees} note={note} joinUrl={joinUrl} />}
+                details={<EventsCardEventPopover attendees={attendees} note={note} joinUrl={joinUrl} directionsUrl={directionsUrl} />}
                 onDetailsOpenChange={onEventClick ? (open) => open && onEventClick(item) : undefined}
               />
             ) : (

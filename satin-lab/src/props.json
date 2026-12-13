@@ -5693,7 +5693,7 @@
       ]
     },
     "EventPopoverPanel": {
-      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the title (no tone bar) and the venue's mark with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, \"Join\" for a call with `joinUrl`), the attendees (a 20px face with the `response` badge, the full name, a muted `role`; three, then \"+N more\"), the `note` in a card (two lines, then \"Show more\") and \"Open in calendar\" with `href`. Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
+      "description": "The event popover's panel in place: no trigger, no positioning (docs, previews, a layer you anchor yourself). Popover's surface, 320px: the title (no tone bar, no venue mark: the where row has it) with a close button, when (the full date, then the time or \"All day\"), where (the venue's mark and name, the location, and at the row's end \"Open in calendar\" with `href` and \"Join\" for a call with `joinUrl` or \"Directions\" in person), the `note` in a card (two lines, then \"Show more\"), the attendees (a 20px face with the `response` badge, the full name, a muted `role`; three, then the rest's faces stacked with \"+N more\", their names in a tooltip). Other props, `ref` included, go to the panel's `div` (a `dialog` named by the title).",
       "type": "EventPopoverPanelProps",
       "extends": [
         "EventPopoverDetails",
@@ -5818,7 +5818,7 @@
           "name": "details",
           "type": "React.ReactNode",
           "required": false,
-          "description": "An `EventsCardEventPopover`, the event's details: the row becomes a button that opens them in a popover anchored to the row, and `href` moves into its foot as \"Open in calendar\"."
+          "description": "An `EventsCardEventPopover`, the event's details: the row becomes a button that opens them in a popover anchored to the row, and `href` moves into its where row as \"Open in calendar\"."
         },
         {
           "name": "detailsOpen",
@@ -5840,10 +5840,10 @@
       ]
     },
     "EventsCardEventPopover": {
-      "description": "The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time, venue, location and `href` (as \"Open in calendar\"), plus what only the popover shows, the `attendees`, the `note` and the call's `joinUrl`. Below the row, aligned to its end by default. Other props, `ref` included, go to the panel's `div`.",
+      "description": "The popover of an `EventsCardEvent`, passed as its `details`: the row's own title, tone, time, venue, location and `href` (as \"Open in calendar\"), plus what only the popover shows, the `attendees`, the `note`, the call's `joinUrl` and an in-person venue's `directionsUrl`. Below the row, aligned to its end by default. Other props, `ref` included, go to the panel's `div`.",
       "type": "EventsCardEventPopoverProps",
       "extends": [
-        "Pick<EventPopoverDetails, 'joinUrl' | 'attendees' | 'note'>",
+        "Pick<EventPopoverDetails, 'joinUrl' | 'directionsUrl' | 'attendees' | 'note'>",
         "FloatingProps",
         "Omit<React.ComponentProps<'div'>, 'title' | 'children'>"
       ],

@@ -65,6 +65,8 @@ describe('EventsCard', () => {
     const lines = [...date.querySelectorAll(':scope > span[aria-hidden] > span')].map((line) => line.textContent)
     expect(lines).toEqual(['Fri', 'December'])
     expect(date.querySelector('[data-slot="events-card-date-number"]')!.textContent).toBe('11')
+    // The numeral in the regular weight: at 36px a heavier one outweighs the events beside it.
+    expect(date.querySelector('[data-slot="events-card-date-number"]')!.className).toContain('font-normal')
     expect(screen.getByRole('list', { name: 'Friday, December 11, today' })).toBeTruthy()
   })
 
@@ -395,6 +397,13 @@ describe('EventsCard event details', () => {
     const join = within(dialog).getByRole('link', { name: 'Join' })
     expect(join.getAttribute('href')).toBe('https://meet.google.com/abc-defg-hij')
     expect(join.getAttribute('target')).toBe('_blank')
+    // Open in calendar and Join sit at the where row's end, in that order; no footer.
+    const calendar = within(dialog).getByRole('link', { name: 'Open in calendar' })
+    const actions = where.querySelector('[data-slot="event-popover-actions"]')!
+    expect([...actions.querySelectorAll('a')]).toEqual([calendar, join])
+    expect(join.getAttribute('data-slot')).toBe('event-popover-join')
+    expect(dialog.querySelector('[data-slot="event-popover-footer"]')).toBeNull()
+    expect(within(dialog).queryByRole('link', { name: 'Directions' })).toBeNull()
     // Three attendees with full names, then "+4 more"; the list is named by its heading.
     const list = within(dialog).getByRole('list', { name: 'Attendees · 7' })
     const rows = within(list).getAllByRole('listitem')
@@ -407,14 +416,21 @@ describe('EventsCard event details', () => {
     expect(rows.map((li) => li.querySelector('.sr-only')!.textContent)).toEqual([', Accepted', ', Declined', ', Maybe'])
     // Only the role shows at the row's end.
     expect(rows[1].textContent).toBe('RKRajesh Kumar, Declined')
-    // The header carries the venue's mark after the title, hidden; the dialog's name is the title alone.
-    const titleMark = dialog.querySelector('[data-slot="event-popover-title-venue"]')!
-    expect(titleMark.getAttribute('data-venue')).toBe('google-meet')
-    expect(titleMark.closest('[aria-hidden="true"]')).toBeTruthy()
+    // The venue's mark is in the where row only, not after the title.
+    expect(dialog.querySelector('[data-slot="event-popover-title-venue"]')).toBeNull()
+    expect(dialog.querySelectorAll('[data-venue]')).toHaveLength(1)
+    expect(where.querySelector('[data-slot="event-popover-venue"]')!.getAttribute('data-venue')).toBe('google-meet')
     expect(rows[0].querySelector('img')!.getAttribute('src')).toBe('/people/athena.png')
     expect(rows[1].querySelector('[data-slot="avatar"]')!.textContent).toBe('RK')
     expect(rows[1].querySelector('[data-slot="avatar"]')!.getAttribute('data-tone')).toBe('green')
-    expect(dialog.querySelector('[data-slot="event-popover-more"]')!.textContent).toBe('+4 more')
+    // The other four: three faces without reply badges, a "+1" face, then "+4 more"; one button
+    // named by the count and the names.
+    const more = within(dialog).getByRole('button', { name: '+4 more: Tomás Herrera, Grace Okafor, Lena Fischer, Omar Haddad' })
+    expect(more.getAttribute('data-slot')).toBe('event-popover-more')
+    expect(more.querySelectorAll('[data-slot="avatar"]')).toHaveLength(3)
+    expect(more.querySelector('[data-slot="event-popover-response"]')).toBeNull()
+    expect(more.querySelector('[data-slot="event-popover-more-count"]')!.textContent).toBe('+1')
+    expect(more.lastElementChild!.textContent).toBe('+4 more')
     const note = dialog.querySelector('[data-slot="event-popover-note"]')!
     expect(note.textContent).toContain('onboarding flows')
     // In a card, cut at two lines; no tone bar in the header (the row has it).
@@ -471,6 +487,52 @@ describe('EventsCard event details', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('shows the rest\'s names in a tooltip on keyboard focus, one a line', async () => {
+    const { user } = renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} attendees={people} />)
+    const more = screen.getByRole('button', { name: /^\+4 more/ })
+    await user.tab()
+    expect(document.activeElement).toBe(more)
+    const tooltip = await screen.findByRole('tooltip')
+    expect(tooltip.textContent).toBe('Tomás HerreraGrace OkaforLena FischerOmar Haddad')
+    // The bubble itself (not Radix's screen-reader copy) lists one name a line.
+    const bubble = document.querySelector('[data-slot="tooltip"]')!
+    expect(bubble.querySelector('.flex-col')!.children).toHaveLength(4)
+  })
+
+  it('stacks no count face when three or fewer remain', () => {
+    renderWithSatin(<EventPopoverPanel title="Retro" start={at(18, 16)} attendees={people.slice(0, 5)} />)
+    const more = screen.getByRole('button', { name: '+2 more: Tomás Herrera, Grace Okafor' })
+    expect(more.querySelectorAll('[data-slot="avatar"]')).toHaveLength(2)
+    expect(more.querySelector('[data-slot="event-popover-more-count"]')).toBeNull()
+  })
+
+  it('gives an in-person event Directions: its own URL, or a Maps search for the location', () => {
+    const { rerender } = renderWithSatin(<EventPopoverPanel title="Offsite" start={at(16, 9)} venue="in-person" location="Lisbon office, Rua Augusta 1" href="/offsite" />)
+    let directions = screen.getByRole('link', { name: 'Directions' })
+    expect(directions.getAttribute('href')).toBe('https://www.google.com/maps/search/?api=1&query=Lisbon%20office%2C%20Rua%20Augusta%201')
+    expect(directions.getAttribute('target')).toBe('_blank')
+    expect(directions.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(directions.getAttribute('data-slot')).toBe('event-popover-directions')
+    expect(directions.closest('[data-slot="event-popover-where"]')).toBeTruthy()
+    rerender(<EventPopoverPanel title="Offsite" start={at(16, 9)} venue="in-person" location="Lisbon office" directionsUrl="https://maps.test/offsite" />)
+    directions = screen.getByRole('link', { name: 'Directions' })
+    expect(directions.getAttribute('href')).toBe('https://maps.test/offsite')
+    // A location that isn't text has no address to search: no Directions without directionsUrl.
+    rerender(<EventPopoverPanel title="Offsite" start={at(16, 9)} venue="in-person" location={<b>Lisbon office</b>} />)
+    expect(screen.queryByRole('link', { name: 'Directions' })).toBeNull()
+    // A call never gets Directions.
+    rerender(<EventPopoverPanel title="Retro" start={at(18, 16)} venue="zoom" location="Lisbon office" directionsUrl="https://maps.test/offsite" />)
+    expect(screen.queryByRole('link', { name: 'Directions' })).toBeNull()
+  })
+
+  it('puts Open in calendar in a row of its own without a where row', () => {
+    renderWithSatin(<EventPopoverPanel title="Focus" start={at(18, 9)} href="/focus" />)
+    const dialog = screen.getByRole('dialog', { name: 'Focus' })
+    expect(dialog.querySelector('[data-slot="event-popover-where"]')).toBeNull()
+    const link = within(dialog).getByRole('link', { name: 'Open in calendar' })
+    expect(link.closest('[data-slot="event-popover-actions"]')!.parentElement!.className).toContain('justify-end')
+  })
+
   it('leaves Join out in person and the whole place out without a venue or location', async () => {
     const { user } = renderWithSatin(
       <EventsCard
@@ -484,7 +546,7 @@ describe('EventsCard event details', () => {
     await user.click(screen.getByRole('button', { name: 'Offsite' }))
     let dialog = await screen.findByRole('dialog', { name: 'Offsite' })
     expect(within(dialog).queryByRole('link', { name: 'Join' })).toBeNull()
-    expect(dialog.querySelector('[data-slot="event-popover-where"]')!.textContent).toBe('In personRoom 4')
+    expect(dialog.querySelector('[data-slot="event-popover-where"]')!.textContent).toBe('In personRoom 4Directions')
     expect(dialog.querySelector('[data-slot="event-popover-more"]')).toBeNull()
     expect(within(dialog).queryByRole('link', { name: 'Open in calendar' })).toBeNull()
     await user.keyboard('{Escape}')

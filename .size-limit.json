@@ -550,7 +550,7 @@
     "limit": "38 kB"
   },
   {
-    "name": "Events card (Satin Pro; Button, Card's variants, Banner's mesh, Dot, EmptyState, Avatar and Popover come from @uisatin/ui, the peer, and Radix's Popover from radix-ui, under it, left out; five iconoir-react icons and three full-colour venue logos counted)",
+    "name": "Events card (Satin Pro; Button, Card's variants, Banner's mesh, Dot, EmptyState, Avatar, Popover and Tooltip come from @uisatin/ui, the peer, and Radix's Popover from radix-ui, under it, left out; five iconoir-react icons and three full-colour venue logos counted)",
     "path": "packages/ui-pro/dist/components/events-card.js",
     "import": "{ EventsCard }",
     "ignore": [
@@ -560,6 +560,6 @@
       "radix-ui"
     ],
     "gzip": true,
-    "limit": "7.8 kB"
+    "limit": "8.1 kB"
   }
 ]
