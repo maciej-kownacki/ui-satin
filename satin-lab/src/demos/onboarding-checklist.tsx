@@ -1,15 +1,13 @@
 import * as React from 'react'
 import { OnboardingChecklist, type OnboardingStep } from '@uisatin/pro/onboarding-checklist'
 import { Button } from '@uisatin/ui/button'
-import { cn } from '@uisatin/ui/lib/utils'
 import { Refresh } from 'iconoir-react'
-import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
+import { Showcase, type ShowcaseOption } from '../components/Showcase'
 
 // ---- Acme, a workspace made a minute ago: five steps to the point where it is useful, the first
 // already done (signing up made a project). Each action "runs" for a moment (a Spinner on its
-// button) and then the step is done, so the next one opens. The card sits on the home page; the
-// floating one stands in the corner of the pretend app window and folds into a pill. Reset puts
-// everything back, a dismissed checklist included.
+// button) and then the step is done, so the next one opens. Only the checklist, open; a dismissed
+// one leaves a Reset in its place, which puts everything back.
 
 type StepSpec = Omit<OnboardingStep, 'action'> & { actionLabel: string }
 
@@ -48,18 +46,7 @@ const SPECS: StepSpec[] = [
   },
 ]
 
-export const controls: ShowcaseControl[] = [
-  {
-    id: 'variant',
-    label: 'Variant',
-    items: [
-      { value: 'card', label: 'Card' },
-      { value: 'floating', label: 'Floating' },
-    ],
-  },
-]
-
-const code = (variant: string) => `import { OnboardingChecklist, type OnboardingStep } from '@uisatin/pro/onboarding-checklist'
+const code = `import { OnboardingChecklist, type OnboardingStep } from '@uisatin/pro/onboarding-checklist'
 
 export function GettingStarted({ workspace }: { workspace: Workspace }) {
   // The app owns the steps: done comes from the server, so it survives a reload.
@@ -83,26 +70,16 @@ export function GettingStarted({ workspace }: { workspace: Workspace }) {
       steps={steps}
       onStepChange={(id, done, { skipped }) => onboarding.update(id, { done, skipped })}
       onDismiss={() => onboarding.dismiss()}
-      finishDescription="Acme is ready for your team."${
-        variant === 'floating'
-          ? `
-      variant="floating"
-      // Next to a ChatWidget's launcher, stand above it: offset={68}`
-          : ''
-      }
+      finishDescription="Acme is ready for your team."
     />
   )
 }`
 
-export const options: ShowcaseOption[] = combos(controls).map((v) => ({
-  id: comboId(controls, v),
-  label: v.variant === 'floating' ? 'Floating' : 'Card',
-  code: code(v.variant),
-}))
+export const options: ShowcaseOption[] = [{ id: 'card', label: 'Card', code }]
 
 const initialSteps = () => SPECS.map(({ actionLabel: _, ...step }) => step)
 
-function Preview({ v }: { v: Record<string, string> }) {
+function Preview() {
   const [steps, setSteps] = React.useState<OnboardingStep[]>(initialSteps)
   const [dismissed, setDismissed] = React.useState(false)
   // A new key starts the checklist over: its open step and its fold come back too.
@@ -141,8 +118,17 @@ function Preview({ v }: { v: Record<string, string> }) {
     },
   }))
 
-  const floating = v.variant === 'floating'
-  const checklist = dismissed ? null : (
+  if (dismissed)
+    return (
+      <div className="flex w-[400px] max-w-full flex-col items-center gap-3 py-8 text-center">
+        <p className="text-sm text-text-muted">The checklist is dismissed.</p>
+        <Button ref={resetRef} variant="secondary" onClick={reset}>
+          <Refresh aria-hidden />
+          Reset demo
+        </Button>
+      </div>
+    )
+  return (
     <OnboardingChecklist
       key={run}
       title="Get started with Acme"
@@ -151,55 +137,8 @@ function Preview({ v }: { v: Record<string, string> }) {
       onStepChange={(id, done, { skipped }) => setStep(id, { done, skipped })}
       onDismiss={() => setDismissed(true)}
       finishDescription="Acme is ready for your team."
-      variant={floating ? 'floating' : 'card'}
-      strategy="absolute"
-      // Floating, it stays clear of the 48px app bar (24px under it); past that its steps scroll.
-      style={floating ? { maxHeight: 'calc(100% - 96px)' } : undefined}
-      className={floating ? undefined : 'w-full'}
+      className="w-[400px] max-w-full"
     />
-  )
-
-  return (
-    // The card variant sizes the box; the floating one needs room for its panel over the page.
-    <div className={cn('relative w-full overflow-clip rounded-xl border border-border-subtle bg-bg-canvas', floating && 'min-h-[560px]')}>
-      <div className="flex h-12 items-center gap-1.5 border-b border-border-subtle px-5 text-sm">
-        <span className="text-text-muted">Acme</span>
-        <span aria-hidden className="text-text-subtle">
-          /
-        </span>
-        <span className="font-medium text-text-default">Home</span>
-        <Button ref={resetRef} variant="tertiary" size="xs" className="ms-auto" onClick={reset}>
-          <Refresh aria-hidden />
-          Reset demo
-        </Button>
-      </div>
-      <div className="flex flex-col gap-5 px-5 pt-5 pb-5">
-        <div className="flex flex-col gap-1">
-          <p className="text-xl font-semibold text-text-default">Welcome to Acme, Maya</p>
-          <p className="text-body text-text-muted">
-            {dismissed ? 'The checklist is dismissed. Reset the demo to bring it back.' : 'Your workspace is new. Here is what to do first.'}
-          </p>
-        </div>
-        <div className="flex items-start gap-4">
-          {!floating && <div className="w-full max-w-[400px] min-w-0">{checklist}</div>}
-          <div className="hidden min-w-0 flex-1 flex-col gap-3 sm:flex">
-            <Placeholder title="Recent projects" line="Projects you open will show here." />
-            <Placeholder title="Activity" line="When your team joins, what they change shows here." />
-            {floating && <Placeholder title="Your tasks" line="Nothing assigned to you yet." />}
-          </div>
-        </div>
-      </div>
-      {floating && checklist}
-    </div>
-  )
-}
-
-function Placeholder({ title, line }: { title: string; line: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-xl border border-border-subtle p-4">
-      <p className="text-sm font-medium text-text-default">{title}</p>
-      <p className="text-sm text-text-muted">{line}</p>
-    </div>
   )
 }
 
@@ -209,9 +148,9 @@ export default function OnboardingChecklistDemo({ codeHtml }: { codeHtml: Record
       name="Onboarding checklist"
       options={options}
       codeHtml={codeHtml}
-      controls={controls}
+      // Top-anchored: opening a step grows the card downward, its header stays put.
       align="top"
-      render={(id, v) => <Preview key={id} v={v} />}
+      render={() => <Preview />}
     />
   )
 }

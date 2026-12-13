@@ -1,27 +1,30 @@
 /*
- * The field skin shared by Input (uiKit 820:51657) and Textarea (3647:17812): surface fill, 1px
- * border/default (border-width/strong: a field keeps a full pixel where other edges are 0.75, its
- * edge is all that marks it), shadow xs, radius-lg. Hover: border/strong. Focus: a 2px border/focus edge
- * (the border and a 1px ring), at least 3:1 on every surface, no drop shadow. Error: an
- * action/destructive/bg border, 2px with focus. Disabled: bg/muted, border/default.
+ * The field skin shared by Input (uiKit 820:51657) and Textarea (3647:17812): surface fill, a 1px
+ * border/default edge (border-width/strong: a field keeps a full pixel where other edges are 0.75,
+ * its edge is all that marks it), shadow xs, radius-lg. The edge is a ring outside the box, as on
+ * a secondary Button, so a field and a button of one height read the same size; the border under
+ * it is transparent and keeps its room. Hover: border/strong. Focus: a 2px border/focus edge (the
+ * ring and the border inside it), at least 3:1 on every surface, no drop shadow. Error: an
+ * action/destructive/bg edge, 2px with focus. Disabled: bg/muted, border/default.
  *
  * `.satin-field` is either a wrapper around an <input> (it reacts to :focus-within) or the
  * <textarea> itself (:focus-within matches the element too). Every state also answers to
  * data-force="hover" | "focus". Shadows are plain box-shadow (see button.tsx for why).
  */
 .satin-field {
+  --satin-field-edge: var(--border-default);
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-width: 0;
   padding: 0 12px;
-  border: var(--border-width-strong) solid var(--border-default);
+  border: var(--border-width-strong) solid transparent;
   border-radius: var(--radius-lg);
   background: var(--bg-field);
   /* Icons are muted while empty and take the text colour once there is a value. */
   color: var(--text-muted);
-  box-shadow: 0 1px 2px 0 var(--effect-shadow-xs);
+  box-shadow: 0 0 0 var(--border-width-strong) var(--satin-field-edge), 0 1px 2px 1px var(--effect-shadow-xs);
   cursor: text;
   transition-property: background-color, border-color, box-shadow, color;
   transition-duration: var(--duration-fast);
@@ -31,21 +34,21 @@
   color: var(--text-default);
 }
 .satin-field:not([data-disabled], [data-invalid]):is(:hover, [data-force="hover"]) {
-  border-color: var(--border-strong);
+  --satin-field-edge: var(--border-strong);
 }
 .satin-field:not([data-disabled]):is(:focus-within, [data-force="focus"], [data-state="open"]) {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 1px var(--border-focus);
 }
 .satin-field[data-invalid] {
-  border-color: var(--action-destructive-bg);
+  --satin-field-edge: var(--action-destructive-bg);
 }
 .satin-field[data-invalid]:not([data-disabled]):is(:focus-within, [data-force="focus"], [data-state="open"]) {
   border-color: var(--action-destructive-bg);
   box-shadow: 0 0 0 1px var(--action-destructive-bg);
 }
 .satin-field[data-disabled] {
-  border-color: var(--border-default);
+  --satin-field-edge: var(--border-default);
   background: var(--bg-muted);
   color: var(--text-muted);
   cursor: not-allowed;
@@ -142,7 +145,7 @@
 }
 .satin-combobox[data-size="sm"] { --satin-combobox-h: var(--control-height); }
 .satin-combobox[data-size="md"] { --satin-combobox-h: var(--control-height-lg); }
-.satin-combobox[data-size="lg"] { --satin-combobox-h: var(--control-height-xl); }
+.satin-combobox[data-size="lg"] { --satin-combobox-h: var(--control-height-xl); --satin-combobox-r: var(--radius-xl); }
 .satin-combobox[data-multiple] {
   min-height: var(--satin-combobox-h);
 }
@@ -156,18 +159,24 @@
 .satin-combobox[data-multiple] [data-slot="chip"] {
   max-width: 100%;
 }
+/* A chip (or Tag picker's badge) is concentric with the field's corner: the field's radius less
+   its border and the padding around the chip row, so the curves stay parallel at every theme radius. */
+.satin-combobox[data-multiple] :is([data-slot="chip"], [data-slot="badge"]) {
+  border-radius: max(0px, var(--satin-combobox-r, var(--radius-lg)) - var(--border-width-strong) - (var(--satin-combobox-h) - 26px) / 2);
+}
 
 /*
  * InputGroup (input-group.tsx): fields, addons, selects and buttons joined into one block.
- * Every part after the first steps one border back so neighbours share it; inner corners go
- * square. Logical sides, so the block joins the same way right to left. Parts are matched by
- * data-slot, not class, so the same rules hold in the prefixed npm build.
+ * Every part draws its edge as a ring outside its box, so every part after the first sits one
+ * ring width along and neighbours share that one line; inner corners go square. Logical sides,
+ * so the block joins the same way right to left. Parts are matched by data-slot, not class, so
+ * the same rules hold in the prefixed npm build.
  */
 [data-slot="input-group"] > * {
   position: relative;
 }
 [data-slot="input-group"] > :not(:first-child) {
-  margin-inline-start: calc(var(--border-width-strong) * -1);
+  margin-inline-start: var(--border-width-strong);
 }
 [data-slot="input-group"] > [data-slot="input-wrapper"] {
   flex: 1;
@@ -197,9 +206,10 @@
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  border: var(--border-width-strong) solid var(--border-default);
+  border: var(--border-width-strong) solid transparent;
   border-radius: var(--radius-lg);
   background: var(--bg-muted);
+  box-shadow: 0 0 0 var(--border-width-strong) var(--border-default);
   color: var(--text-muted);
   font-size: var(--text-base);
   line-height: 21px;
@@ -218,21 +228,6 @@
   stroke-width: 1.875;
 }
 
-/* A button in a group draws its outline as a border as wide as the field's (border-width/strong),
-   so both are the same height; the outer ring and drop shadow give way to the field's xs shadow. */
-[data-slot="input-group"] > [data-slot="button"] {
-  border-width: var(--border-width-strong);
-  box-shadow: 0 1px 2px 0 var(--effect-shadow-xs);
-}
-[data-slot="input-group"] > [data-slot="button"][data-variant="secondary"] {
-  border-color: var(--border-default);
-}
-[data-slot="input-group"] > [data-slot="button"][data-variant="secondary"]:hover {
-  border-color: var(--border-strong);
-}
-[data-slot="input-group"] > [data-slot="button"]:active {
-  box-shadow: none;
-}
 /* A Select (or Combobox) in a group is as wide as its value, like an addon; the Input takes the rest. */
 [data-slot="input-group"] > [data-slot="field-chrome"] {
   width: auto;

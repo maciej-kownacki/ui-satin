@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Check, Minus, NavArrowDown } from 'iconoir-react'
 import { Badge } from '@uisatin/ui/badge'
+import { bannerMesh } from '@uisatin/ui/banner'
 import { Button } from '@uisatin/ui/button'
 import { Card } from '@uisatin/ui/card'
 import { useSatinLabels } from '@uisatin/ui/labels'
@@ -20,10 +21,12 @@ import { RollingNumber } from './rolling-number'
  *
  * - Prices are per month: `price.annual` is the monthly price when billed yearly. Switching the
  *   billing rolls every price (RollingNumber) and the line under it says "Billed yearly, $192".
- *   The switch carries "Save 20%", worked out from the prices: "Save up to 25%" when the plans'
- *   discounts differ, nothing when there are none. `price: null` is a custom plan: "Custom" and
+ *   The switch sits at the start of the row, and its Annual segment carries a "20% OFF" badge,
+ *   worked out from the prices: "Up to 25% OFF" when the plans' discounts differ, nothing when
+ *   there are none. `price: null` is a custom plan: "Custom" and
  *   "Contact sales".
- * - `perSeat` plans price each seat. Their card has a Seats field (NumberInput) held inside the
+ * - `perSeat` plans price each seat. Their card has a seats field (NumberInput, named "Seats", "seats"
+ *   after it, its range read to screen readers only) held inside the
  *   plan's `minSeats` / `maxSeats`, and a total: "$60 a month for 5 seats" (one status region reads
  *   the edited card's new total). `seats` is one team size for every such plan; each card shows it
  *   clamped to its own limits.
@@ -31,7 +34,9 @@ import { RollingNumber } from './rolling-number'
  *   it stays in the tab order and keeps its name). Viewed on the other billing
  *   than `currentBilling`, its button offers "Switch to annual" instead. The other plans say
  *   "Upgrade to Team" or "Downgrade to Starter" by their order in `plans` ("Choose Pro" with no
- *   current plan); `cta` replaces that word. `recommended` draws the accent edge and a badge.
+ *   current plan); `cta` replaces that word. `recommended` lays Banner's mesh glow over the card
+ *   (the same border as the others) and adds a badge. Cards sit a step off the page: bg/muted in
+ *   Light, bg/card (a step under bg/popover) in Dark.
  * - `onSelect(planId, { billing, seats })`; `seats` is there for `perSeat` plans only.
  * - The comparison is a plain `<table>`: a column header per plan that sticks to the top of the
  *   scrolling page while it passes (`stickyOffset` keeps it under a fixed app header), a
@@ -53,10 +58,10 @@ export const pricingTableLabels = {
   pricingTableBilling: 'Billing period',
   pricingTableMonthly: 'Monthly',
   pricingTableAnnual: 'Annual',
-  /** By the billing switch when every plan saves the same on annual billing. */
-  pricingTableSave: (percent: number): string => `Save ${percent}%`,
-  /** By the billing switch when the plans save different amounts. */
-  pricingTableSaveUpTo: (percent: number): string => `Save up to ${percent}%`,
+  /** In the Annual segment when every plan saves the same on annual billing. */
+  pricingTableSave: (percent: number): string => `${percent}% OFF`,
+  /** In the Annual segment when the plans save different amounts. */
+  pricingTableSaveUpTo: (percent: number): string => `Up to ${percent}% OFF`,
   /** After the price, shown: "/ month", "per seat / month". */
   pricingTableUnit: (perSeat: boolean): string => (perSeat ? 'per seat / month' : '/ month'),
   /** The price as screen readers hear it (the rolling digits are hidden): "$12 per seat per month". */
@@ -74,9 +79,11 @@ export const pricingTableLabels = {
   pricingTableCustom: 'Custom',
   /** Under a custom plan's price. */
   pricingTableCustomNote: 'Priced for your team',
-  /** The seats field's name. */
+  /** The seats field's name, read by screen readers. */
   pricingTableSeats: 'Seats',
-  /** Next to the seats field: "3–50 seats", "3+ seats". */
+  /** The word after the seats field. */
+  pricingTableSeatsUnit: 'seats',
+  /** The seats field's range, read by screen readers: "3–50 seats", "3+ seats". */
   pricingTableSeatRange: (min: number, max?: number): string => (max != null ? `${min}–${max} seats` : `${min}+ seats`),
   pricingTableRecommended: 'Recommended',
   /** The current plan's badge and its disabled button. */
@@ -127,7 +134,7 @@ export interface PricingPlan {
   features?: string[]
   /** The id of the plan this one builds on: its highlights start with "Everything in Pro, plus". */
   basePlan?: string
-  /** The accent edge and a "Recommended" badge. */
+  /** Banner's mesh glow behind the card and a "Recommended" badge. */
   recommended?: boolean
   /** A badge of the plan's own, after its name ("New"). */
   badge?: string
@@ -260,8 +267,16 @@ export function PricingTable({
 
   const format = React.useMemo(() => {
     if (formatPrice) return (n: number) => formatPrice(n, currency)
-    const whole = new Intl.NumberFormat(l.dateLocale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0 })
-    const exact = new Intl.NumberFormat(l.dateLocale, { style: 'currency', currency })
+    const whole = new Intl.NumberFormat(l.dateLocale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })
+    const exact = new Intl.NumberFormat(l.dateLocale, {
+      style: 'currency',
+      currency,
+    })
     return (n: number) => (Number.isInteger(n) ? whole : exact).format(n)
   }, [formatPrice, currency, l.dateLocale])
 
@@ -288,25 +303,36 @@ export function PricingTable({
     <div
       data-slot="pricing-table"
       className={cn('satin-pricing-table @container flex flex-col gap-6', className)}
-      style={{ '--satin-pricing-table-plans': plans.length, ...style } as React.CSSProperties}
+      style={
+        {
+          '--satin-pricing-table-plans': plans.length,
+          ...style,
+        } as React.CSSProperties
+      }
       {...props}
     >
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <SegmentedControl
-          aria-label={l.pricingTableBilling}
-          value={billing}
-          onValueChange={setBilling}
-          items={[
-            { value: 'monthly', label: l.pricingTableMonthly },
-            { value: 'annual', label: l.pricingTableAnnual },
-          ]}
-        />
-        {saveText && (
-          <Badge tone="green" size="sm">
-            {saveText}
-          </Badge>
-        )}
-      </div>
+      <SegmentedControl
+        aria-label={l.pricingTableBilling}
+        value={billing}
+        onValueChange={setBilling}
+        className="self-start"
+        items={[
+          { value: 'monthly', label: l.pricingTableMonthly },
+          {
+            value: 'annual',
+            label: saveText ? (
+              <span className="flex items-center gap-1.5">
+                {l.pricingTableAnnual}{' '}
+                <Badge tone="green" size="sm">
+                  {saveText}
+                </Badge>
+              </span>
+            ) : (
+              l.pricingTableAnnual
+            ),
+          },
+        ]}
+      />
 
       <div className="satin-pricing-table-plans grid grid-cols-[minmax(0,1fr)] gap-3">
         {plans.map((p, index) => {
@@ -337,21 +363,24 @@ export function PricingTable({
               key={p.id}
               data-recommended={p.recommended || undefined}
               data-current={isCurrent || undefined}
-              className="w-auto"
+              className="isolate w-auto bg-bg-muted dark:bg-bg-card"
               title={
-                <span className="flex flex-wrap items-center gap-2">
-                  {p.name}
-                  {isCurrent && (
-                    <Badge size="sm" variant="outline">
-                      {l.pricingTableCurrent}
-                    </Badge>
-                  )}
-                  {p.recommended && (
-                    <Badge size="sm" tone="brand">
-                      {l.pricingTableRecommended}
-                    </Badge>
-                  )}
-                  {p.badge && <Badge size="sm">{p.badge}</Badge>}
+                // The name on the left, ellipsed before the badges; the badges at the end of the row.
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 truncate leading-5">{p.name}</span>
+                  <span className="ms-auto flex shrink-0 items-center gap-1">
+                    {isCurrent && (
+                      <Badge size="sm" variant="outline">
+                        {l.pricingTableCurrent}
+                      </Badge>
+                    )}
+                    {p.recommended && (
+                      <Badge size="sm" tone="brand">
+                        {l.pricingTableRecommended}
+                      </Badge>
+                    )}
+                    {p.badge && <Badge size="sm">{p.badge}</Badge>}
+                  </span>
                 </span>
               }
               description={p.description}
@@ -360,12 +389,32 @@ export function PricingTable({
                   className="w-full"
                   variant={p.recommended && !(isCurrent && !switches) ? 'primary' : 'secondary'}
                   aria-disabled={(isCurrent && !switches) || undefined}
-                  onClick={() => onSelect?.(p.id, { billing, ...(planSeats != null && { seats: planSeats }) })}
+                  onClick={() =>
+                    onSelect?.(p.id, {
+                      billing,
+                      ...(planSeats != null && { seats: planSeats }),
+                    })
+                  }
                 >
                   {action}
                 </Button>
               }
             >
+              {/* As in Banner: the light glow in Multiply shows on white and is gone on dark, the
+                  dark one in Screen glows on dark and is gone on white. */}
+              {p.recommended &&
+                (['light', 'dark'] as const).map((theme) => (
+                  <img
+                    key={theme}
+                    src={bannerMesh.sidebar.two[theme]}
+                    alt=""
+                    aria-hidden
+                    className={cn(
+                      'pointer-events-none absolute -inset-px -z-10 size-[calc(100%+2px)] max-w-none object-cover',
+                      theme === 'light' ? 'mix-blend-multiply' : 'mix-blend-screen',
+                    )}
+                  />
+                ))}
               <div className="flex flex-col gap-1">
                 {p.price ? (
                   <>
@@ -392,12 +441,11 @@ export function PricingTable({
                 )}
               </div>
               {planSeats != null && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <label htmlFor={seatsId} className="text-sm font-medium text-text-default">
-                    {l.pricingTableSeats}
-                  </label>
+                <div className="flex items-center gap-2">
                   <NumberInput
                     id={seatsId}
+                    aria-label={l.pricingTableSeats}
+                    aria-describedby={minSeats > 1 || p.maxSeats != null ? `${seatsId}-range` : undefined}
                     size="sm"
                     wrapperClassName="w-28"
                     value={planSeats}
@@ -406,11 +454,20 @@ export function PricingTable({
                     onValueChange={(next) => {
                       setSeats(next)
                       const n = seatsFor(p, next)
-                      setMessage((m) => ({ text: l.pricingTableSeatsTotal(totalFor(n), n, billing), n: m.n + 1 }))
+                      setMessage((m) => ({
+                        text: l.pricingTableSeatsTotal(totalFor(n), n, billing),
+                        n: m.n + 1,
+                      }))
                     }}
                   />
+                  {/* The word is for the eye; the field is named "Seats" and described by its range. */}
+                  <span aria-hidden className="text-sm text-text-muted">
+                    {l.pricingTableSeatsUnit}
+                  </span>
                   {(minSeats > 1 || p.maxSeats != null) && (
-                    <span className="text-sm text-text-muted">{l.pricingTableSeatRange(minSeats, p.maxSeats)}</span>
+                    <span id={`${seatsId}-range`} className="sr-only">
+                      {l.pricingTableSeatRange(minSeats, p.maxSeats)}
+                    </span>
                   )}
                 </div>
               )}

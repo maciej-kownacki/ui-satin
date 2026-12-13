@@ -106,7 +106,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Share dialog': [760, 800],
   'Permissions matrix': [568, 568],
   'Pricing table': [648, 648],
-  'Onboarding checklist': [682, 894],
+  'Onboarding checklist': [656, 800],
   'File preview': [648, 720],
   'Agent presence': [544, 544],
   'Activity timeline': [768, 768],

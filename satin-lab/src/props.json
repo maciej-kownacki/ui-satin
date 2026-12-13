@@ -5797,6 +5797,13 @@
           "type": "HTMLElement | null",
           "required": false,
           "description": "Portal target. Defaults to `document.body`; inside it the preview fills that element."
+        },
+        {
+          "name": "modal",
+          "type": "boolean",
+          "required": false,
+          "default": "!container",
+          "description": "Over the viewport the preview is modal: the page behind can't scroll or take focus. Inside a `container` it defaults to non-modal, so the page around that element keeps scrolling and clicking; X and Escape still close it."
         }
       ]
     }
@@ -6603,8 +6610,8 @@
           "name": "submitOnBlur",
           "type": "boolean",
           "required": false,
-          "default": "true",
-          "description": "Blur saves a changed value. Default true; false keeps the editor open. Escape always cancels."
+          "default": "false",
+          "description": "Leaving the field saves a changed value. Default false: leaving cancels, like Escape."
         },
         {
           "name": "inputMode",
@@ -8160,6 +8167,13 @@
           "type": "(person: Person) => React.ReactNode",
           "required": false,
           "description": "Drawn after a chip's name (with `multiple`), e.g. an \"External\" badge. Its text is read with the name."
+        },
+        {
+          "name": "variant",
+          "type": "'combobox' | 'input'",
+          "required": false,
+          "default": "'combobox'",
+          "description": "`combobox` (default): a field that opens a searchable list, as Combobox. `input`: a text field with the chips before the caret; typing opens the list under it (see above)."
         }
       ]
     }
@@ -10577,7 +10591,7 @@
           "name": "onInvite",
           "type": "(people: Person[], role: string, message?: string) => void | Promise<void>",
           "required": false,
-          "description": "Invite people (picked, or made from addresses: `isEmailPerson`). A promise shows Invite busy; a rejection keeps them."
+          "description": "Invite people (picked, or made from addresses: `isEmailPerson`), from Send. A promise shows Send busy; a rejection keeps them."
         },
         {
           "name": "onRoleChange",

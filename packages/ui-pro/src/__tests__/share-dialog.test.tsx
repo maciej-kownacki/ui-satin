@@ -66,8 +66,9 @@ function Harness(props: Partial<ShareDialogProps>) {
 const list = () => screen.getByRole('list', { name: 'People with access' })
 const roleButton = (name: RegExp | string) => screen.getByRole('button', { name: typeof name === 'string' ? `Role for ${name}` : name })
 const status = () => screen.getAllByRole('status').map((s) => s.textContent).join(' | ')
-const picker = () => screen.getByRole('button', { name: /People to invite/ })
-const inviteButton = () => screen.getByRole('button', { name: 'Invite' })
+const picker = () => screen.getByRole('combobox', { name: 'People to invite' })
+/** The footer's primary button: Done, or Send once someone is picked. */
+const primary = () => document.querySelector<HTMLButtonElement>('[data-slot="share-done"]')!
 
 describe('ShareDialog', () => {
   it('lists who has access: the owner without a menu, "(you)", pending and external people', () => {
@@ -87,12 +88,19 @@ describe('ShareDialog', () => {
   it('invites a picked person and a typed address with the role picked, marking the outsider external', async () => {
     const onInvite = vi.fn()
     const { user } = renderWithSatin(<Harness onInvite={onInvite} />)
-    expect(inviteButton()).toHaveProperty('disabled', true)
-    // Members aren't offered again.
+    // No Invite button: the footer's Done turns into Send.
+    expect(screen.queryByRole('button', { name: 'Invite' })).toBeNull()
+    expect(primary().textContent).toBe('Done')
+    // A text field, not a button; members aren't offered again.
+    expect(picker().tagName).toBe('INPUT')
     await user.click(picker())
+    await user.keyboard('theo')
     expect(screen.queryByRole('option', { name: /Theo Park/ })).toBeNull()
+    await user.clear(picker())
+    await user.keyboard('sam')
     await user.click(screen.getByRole('option', { name: /Sam Okafor/ }))
-    await user.keyboard('ola@northwind.io{Enter}{Escape}')
+    expect(primary().textContent).toBe('Send')
+    await user.keyboard('ola@northwind.io{Enter}')
     const outsider = screen.getByRole('button', { name: 'Remove ola@northwind.io' }).closest('[data-slot="chip"]')!
     expect(outsider.textContent).toContain('External')
     expect(screen.getByRole('button', { name: 'Remove Sam Okafor' }).closest('[data-slot="chip"]')!.textContent).not.toContain('External')
@@ -104,7 +112,7 @@ describe('ShareDialog', () => {
     await user.click(screen.getByRole('combobox', { name: 'Role for the people you invite' }))
     await user.click(screen.getByRole('option', { name: /Commenter/ }))
     await user.type(screen.getByRole('textbox', { name: 'Message' }), 'For Thursday')
-    await user.click(inviteButton())
+    await user.click(primary())
     const [people, role, message] = onInvite.mock.lastCall!
     expect((people as Person[]).map((p) => p.id)).toEqual(['sam', 'email:ola@northwind.io'])
     expect(isEmailPerson((people as Person[])[1])).toBe(true)
@@ -114,31 +122,53 @@ describe('ShareDialog', () => {
     // Cleared, and focus back in the picker for the next one.
     expect(screen.queryByRole('button', { name: 'Remove Sam Okafor' })).toBeNull()
     expect(document.activeElement).toBe(picker())
+    // Sent, the dialog stays and the button reads Done again.
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(primary().textContent).toBe('Done')
   })
 
-  it('blocks Invite while an address is invalid and says why', async () => {
-    const { user } = renderWithSatin(<Harness />)
+  it('blocks Send while an address is invalid and says why', async () => {
+    const onInvite = vi.fn()
+    const { user } = renderWithSatin(<Harness onInvite={onInvite} />)
     await user.click(picker())
     await user.paste('sam@acme.com, not-an-address')
-    await user.keyboard('{Escape}')
-    expect(screen.getByText('“not-an-address” isn’t a valid email address. Remove it to invite.')).toBeTruthy()
-    expect(inviteButton()).toHaveProperty('disabled', true)
+    const note = screen.getByText('“not-an-address” isn’t a valid email address. Remove it to send.')
+    expect(primary().textContent).toBe('Send')
+    expect(primary().getAttribute('aria-disabled')).toBe('true')
+    expect(primary().getAttribute('aria-describedby')).toBe(note.id)
+    await user.click(primary())
+    expect(onInvite).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Remove not-an-address' }))
-    expect(inviteButton()).toHaveProperty('disabled', false)
+    expect(primary().getAttribute('aria-disabled')).toBeNull()
+    await user.click(primary())
+    expect(onInvite).toHaveBeenCalledTimes(1)
   })
 
-  it('shows Invite busy while the invite is on its way, and keeps the picks when it fails', async () => {
+  it('shows Send busy while the invite is on its way, and keeps the picks when it fails', async () => {
     const work = deferred()
     const { user } = renderWithSatin(<Harness onInvite={() => work.promise} />)
     await user.click(picker())
+    await user.keyboard('lena')
     await user.click(screen.getByRole('option', { name: /Lena Fischer/ }))
-    await user.keyboard('{Escape}')
-    await user.click(inviteButton())
-    expect(inviteButton().getAttribute('aria-busy')).toBe('true')
+    await user.click(primary())
+    expect(primary().getAttribute('aria-busy')).toBe('true')
     await act(async () => work.reject(new Error('offline')))
-    expect(inviteButton().getAttribute('aria-busy')).toBeNull()
+    expect(primary().getAttribute('aria-busy')).toBeNull()
+    expect(primary().textContent).toBe('Send')
     expect(screen.getAllByText('Couldn’t send the invites. Try again.').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Remove Lena Fischer' })).toBeTruthy()
+  })
+
+  it('keeps the dialog open when Escape closes the picker’s list', async () => {
+    const { user } = renderWithSatin(<Harness />)
+    await user.click(picker())
+    await user.keyboard('le')
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(document.activeElement).toBe(picker())
   })
 
   it('changes a role from the member’s menu and reads it out', async () => {
@@ -233,17 +263,23 @@ describe('ShareDialog', () => {
     // Not a live region: the status region reads the new sentence, once.
     expect(summary().getAttribute('aria-live')).toBeNull()
     expect(summary().textContent).toBe('Only the 4 people above can open it.')
-    expect(screen.queryByRole('combobox', { name: 'Role for anyone with the link' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Role for anyone with the link / })).toBeNull()
+    // The same button as each person's role menu: tertiary, the same size.
+    const accessTrigger = screen.getByRole('button', { name: 'General access Restricted' })
+    const roleTrigger = document.querySelector('[data-slot="share-role-trigger"]')!
+    expect(accessTrigger.getAttribute('data-variant')).toBe('tertiary')
+    expect(accessTrigger.getAttribute('data-variant')).toBe(roleTrigger.getAttribute('data-variant'))
+    expect(accessTrigger.getAttribute('aria-describedby')).toBe(summary().id)
 
-    await user.click(screen.getByRole('combobox', { name: 'General access' }))
-    await user.click(screen.getByRole('option', { name: /Anyone at Acme/ }))
+    await user.click(screen.getByRole('button', { name: /^General access / }))
+    await user.click(screen.getByRole('menuitemradio', { name: /Anyone at Acme/ }))
     expect(summary().textContent).toBe('Anyone signed in with an acme.com account can open it with Viewer access, and so can the 4 people above.')
     expect(status()).toContain('Anyone signed in with an acme.com account can open it with Viewer access, and so can the 4 people above.')
 
-    await user.click(screen.getByRole('combobox', { name: 'Role for anyone with the link' }))
-    await user.click(screen.getByRole('option', { name: /Commenter/ }))
-    await user.click(screen.getByRole('combobox', { name: 'General access' }))
-    await user.click(screen.getByRole('option', { name: /Anyone with the link/ }))
+    await user.click(screen.getByRole('button', { name: /^Role for anyone with the link / }))
+    await user.click(screen.getByRole('menuitemradio', { name: /Commenter/ }))
+    await user.click(screen.getByRole('button', { name: /^General access / }))
+    await user.click(screen.getByRole('menuitemradio', { name: /Anyone with the link/ }))
     expect(summary().textContent).toBe('Anyone on the internet with the link can open it with Commenter access, no sign-in needed.')
     expect(document.querySelector('[data-slot="share-access-icon"]')!.getAttribute('data-access')).toBe('link')
   })
@@ -253,8 +289,8 @@ describe('ShareDialog', () => {
     const { user } = renderWithSatin(
       <ShareDialog defaultOpen title="Share" members={MEMBERS} workspace={workspace} defaultLinkRole="commenter" onAccessChange={onAccessChange} />,
     )
-    await user.click(screen.getByRole('combobox', { name: 'General access' }))
-    await user.click(screen.getByRole('option', { name: /Anyone with the link/ }))
+    await user.click(screen.getByRole('button', { name: /^General access / }))
+    await user.click(screen.getByRole('menuitemradio', { name: /Anyone with the link/ }))
     expect(onAccessChange).toHaveBeenCalledWith('link', 'commenter')
     // No link given: no Copy link.
     expect(screen.queryByRole('button', { name: /Copy link/ })).toBeNull()
@@ -312,8 +348,8 @@ describe('ShareDialog', () => {
     const { user } = renderWithSatin(<Harness />)
     const region = screen.getAllByRole('status').find((el) => !el.closest('[data-slot="people-picker"]'))!
     const change = async (name: RegExp) => {
-      await user.click(screen.getByRole('combobox', { name: 'General access' }))
-      await user.click(screen.getByRole('option', { name }))
+      await user.click(screen.getByRole('button', { name: /^General access / }))
+      await user.click(screen.getByRole('menuitemradio', { name }))
     }
     await change(/Anyone with the link/)
     const first = region.firstElementChild
@@ -340,16 +376,17 @@ describe('ShareDialog', () => {
     await user.click(roleButton('Theo Park: Editor'))
     await user.click(screen.getByRole('menuitem', { name: 'Remove access' }))
     await user.click(picker())
+    await user.keyboard('lena')
     await user.click(screen.getByRole('option', { name: /Lena Fischer/ }))
-    await user.keyboard('{Escape}')
-    await user.click(inviteButton())
-    expect(inviteButton().getAttribute('aria-busy')).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Done' }))
+    await user.click(primary())
+    expect(primary().getAttribute('aria-busy')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await user.click(screen.getByRole('button', { name: 'Share' }))
-    // Reopened clean: no picks, Invite idle, Theo's menu idle.
+    // Reopened clean: no picks, Done idle, Theo's menu idle.
     expect(screen.queryByRole('button', { name: 'Remove Lena Fischer' })).toBeNull()
-    expect(inviteButton().getAttribute('aria-busy')).toBeNull()
+    expect(primary().textContent).toBe('Done')
+    expect(primary().getAttribute('aria-busy')).toBeNull()
     expect(roleButton('Theo Park: Editor').getAttribute('aria-busy')).toBeNull()
     // The old requests settle now: nothing changes and nothing is read out.
     await act(async () => {
@@ -386,12 +423,14 @@ describe('ShareDialog', () => {
     await expectNoAxeViolations()
     await user.click(picker())
     await user.paste('ola@northwind.io, nope')
+    await user.keyboard('sa')
+    await expectNoAxeViolations()
     await user.keyboard('{Escape}')
     await user.click(roleButton('Theo Park: Editor'))
     await expectNoAxeViolations()
     await user.click(screen.getByRole('menuitem', { name: 'Remove access' }))
-    await user.click(screen.getByRole('combobox', { name: 'General access' }))
-    await user.click(screen.getByRole('option', { name: /Anyone with the link/ }))
+    await user.click(screen.getByRole('button', { name: /^General access / }))
+    await user.click(screen.getByRole('menuitemradio', { name: /Anyone with the link/ }))
     await expectNoAxeViolations()
   })
 })

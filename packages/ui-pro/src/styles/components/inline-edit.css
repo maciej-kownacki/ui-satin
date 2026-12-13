@@ -2,23 +2,28 @@
  * Inline edit: the text at rest (a button) and the editor (a bare input or textarea) are one box,
  * `.satin-inline-edit-field`, so switching between them changes nothing that lays anything out:
  * same font (inherited), padding and radius, and the edge is a box-shadow, never a border. The
- * box reaches 6px past the text on each side and 2px above and below (negative margins on
+ * box reaches 8px past the text on each side and 4px above and below (negative margins on
  * `.satin-inline-edit-box`), so the text sits where it would without the component. The end
  * padding keeps room for the pencil, the spinner and the saved check, all in one slot. Layout that
  * Free's utilities already cover lives in the component's classes.
  *
  * Editing: bg/field inside a border-width/strong edge, its colour in `--satin-inline-edit-edge`: border/default,
  * border/focus with a 1px ring when focused (2px in all, as on Free's fields), or
- * action/destructive/bg when invalid. The saved check is Kanban's changed flash (kanban-board.css):
- * in over 150 ms, a second's hold, out over 250 ms, opacity only (MOTION.md rule 3); under reduced
- * motion it doesn't show.
+ * action/destructive/bg when invalid. The check and cross sit inside it at its end, squares one line
+ * of the field's font tall (4px off its top and bottom, 4px off its end, 2px apart); the editor
+ * keeps room for them from the start (padding: both, their gaps, 4px to the text), so text never
+ * runs under them and nothing reflows when they show. Save is status green with a green tone bg on
+ * hover; Cancel is muted, turning destructive on a red tone bg. Focus: the 2px action/focus-ring,
+ * drawn inside the square since the field's edge is 4px away. The saved check is Kanban's changed
+ * flash (kanban-board.css): in over 150 ms, a second's hold, out over 250 ms, opacity only
+ * (MOTION.md rule 3); under reduced motion it doesn't show.
  */
 .satin-inline-edit-box {
-  margin: -2px -6px;
+  margin: -4px -8px;
 }
 .satin-inline-edit-field {
   box-sizing: border-box;
-  padding-inline-end: 26px;
+  padding-inline-end: 30px;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
@@ -30,6 +35,7 @@
 /* The editor. */
 .satin-inline-edit-field:is(input, textarea) {
   --satin-inline-edit-edge: var(--border-default);
+  padding-inline-end: calc(2lh + 10px);
   background: var(--bg-field);
   box-shadow:
     inset 0 0 0 var(--border-width-strong) var(--satin-inline-edit-edge),
@@ -44,12 +50,20 @@
   --satin-inline-edit-edge: var(--action-destructive-bg);
 }
 input.satin-inline-edit-field {
-  height: calc(1lh + 4px);
+  height: calc(1lh + 8px);
+}
+/* The check and the cross: placed and sized by utilities, their tones on hover here. */
+.satin-inline-edit-save:hover {
+  background: var(--status-green-bg);
+}
+.satin-inline-edit-cancel:hover {
+  color: var(--text-destructive);
+  background: var(--status-red-bg);
 }
 
 /* The end slot: centred on a single line (utilities), on the first line of multiline text. */
-[data-multiline] > .satin-inline-edit-box > .satin-inline-edit-end {
-  top: 2px;
+[data-multiline] .satin-inline-edit-end {
+  top: 4px;
   translate: 0 calc((1lh - 14px) / 2);
 }
 .satin-inline-edit-pencil {

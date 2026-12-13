@@ -1,9 +1,8 @@
 /*
  * Pricing table (components/pricing-table.tsx). The cards go one to a row, two from 480px and all
- * of them from 880px, by the table's own width (the root is an `@container`). The recommended card takes the accent edge (the
- * focus ring's blue: the primary fill is under 3:1 on a Dark card), and
- * every card's body grows so the buttons line up along the bottom of a row. The comparison's
- * sticky header is utilities and an inline `top` (stickyOffset).
+ * of them from 880px, by the table's own width (the root is an `@container`). Every card's body
+ * grows so the buttons line up along the bottom of a row. The comparison's sticky header is
+ * utilities and an inline `top` (stickyOffset).
  */
 @container (min-width: 480px) {
   .satin-pricing-table-plans {
@@ -14,10 +13,6 @@
   .satin-pricing-table-plans {
     grid-template-columns: repeat(var(--satin-pricing-table-plans), minmax(0, 1fr));
   }
-}
-.satin-pricing-table-plans > [data-recommended] {
-  border-color: var(--action-focus-ring);
-  box-shadow: 0 0 0 var(--border-width-strong) var(--action-focus-ring);
 }
 .satin-pricing-table-plans [data-slot='card-body'] {
   flex: 1;

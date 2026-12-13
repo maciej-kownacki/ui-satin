@@ -324,7 +324,7 @@ export const allNav: NavGroup[] = [
         id: 'inline-edit',
         title: 'Inline edit',
         href: '/components/inline-edit',
-        description: 'A record’s title, amount or next step fixed where it is read, saved on Enter or blur, with errors and retry in place.',
+        description: 'A record’s title, amount or next step fixed where it is read, saved on Enter, dropped when you leave, with errors and retry in place.',
         edition: 'pro',
       },
       {

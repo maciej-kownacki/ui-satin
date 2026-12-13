@@ -6,6 +6,7 @@ import {
   type PermissionLocks,
   type PermissionRole,
 } from '@uisatin/pro/permissions-matrix'
+import { CreditCard, Folder, Group, Puzzle } from 'iconoir-react'
 import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } from '../components/Showcase'
 
 // ---- Acme's workspace: four roles, four groups of permissions. Billing's "Manage payment
@@ -13,36 +14,80 @@ import { Showcase, combos, comboId, type ShowcaseControl, type ShowcaseOption } 
 // Save takes a moment (a pretend request), and fails while "Saves fail" is on.
 
 const roles: PermissionRole[] = [
-  { id: 'admin', label: 'Admin', members: 2, description: 'Runs the workspace' },
-  { id: 'manager', label: 'Manager', members: 5, description: 'Leads a team and its projects' },
-  { id: 'member', label: 'Member', members: 38, description: 'Works on projects' },
-  { id: 'guest', label: 'Guest', members: 6, description: 'Sees what is shared with them' },
+  {
+    id: 'admin',
+    label: 'Admin',
+    members: 2,
+    description: 'Runs the workspace',
+  },
+  {
+    id: 'manager',
+    label: 'Manager',
+    members: 5,
+    description: 'Leads a team and its projects',
+  },
+  {
+    id: 'member',
+    label: 'Member',
+    members: 38,
+    description: 'Works on projects',
+  },
+  {
+    id: 'guest',
+    label: 'Guest',
+    members: 6,
+    description: 'Sees what is shared with them',
+  },
 ]
 
 const groups: PermissionGroup[] = [
   {
     id: 'projects',
     label: 'Projects',
+    icon: <Folder />,
     permissions: [
       { id: 'view-projects', label: 'View projects' },
       { id: 'create-projects', label: 'Create projects' },
-      { id: 'edit-projects', label: 'Edit any project', description: 'Including the ones they don’t own' },
-      { id: 'delete-projects', label: 'Delete projects', description: 'For good, with everything in them' },
-      { id: 'archive-projects', label: 'Archive projects', description: 'Hidden from lists, can be restored' },
+      {
+        id: 'edit-projects',
+        label: 'Edit any project',
+        description: 'Including the ones they don’t own',
+      },
+      {
+        id: 'delete-projects',
+        label: 'Delete projects',
+        description: 'For good, with everything in them',
+      },
+      {
+        id: 'archive-projects',
+        label: 'Archive projects',
+        description: 'Hidden from lists, can be restored',
+      },
     ],
   },
   {
     id: 'billing',
     label: 'Billing',
+    icon: <CreditCard />,
     permissions: [
       { id: 'view-invoices', label: 'View invoices' },
-      { id: 'manage-payment', label: 'Manage payment methods', description: 'Add and remove cards', requires: 'view-invoices' },
-      { id: 'change-plan', label: 'Change plan', description: 'Upgrade, downgrade or cancel' },
+      {
+        id: 'manage-payment',
+        label: 'Manage payment methods',
+        description: 'Add and remove cards',
+        requires: 'view-invoices',
+      },
+      {
+        id: 'change-plan',
+        label: 'Change plan',
+        description: 'Upgrade, downgrade or cancel',
+      },
     ],
   },
   {
     id: 'team',
     label: 'Team members',
+    icon: <Group />,
     permissions: [
       { id: 'invite-members', label: 'Invite members' },
       { id: 'remove-members', label: 'Remove members' },
@@ -52,9 +97,14 @@ const groups: PermissionGroup[] = [
   {
     id: 'integrations',
     label: 'Integrations',
+    icon: <Puzzle />,
     permissions: [
       { id: 'connect-apps', label: 'Connect apps' },
-      { id: 'manage-api-keys', label: 'Manage API keys', description: 'Create and revoke the workspace’s keys' },
+      {
+        id: 'manage-api-keys',
+        label: 'Manage API keys',
+        description: 'Create and revoke the workspace’s keys',
+      },
     ],
   },
 ]
@@ -88,6 +138,7 @@ export const controls: ShowcaseControl[] = [{ id: 'fail', label: 'Saves fail', t
 const code = `import {
   PermissionsMatrix, type PermissionGroup, type PermissionRole,
 } from '@uisatin/pro/permissions-matrix'
+import { CreditCard } from 'iconoir-react'
 
 const roles: PermissionRole[] = [
   { id: 'admin', label: 'Admin', members: 2, description: 'Runs the workspace' },
@@ -100,6 +151,7 @@ const groups: PermissionGroup[] = [
   {
     id: 'billing',
     label: 'Billing',
+    icon: <CreditCard />,
     permissions: [
       { id: 'view-invoices', label: 'View invoices' },
       // Granting it grants View invoices; revoking View invoices revokes it.

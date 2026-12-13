@@ -37,10 +37,19 @@ describe('OnboardingChecklist', () => {
     const bar = within(region).getByRole('progressbar', { name: '1 of 4 completed' })
     expect(bar.getAttribute('aria-valuenow')).toBe('1')
     expect(bar.getAttribute('aria-valuemax')).toBe('4')
+    // One segment per step, the first `done` of them filled; no rules between the steps.
+    const segments = [...bar.children]
+    expect(segments.length).toBe(4)
+    expect(segments.map((el) => el.className.includes('bg-action-primary-bg'))).toEqual([true, false, false, false])
+    expect(region.querySelectorAll('[data-slot="accordion-item"].border-b-0').length).toBe(4)
     expect(trigger(/^Invite your team/).getAttribute('aria-expanded')).toBe('true')
     expect(trigger(/^Create your first project/).getAttribute('aria-expanded')).toBe('false')
     // A done step says so to screen readers; the circle itself isn't a control.
     expect(trigger(/^Create your first project, done/)).toBeTruthy()
+    // A done title is struck through and muted; one to do isn't.
+    expect(screen.getByText('Create your first project').className).toContain('line-through')
+    expect(screen.getByText('Create your first project').closest('.text-text-muted')).toBeTruthy()
+    expect(screen.getByText('Invite your team').className).not.toContain('line-through')
     expect(screen.getByText('Optional')).toBeTruthy()
   })
 
@@ -99,6 +108,8 @@ describe('OnboardingChecklist', () => {
     await user.click(screen.getByRole('button', { name: 'Skip' }))
     expect(status()).toBe('Import data skipped. 2 of 4 completed.')
     expect(trigger(/^Import data/).textContent).toContain('Skipped')
+    // Skipped says so in words, so it isn't struck through.
+    expect(screen.getByText('Import data').className).not.toContain('line-through')
     // The next step not done, wrapping round to the top.
     expect(trigger(/^Invite your team/).getAttribute('aria-expanded')).toBe('true')
     await user.click(trigger(/^Create your first project/))
@@ -112,10 +123,14 @@ describe('OnboardingChecklist', () => {
     const { user } = renderWithSatin(<Harness onCollapsedChange={onCollapsedChange} />)
     const toggle = screen.getByRole('button', { name: 'Collapse checklist' })
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    // A dash minimises; folded, a chevron opens it again.
+    const icon = () => toggle.querySelector('svg')!.outerHTML
+    const dash = icon()
     await user.click(toggle)
     expect(onCollapsedChange).toHaveBeenCalledWith(true)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(toggle.getAttribute('aria-label')).toBe('Expand checklist')
+    expect(icon()).not.toBe(dash)
     const body = document.getElementById(toggle.getAttribute('aria-controls')!)!
     expect(body.dataset.state).toBe('closed')
     // The folded list shares a box with the Progress, so the Card's gap doesn't stand under it.

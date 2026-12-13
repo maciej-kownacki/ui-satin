@@ -3,13 +3,12 @@ import { Button } from '@uisatin/ui/button'
 import { CodeBlock } from '@uisatin/ui/code-block'
 import { Input } from '@uisatin/ui/input'
 import { Message } from '@uisatin/ui/message'
-import { Sidebar, SidebarItem } from '@uisatin/ui/sidebar'
 import { Table, type Column } from '@uisatin/ui/table'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup, useResizablePanel } from '@uisatin/pro/resizable'
-import { Book, Clock, Database, Folder, GraphUp, Play, Settings, Sparks } from 'iconoir-react'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@uisatin/pro/resizable'
+import { Play } from 'iconoir-react'
 import { Showcase, type ShowcaseOption } from '../components/Showcase'
 
-// ---- The workspace: navigation | a query over its results | the assistant.
+// ---- The workspace: a query over its results | the assistant.
 
 // Short lines and two result columns: the query pane is about 266px wide in a 623px frame, and
 // neither the code nor the table should scroll sideways at the default layout.
@@ -35,44 +34,11 @@ const COLUMNS: Column<Row>[] = [
   },
 ]
 
-const NAV = [
-  { label: 'Queries', icon: <Database />, active: true },
-  { label: 'Dashboards', icon: <GraphUp /> },
-  { label: 'Saved', icon: <Folder /> },
-  { label: 'History', icon: <Clock /> },
-  { label: 'Docs', icon: <Book /> },
-  { label: 'Settings', icon: <Settings /> },
-]
-
-const workspaceCode = `import { ResizableHandle, ResizablePanel, ResizablePanelGroup, useResizablePanel } from '@uisatin/pro/resizable'
-import { Sidebar, SidebarItem } from '@uisatin/ui/sidebar'
-
-// Folded to its 56px rail, the navigation shows icons only: as soon as the drag snaps it.
-function Navigation() {
-  const { collapsed } = useResizablePanel()
-  return (
-    <Sidebar aria-label="Workspace" className="p-3">
-      <SidebarItem label="Queries" icon={<Database />} iconOnly={collapsed} active href="#" />
-      <SidebarItem label="Dashboards" icon={<GraphUp />} iconOnly={collapsed} href="#" />
-    </Sidebar>
-  )
-}
+const workspaceCode = `import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@uisatin/pro/resizable'
 
 export function Workspace() {
   return (
     <ResizablePanelGroup className="h-[480px] rounded-2xl border border-border-subtle">
-      <ResizablePanel
-        id="nav"
-        label="Navigation"
-        defaultSize="176px"
-        minSize="160px"
-        maxSize="280px"
-        collapsible
-        collapsedSize="56px"
-      >
-        <Navigation />
-      </ResizablePanel>
-      <ResizableHandle />
       <ResizablePanel id="query" label="Query" defaultSize={60} minSize="264px">
         {/* A group inside a panel splits it the other way. */}
         <ResizablePanelGroup direction="vertical">
@@ -86,55 +52,44 @@ export function Workspace() {
         </ResizablePanelGroup>
       </ResizablePanel>
       <ResizableHandle />
-      <ResizablePanel id="assistant" label="Assistant" defaultSize={40} minSize="176px" maxSize={50}>
+      <ResizablePanel id="assistant" label="Assistant" defaultSize={40} minSize="224px" maxSize={60}>
         <Assistant />
       </ResizablePanel>
     </ResizablePanelGroup>
   )
 }`
 
-/** The navigation, as a 56px rail of icons the moment a drag snaps its panel shut. */
-function Navigation() {
-  const { collapsed } = useResizablePanel()
+/** The agent's mark: a window with a pointer at its corner (Satin's 16px grid, 1.25 stroke). */
+function AgentIcon({ className }: { className?: string }) {
   return (
-    <Sidebar aria-label="Workspace" className={collapsed ? 'items-center px-3 py-3' : 'p-3'}>
-      {NAV.map((item) => (
-        <SidebarItem
-          key={item.label}
-          label={item.label}
-          icon={item.icon}
-          active={item.active}
-          iconOnly={collapsed}
-          href="#"
-          onClick={(e) => e.preventDefault()}
-        />
-      ))}
-    </Sidebar>
+    <svg
+      className={className}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.25}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M13.289 8.00001V3.8325C13.289 3.17489 12.7559 2.64178 12.0982 2.64178H3.76323C3.10561 2.64178 2.57251 3.17489 2.57251 3.8325V12.1675C2.57251 12.8251 3.10561 13.3582 3.76323 13.3582H7.93073" />
+      <path
+        d="M13.2169 10.9277C13.511 11.1087 13.4925 11.5487 13.1901 11.5832L11.6618 11.7564L10.9765 13.1329C10.8408 13.4062 10.4211 13.2722 10.3514 12.9341L9.60423 9.29284C9.54529 9.00707 9.80248 8.82727 10.0507 8.98028L13.2169 10.9277Z"
+        fill="currentColor"
+      />
+    </svg>
   )
 }
 
 /*
- * Sized to fit a 623px frame (the docs stage at a 1024px window) with nothing clipped: the
- * navigation at 176px, the query pane at 60% of the rest (at least the 264px its table needs) and
- * the assistant at 40% (at least 176px, room for its field). Wider frames give the room to both.
+ * Two columns sized to fit a 623px frame (the docs stage at a 1024px window) with nothing
+ * clipped: the query pane at 60% (at least the 264px its table needs) and the assistant at 40%
+ * (at least 224px, room for its field). Wider frames give the room to both.
  */
 function Workspace() {
   return (
     <div className="h-[480px] w-[880px] max-w-full overflow-hidden rounded-2xl border border-border-subtle bg-bg-card">
       <ResizablePanelGroup>
-        <ResizablePanel
-          id="nav"
-          label="Navigation"
-          defaultSize="176px"
-          minSize="160px"
-          maxSize="280px"
-          collapsible
-          collapsedSize="56px"
-          className="bg-bg-canvas"
-        >
-          <Navigation />
-        </ResizablePanel>
-        <ResizableHandle />
         <ResizablePanel id="query" label="Query" defaultSize={60} minSize="264px">
           <ResizablePanelGroup direction="vertical">
             <ResizablePanel id="editor" label="Editor" defaultSize={45} minSize={20}>
@@ -162,10 +117,10 @@ function Workspace() {
           </ResizablePanelGroup>
         </ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel id="assistant" label="Assistant" defaultSize={40} minSize="176px" maxSize={50}>
+        <ResizablePanel id="assistant" label="Assistant" defaultSize={40} minSize="224px" maxSize={60}>
           <aside aria-label="Assistant" className="flex h-full flex-col">
             <div className="flex items-center gap-2 px-4 pt-3 pb-2">
-              <Sparks aria-hidden className="size-4 text-text-muted" />
+              <AgentIcon className="size-4 text-text-muted" />
               <h3 className="text-sm font-medium text-text-default">Assistant</h3>
             </div>
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 py-2">
@@ -187,10 +142,30 @@ function Workspace() {
 // ---- A plain split, one over the other.
 
 const MAIL = [
-  { id: 'a', from: 'Lena Fischer', subject: 'Renewal terms for Northwind', time: '9:41' },
-  { id: 'b', from: 'Omar Haddad', subject: 'Re: Q4 churn numbers', time: '9:12' },
-  { id: 'c', from: 'Billing', subject: 'Invoice #4821 paid', time: 'Yesterday' },
-  { id: 'd', from: 'Priya Nair', subject: 'Interview loop for the data role', time: 'Yesterday' },
+  {
+    id: 'a',
+    from: 'Lena Fischer',
+    subject: 'Renewal terms for Northwind',
+    time: '9:41',
+  },
+  {
+    id: 'b',
+    from: 'Omar Haddad',
+    subject: 'Re: Q4 churn numbers',
+    time: '9:12',
+  },
+  {
+    id: 'c',
+    from: 'Billing',
+    subject: 'Invoice #4821 paid',
+    time: 'Yesterday',
+  },
+  {
+    id: 'd',
+    from: 'Priya Nair',
+    subject: 'Interview loop for the data role',
+    time: 'Yesterday',
+  },
 ]
 
 const splitCode = `import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@uisatin/pro/resizable'

@@ -31,7 +31,7 @@ describe('PricingTable', () => {
     const pro = card('Pro')
     expect(within(pro).getByText('$20 per month')).toBeTruthy()
     expect(within(pro).getByText('Billed monthly')).toBeTruthy()
-    await user.click(screen.getByRole('radio', { name: 'Annual' }))
+    await user.click(screen.getByRole('radio', { name: 'Annual 20% OFF' }))
     expect(onBillingChange).toHaveBeenCalledWith('annual')
     expect(within(pro).getByText('$16 per month')).toBeTruthy()
     expect(within(pro).getByText('Billed yearly, $192')).toBeTruthy()
@@ -42,13 +42,13 @@ describe('PricingTable', () => {
 
   it('works out the savings badge: one percent, "up to", or none', () => {
     const { unmount } = setup()
-    expect(screen.getByText('Save 20%')).toBeTruthy()
+    expect(screen.getByText('20% OFF')).toBeTruthy()
     unmount()
     const mixed = renderWithSatin(<PricingTable plans={[...PLANS, { id: 'max', name: 'Max', price: { monthly: 40, annual: 30 } }]} />)
-    expect(screen.getByText('Save up to 25%')).toBeTruthy()
+    expect(screen.getByText('Up to 25% OFF')).toBeTruthy()
     mixed.unmount()
     renderWithSatin(<PricingTable plans={[{ id: 'a', name: 'A', price: { monthly: 10, annual: 10 } }]} />)
-    expect(screen.queryByText(/^Save/)).toBeNull()
+    expect(screen.queryByText(/OFF$/)).toBeNull()
   })
 
   it('labels the buttons by the current plan and its billing', async () => {
@@ -65,7 +65,7 @@ describe('PricingTable', () => {
     expect(screen.getByRole('button', { name: 'Upgrade to Team' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Contact sales' })).toBeTruthy()
     // A monthly customer looking at annual prices is offered the switch.
-    await user.click(screen.getByRole('radio', { name: 'Annual' }))
+    await user.click(screen.getByRole('radio', { name: 'Annual 20% OFF' }))
     await user.click(within(card('Pro')).getByRole('button', { name: 'Switch to annual' }))
     expect(onSelect).toHaveBeenCalledWith('pro', { billing: 'annual' })
   })
@@ -86,7 +86,10 @@ describe('PricingTable', () => {
     expect(field.getAttribute('aria-valuenow')).toBe('3')
     expect(field.getAttribute('aria-valuemin')).toBe('3')
     expect(field.getAttribute('aria-valuemax')).toBe('50')
-    expect(within(team).getByText('3–50 seats')).toBeTruthy()
+    // No visible label or range: "seats" after the field, the range in its description.
+    expect(within(team).queryByText('Seats')).toBeNull()
+    expect(within(team).getByText('seats').getAttribute('aria-hidden')).toBe('true')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!.split(' ')[0])!.textContent).toBe('3–50 seats')
     expect(within(team).getByText('$45 a month for 3 seats')).toBeTruthy()
     expect(within(team).getByText('$15 per seat per month')).toBeTruthy()
     field.focus()
@@ -95,7 +98,7 @@ describe('PricingTable', () => {
     expect(within(team).getByText('$75 a month for 5 seats')).toBeTruthy()
     await user.keyboard('{End}')
     expect(field.getAttribute('aria-valuenow')).toBe('50')
-    await user.click(screen.getByRole('radio', { name: 'Annual' }))
+    await user.click(screen.getByRole('radio', { name: 'Annual 20% OFF' }))
     expect(within(team).getByText('Billed yearly, $7,200 for 50 seats')).toBeTruthy()
     await user.click(within(team).getByRole('button', { name: 'Choose Team' }))
     expect(onSelect).toHaveBeenCalledWith('team', { billing: 'annual', seats: 50 })
@@ -207,7 +210,7 @@ describe('PricingTable', () => {
     renderWithSatin(<PricingTable plans={PLANS} currentPlan="starter" />, {
       labels: { pricingTableAnnual: 'Rocznie', pricingTableUpgrade: (plan: string) => `Przejdź na ${plan}`, pricingTableCurrent: 'Twój plan' },
     })
-    expect(screen.getByRole('radio', { name: 'Rocznie' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'Rocznie 20% OFF' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Przejdź na Pro' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Twój plan' })).toBeTruthy()
   })

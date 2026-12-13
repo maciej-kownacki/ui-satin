@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Breadcrumb } from '@uisatin/ui/breadcrumb'
 import { Button } from '@uisatin/ui/button'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@uisatin/pro/resizable'
 import { TreeView, type TreeNode } from '@uisatin/pro/tree-view'
 import { Code, CodeBrackets, Folder, Page } from 'iconoir-react'
 import { Showcase, type ShowcaseOption } from '../components/Showcase'
@@ -18,7 +19,12 @@ function build(specs: Spec[], parent = ''): TreeNode[] {
     const [name, kids] = typeof spec === 'string' ? [spec, undefined] : spec
     const id = parent ? `${parent}/${name}` : name
     if (!kids) return { id, label: name, icon: iconOf(name) }
-    const node: TreeNode = { id, label: name, icon: <Folder />, children: build(kids, id) }
+    const node: TreeNode = {
+      id,
+      label: name,
+      icon: <Folder />,
+      children: build(kids, id),
+    }
     return { ...node, count: filesIn(node) }
   })
 }
@@ -118,41 +124,56 @@ function Repo() {
   const name = path[path.length - 1]
   const folder = selected ? folders.has(selected) : false
   return (
-    <div className="flex h-[440px] w-[720px] max-w-full overflow-hidden rounded-2xl border border-border-subtle bg-bg-card">
-      <div className="w-64 shrink-0 overflow-auto border-e border-border-subtle bg-bg-canvas p-2">
-        <TreeView
-          aria-label="Satin repository"
-          items={REPO}
-          selected={selected}
-          onSelectedChange={setSelected}
-          expanded={expanded}
-          onExpandedChange={setExpanded}
-          onAction={(id) => {
-            if (folders.has(id)) setExpanded((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]))
-            else setOpened(id)
-          }}
-        />
-      </div>
-      <section aria-label="Preview" className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-        {selected ? (
-          <>
-            <Breadcrumb items={path.map((label) => ({ label }))} maxItems={4} />
-            <div className="flex items-baseline gap-2">
-              <h3 className="truncate text-base font-medium text-text-default">{name}</h3>
-              {opened === selected && <span className="text-xs text-text-muted">Open in the editor</span>}
-            </div>
-            {folder ? (
-              <p className="text-sm text-text-muted">A folder. Double-click it, or press Enter, to open or fold it.</p>
-            ) : PREVIEW[selected] ? (
-              <pre className="min-h-0 overflow-auto rounded-lg bg-bg-muted p-3 font-mono text-xs leading-5 text-text-default">{PREVIEW[selected]}</pre>
+    <div className="h-[440px] w-[720px] max-w-full overflow-hidden rounded-2xl border border-border-subtle bg-bg-card">
+      {/* The tree's width is the reader's: drag the handle, double-click it to put it back. */}
+      <ResizablePanelGroup>
+        <ResizablePanel id="files" label="Files" defaultSize="256px" minSize="184px" maxSize={60} className="bg-bg-canvas">
+          <div className="h-full overflow-auto p-2">
+            <TreeView
+              aria-label="Satin repository"
+              items={REPO}
+              selected={selected}
+              onSelectedChange={setSelected}
+              expanded={expanded}
+              onExpandedChange={setExpanded}
+              onAction={(id) => {
+                if (folders.has(id)) setExpanded((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]))
+                else setOpened(id)
+              }}
+            />
+          </div>
+        </ResizablePanel>
+        <ResizableHandle />
+        <ResizablePanel id="preview" label="Preview" defaultSize={100} minSize="240px">
+          <section aria-label="Preview" className="flex h-full min-w-0 flex-col gap-3 p-4">
+            {selected ? (
+              <>
+                {/* One line at any width: the middle folders fold into "…", the folders left truncate, the file name last. */}
+                <Breadcrumb
+                  items={path.map((label) => ({ label }))}
+                  maxItems={3}
+                  className="min-w-0 [&>ol]:flex-nowrap [&>ol>li:has(>span)]:min-w-0 [&>ol>li>span]:block [&>ol>li>span]:truncate [&>ol>li>span]:leading-6 [&>ol>li:last-child]:shrink-0 [&>ol>li:last-child]:max-w-full"
+                />
+                <div className="flex items-baseline gap-2">
+                  <h3 className="truncate text-base font-medium text-text-default">{name}</h3>
+                  {opened === selected && <span className="text-xs text-text-muted">Open in the editor</span>}
+                </div>
+                {folder ? (
+                  <p className="text-sm text-text-muted">A folder. Double-click it, or press Enter, to open or fold it.</p>
+                ) : PREVIEW[selected] ? (
+                  <pre className="min-h-0 overflow-auto rounded-lg bg-bg-muted p-3 font-mono text-xs leading-5 text-text-default">
+                    {PREVIEW[selected]}
+                  </pre>
+                ) : (
+                  <p className="text-sm text-text-muted">No preview for this file. Double-click it, or press Enter, to open it.</p>
+                )}
+              </>
             ) : (
-              <p className="text-sm text-text-muted">No preview for this file. Double-click it, or press Enter, to open it.</p>
+              <p className="text-sm text-text-muted">Pick a file to preview it.</p>
             )}
-          </>
-        ) : (
-          <p className="text-sm text-text-muted">Pick a file to preview it.</p>
-        )}
-      </section>
+          </section>
+        </ResizablePanel>
+      </ResizablePanelGroup>
     </div>
   )
 }
@@ -172,7 +193,11 @@ const DRIVE: TreeNode[] = build([
   'Notes.md',
 ]).map(function strip(n): TreeNode {
   // Folders and files only: no file icons here, the checkbox leads the row.
-  return { ...n, icon: n.children ? <Folder /> : undefined, children: n.children?.map(strip) }
+  return {
+    ...n,
+    icon: n.children ? <Folder /> : undefined,
+    children: n.children?.map(strip),
+  }
 })
 
 const driveFolders = new Set<string>()

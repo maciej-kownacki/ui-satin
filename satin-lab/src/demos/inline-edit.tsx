@@ -34,10 +34,10 @@ function DealRecord() {
     <article className="flex w-[520px] max-w-full flex-col overflow-hidden rounded-2xl border border-border-subtle bg-bg-card">
       <header className="flex flex-col gap-2 border-b border-border-subtle px-6 pt-5 pb-4">
         <div className="flex items-center gap-2 text-sm text-text-muted">
-          <Badge tone="brand" size="sm">
+          <span className="min-w-0 truncate">Deal · Proposal sent</span>
+          <Badge tone="brand" size="sm" className="ms-auto shrink-0">
             Renewal
           </Badge>
-          Deal · Proposal sent
         </div>
         <h1 className="text-heading font-medium text-text-default">
           <InlineEdit label="Title" defaultValue="Northwind — 2027 renewal" onSave={save} validate={(v) => (v.trim() ? undefined : 'A deal needs a title')} />

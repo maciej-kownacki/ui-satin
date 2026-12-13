@@ -2,6 +2,7 @@ import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
+import { Dialog } from '@uisatin/ui/dialog'
 import { PeoplePicker, emailPerson, initialsOf, isEmailPerson, parseEmails, type Person } from '../components/people-picker'
 
 const marta: Person = { id: 'marta', name: 'Marta Nowak', role: 'Hiring manager' }
@@ -333,6 +334,121 @@ describe('PeoplePicker', () => {
     await expectNoAxeViolations()
     // No one matches: the list holds only the message.
     await user.keyboard('zz')
+    await expectNoAxeViolations()
+  })
+})
+
+describe('PeoplePicker, variant="input"', () => {
+  const input = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Invite' })
+
+  it('is a text field: typing opens the matching people, ↑↓ move, Enter picks and keeps focus', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />,
+    )
+    expect(input().tagName).toBe('INPUT')
+    expect(input().getAttribute('placeholder')).toBe('Add people')
+    expect(input().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await user.click(input())
+    // An empty query lists no one.
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await user.keyboard('n')
+    expect(input().getAttribute('aria-expanded')).toBe('true')
+    expect(input().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id)
+    expect(optionNames()).toEqual(['Ada Novak, Design lead', 'Jon Park, Staff engineer', 'Marta Nowak, Hiring manager', 'Ola Wiśniewska, Recruiter, on leave'])
+    expect(input().getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[0].id)
+    await user.keyboard('{ArrowDown}')
+    expect(input().getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[1].id)
+    await user.keyboard('{Enter}')
+    expect(onValueChange).toHaveBeenLastCalledWith([jon])
+    expect(input().value).toBe('')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(document.activeElement).toBe(input())
+    // Picked people leave the list.
+    await user.keyboard('n')
+    expect(screen.queryByRole('option', { name: /Jon Park/ })).toBeNull()
+  })
+
+  it('adds a typed address with a comma, a semicolon or Enter, and keeps a comma without an @ as text', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />,
+    )
+    await user.click(input())
+    await user.keyboard('ann@acme.com,')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['email:ann@acme.com'])
+    expect(input().value).toBe('')
+    await user.keyboard('bo@acme.com;')
+    await user.keyboard('leo@example.com{Enter}')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['email:ann@acme.com', 'email:bo@acme.com', 'leo'])
+    await user.keyboard('Kowalski, Jan')
+    expect(input().value).toBe('Kowalski, Jan')
+  })
+
+  it('removes the last chip with Backspace in the empty field, focus staying there', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple people={PEOPLE} defaultValue={[marta, jon]} onValueChange={onValueChange} />,
+    )
+    await user.click(input())
+    await user.keyboard('a{Backspace}')
+    expect(onValueChange).not.toHaveBeenCalled()
+    await user.keyboard('{Backspace}')
+    expect(onValueChange).toHaveBeenLastCalledWith([marta])
+    expect(document.activeElement).toBe(input())
+  })
+
+  it('closes the list with Escape and leaves a Dialog around it open', async () => {
+    const { user } = renderWithSatin(
+      <Dialog defaultOpen title="Share">
+        <PeoplePicker variant="input" aria-label="Invite" multiple people={PEOPLE} />
+      </Dialog>,
+    )
+    await user.click(input())
+    await user.keyboard('ma')
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(document.activeElement).toBe(input())
+    // With the list shut, Escape is the Dialog's again.
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('adds a pasted list at once', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />,
+    )
+    await user.click(input())
+    await user.paste('ann@acme.com, nope')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['email:ann@acme.com', 'email:nope'])
+    expect(screen.getByRole('button', { name: 'Remove nope' }).closest('[data-slot="chip"]')!.getAttribute('data-tone')).toBe('red')
+  })
+
+  it('searches on the app’s side as you type', async () => {
+    const search = vi.fn(async (q: string) => PEOPLE.filter((p) => p.name.toLowerCase().includes(q)))
+    const { user } = renderWithSatin(<PeoplePicker variant="input" aria-label="Invite" multiple search={search} searchDelay={0} />)
+    await user.click(input())
+    expect(search).not.toHaveBeenCalled()
+    await user.keyboard('jo')
+    await waitFor(() => expect(screen.getByRole('option', { name: /Jon Park/ })).toBeTruthy())
+    expect(search).toHaveBeenLastCalledWith('jo', expect.anything())
+  })
+
+  it.each(['light', 'dark'] as const)('has no axe violations, with chips and open, in %s', async (theme) => {
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} defaultValue={[jon, emailPerson('nope')]} />,
+      { theme },
+    )
+    await expectNoAxeViolations()
+    await user.click(input())
+    await user.keyboard('a')
+    await expectNoAxeViolations()
+    await user.clear(input())
+    await user.keyboard('zz@')
     await expectNoAxeViolations()
   })
 })

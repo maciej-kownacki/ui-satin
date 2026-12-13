@@ -1,6 +1,5 @@
 import * as React from 'react'
-import { ShareIos } from 'iconoir-react'
-import { Badge } from '@uisatin/ui/badge'
+import { Refresh } from 'iconoir-react'
 import { Button } from '@uisatin/ui/button'
 import type { Person } from '@uisatin/pro/people-picker'
 import { ShareDialog, type ShareAccess, type ShareMember } from '@uisatin/pro/share-dialog'
@@ -34,91 +33,97 @@ const directory: Person[] = [
   { id: 'ines', name: 'Inés Duarte', email: 'ines.duarte@acme.com', role: 'Sales manager' },
 ]
 
-function Report({ stage }: { stage: HTMLElement }) {
+function Demo({ stage }: { stage: HTMLElement }) {
   const [open, setOpen] = React.useState(true)
+  const [run, setRun] = React.useState(0)
   const [members, setMembers] = React.useState(startMembers)
   const [access, setAccess] = React.useState<ShareAccess>('restricted')
   const [linkRole, setLinkRole] = React.useState('viewer')
-  // The page loads with the dialog open, without taking focus; opened again, it takes it.
-  const openedOnce = React.useRef(false)
+  const resetRef = React.useRef<HTMLButtonElement>(null)
+  const closedOnce = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!open && closedOnce.current) resetRef.current?.focus()
+    if (!open) closedOnce.current = true
+  }, [open])
+
+  const reset = () => {
+    setMembers(startMembers)
+    setAccess('restricted')
+    setLinkRole('viewer')
+    setRun((n) => n + 1)
+    setOpen(true)
+  }
+
+  if (!open)
+    return (
+      <div className="flex flex-col items-center gap-3 py-8 text-center">
+        <p className="text-sm text-text-muted">The dialog is closed.</p>
+        <Button ref={resetRef} variant="secondary" onClick={reset}>
+          <Refresh aria-hidden />
+          Reset demo
+        </Button>
+      </div>
+    )
 
   return (
-    <article className="flex w-[640px] max-w-full items-center gap-3 rounded-2xl border border-border-subtle bg-bg-card px-5 py-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center gap-2 text-sm text-text-muted">
-          <Badge tone="sky" size="sm">
-            Report
-          </Badge>
-          Sales · Updated 2h ago
-        </div>
-        <h2 className="m-0 truncate text-lg font-medium text-text-default">Q4 pipeline review</h2>
-      </div>
-      <ShareDialog
-        container={stage}
-        modal={false}
-        onOpenAutoFocus={(e) => {
-          if (!openedOnce.current) e.preventDefault()
-          openedOnce.current = true
-        }}
-        open={open}
-        onOpenChange={setOpen}
-        trigger={
-          <Button variant="secondary">
-            <ShareIos />
-            Share
-          </Button>
-        }
-        title="Share “Q4 pipeline review”"
-        people={directory}
-        members={members}
-        currentUserId="maya"
-        workspace={workspace}
-        link="https://app.acme.com/reports/q4-pipeline-review"
-        access={access}
-        linkRole={linkRole}
-        onAccessChange={(nextAccess, nextRole) => {
-          setAccess(nextAccess)
-          setLinkRole(nextRole)
-        }}
-        onInvite={async (people, role) => {
-          await wait(700)
-          setMembers((m) => [
-            ...m,
-            ...people.map((p) => ({ id: p.id, name: p.name, email: p.email ?? p.name, avatar: p.avatar, role, pending: true })),
-          ])
-        }}
-        onRoleChange={(id, role) => setMembers((m) => m.map((x) => (x.id === id ? { ...x, role } : x)))}
-        onRemove={(id) => setMembers((m) => m.filter((x) => x.id !== id))}
-        onRestore={(member) =>
-          setMembers((m) => {
-            // Back where they were in the first list, as near as the list allows.
-            const at = startMembers.findIndex((x) => x.id === member.id)
-            const next = [...m]
-            next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, member)
-            return next
-          })
-        }
-      />
-    </article>
+    <ShareDialog
+      key={run}
+      // Shown open on the page, not over it: inside the stage, non-modal, so the page still
+      // scrolls and a click outside leaves it open. It doesn't take focus as the page loads.
+      container={stage}
+      modal={false}
+      onOpenAutoFocus={(e) => run === 0 && e.preventDefault()}
+      onInteractOutside={(e) => e.preventDefault()}
+      open={open}
+      onOpenChange={setOpen}
+      title="Share “Q4 pipeline review”"
+      people={directory}
+      members={members}
+      currentUserId="maya"
+      workspace={workspace}
+      link="https://app.acme.com/reports/q4-pipeline-review"
+      access={access}
+      linkRole={linkRole}
+      onAccessChange={(nextAccess, nextRole) => {
+        setAccess(nextAccess)
+        setLinkRole(nextRole)
+      }}
+      onInvite={async (people, role) => {
+        await wait(700)
+        setMembers((m) => [
+          ...m,
+          ...people.map((p) => ({ id: p.id, name: p.name, email: p.email ?? p.name, avatar: p.avatar, role, pending: true })),
+        ])
+      }}
+      onRoleChange={(id, role) => setMembers((m) => m.map((x) => (x.id === id ? { ...x, role } : x)))}
+      onRemove={(id) => setMembers((m) => m.filter((x) => x.id !== id))}
+      onRestore={(member) =>
+        setMembers((m) => {
+          // Back where they were in the first list, as near as the list allows.
+          const at = startMembers.findIndex((x) => x.id === member.id)
+          const next = [...m]
+          next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, member)
+          return next
+        })
+      }
+    />
   )
 }
 
 /**
- * The dialog opens inside the stage (portal + absolute), not over the docs page, in the space
- * under the report's header, so it never covers it. The wrapper fills the stage (its height less
- * the stage's own 24px top and 64px bottom padding, which -my-6 takes back 48px of); a dialog taller
- * than the space left scrolls its own body.
+ * The dialog sits open in the stage (portal + absolute), centred, with no trigger. The wrapper
+ * fills the stage (its height less the stage's own 24px top and 64px bottom padding, which -my-6
+ * takes back 48px of); a dialog taller than the space scrolls its own body.
  */
 function Preview() {
   const [stage, setStage] = React.useState<HTMLDivElement | null>(null)
   return (
-    <div className="-mx-10 -my-6 flex h-[calc(var(--stage-h-m,800px)-40px)] min-w-0 flex-1 flex-col self-stretch md:h-[calc(var(--stage-h,760px)-40px)]">
-      {stage && (
-        <div className="flex shrink-0 justify-center px-6 pt-6">
-          <Report stage={stage} />
-        </div>
-      )}
-      <div ref={setStage} className="pointer-events-none relative z-10 min-h-0 flex-1 *:pointer-events-auto" />
+    <div
+      ref={setStage}
+      className="relative -mx-10 -my-6 grid h-[calc(var(--stage-h-m,800px)-40px)] min-w-0 flex-1 place-items-center self-stretch md:h-[calc(var(--stage-h,760px)-40px)]"
+    >
+      {stage && <Demo stage={stage} />}
     </div>
   )
 }

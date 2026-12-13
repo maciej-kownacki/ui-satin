@@ -414,7 +414,7 @@ export function TagPicker({
                           disabled={disabled}
                           aria-label={labels.removeItem(tag.name)}
                           onClick={() => removeTag(tag.id, i)}
-                          className="grid shrink-0 place-items-center rounded-pill text-tone-fg focus-visible:outline-none focus-visible:ring-0"
+                          className="grid shrink-0 place-items-center rounded-xs text-tone-fg focus-visible:outline-none focus-visible:ring-0"
                         >
                           <CloseGlyph />
                         </button>

@@ -19,16 +19,11 @@
   height: auto;
   padding: 0;
 }
-/* Focus inside the field but not in the editable area (a toolbar): no ring. */
+/* Focus inside the field but not in the editable area (a toolbar): no focus edge, the field's
+   own edge ring (which hover and error recolour through --satin-field-edge) and shadow. */
 .satin-field.satin-rte:focus-within:not([data-force="focus"]) {
-  border-color: var(--border-default);
-  box-shadow: 0 1px 2px 0 var(--effect-shadow-xs);
-}
-.satin-field.satin-rte:not([data-disabled], [data-invalid]):focus-within:not([data-force="focus"]):hover {
-  border-color: var(--border-strong);
-}
-.satin-field.satin-rte[data-invalid]:focus-within:not([data-force="focus"]) {
-  border-color: var(--action-destructive-bg);
+  border-color: transparent;
+  box-shadow: 0 0 0 var(--border-width-strong) var(--satin-field-edge), 0 1px 2px 1px var(--effect-shadow-xs);
 }
 
 .satin-rte-scroll {

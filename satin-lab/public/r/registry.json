@@ -3141,7 +3141,7 @@
       "name": "inline-edit",
       "type": "registry:ui",
       "title": "Inline edit",
-      "description": "A record’s title, amount or next step fixed where it is read, saved on Enter or blur, with errors and retry in place.",
+      "description": "A record’s title, amount or next step fixed where it is read, saved on Enter, dropped when you leave, with errors and retry in place.",
       "dependencies": [
         "iconoir-react@^7.12.2"
       ],
@@ -3251,8 +3251,7 @@
         "https://uisatin.dev/r/button.json",
         "https://uisatin.dev/r/card.json",
         "https://uisatin.dev/r/dropdown.json",
-        "https://uisatin.dev/r/labels.json",
-        "https://uisatin.dev/r/progress.json"
+        "https://uisatin.dev/r/labels.json"
       ],
       "docs": "Onboarding checklist docs: https://uisatin.dev/components/onboarding-checklist",
       "meta": {
@@ -3271,7 +3270,9 @@
       "type": "registry:ui",
       "title": "People picker",
       "description": "Picks people by name, with their faces and roles, the ones picked lately first, and search as you type.",
-      "dependencies": [],
+      "dependencies": [
+        "radix-ui@^1.8.1"
+      ],
       "registryDependencies": [
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/satin-pro-styles.json",
@@ -3281,7 +3282,8 @@
         "https://uisatin.dev/r/combobox.json",
         "https://uisatin.dev/r/dropdown.json",
         "https://uisatin.dev/r/labels.json",
-        "https://uisatin.dev/r/select.json"
+        "https://uisatin.dev/r/select.json",
+        "https://uisatin.dev/r/spinner.json"
       ],
       "docs": "People picker docs: https://uisatin.dev/components/people-picker",
       "meta": {
@@ -3336,6 +3338,7 @@
         "https://uisatin.dev/r/satin-pro-styles.json",
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/banner.json",
         "https://uisatin.dev/r/button.json",
         "https://uisatin.dev/r/card.json",
         "https://uisatin.dev/r/labels.json",

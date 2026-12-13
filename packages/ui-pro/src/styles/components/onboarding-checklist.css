@@ -17,3 +17,24 @@
     stroke-dashoffset: 1;
   }
 }
+
+/*
+ * Steps. One step opens as another folds, so both run on the opening's 250 ms: their heights then
+ * add up to the same total on every frame and the card's bottom doesn't dip (a 200 ms fold under a
+ * 250 ms opening dropped it 9px and brought it back). A fold with nothing opening keeps the
+ * Accordion's quicker 200 ms. The opened step's content fades in and rises 4px, 50 ms after its
+ * height starts, so it doesn't sit clipped while the box grows. Reduced motion: instant (motion.css).
+ */
+[data-slot='onboarding-checklist'] [data-slot='accordion']:has([data-slot='accordion-content'][data-state='open'])
+  [data-slot='accordion-content'][data-state='closed'] {
+  animation-duration: var(--duration-slow);
+}
+[data-slot='onboarding-checklist'] [data-slot='accordion-content'][data-state='open'] > * {
+  animation: satin-onboarding-step-in var(--duration-slow) var(--ease-out) 50ms backwards;
+}
+@keyframes satin-onboarding-step-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}

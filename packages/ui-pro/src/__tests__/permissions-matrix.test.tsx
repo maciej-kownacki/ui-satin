@@ -82,6 +82,17 @@ describe('PermissionsMatrix', () => {
     expect(footer().textContent).toContain('No unsaved changes')
   })
 
+  it('draws a group\'s icon before its label, hidden, and leaves the toggle named by the label', () => {
+    const groups = GROUPS.map((g) => (g.id === 'billing' ? { ...g, icon: <svg data-testid="card" /> } : g))
+    renderMatrix({ groups })
+    const toggle = screen.getByRole('button', { name: 'Billing' })
+    const icon = screen.getByTestId('card').parentElement!
+    expect(icon.getAttribute('aria-hidden')).toBe('true')
+    expect(icon.nextElementSibling?.textContent).toBe('Billing')
+    expect(toggle.contains(icon)).toBe(true)
+    expect(screen.getByRole('button', { name: 'Projects' }).querySelectorAll('[aria-hidden]').length).toBe(1)
+  })
+
   it('opens a cut row header\'s Tooltip when the arrows move focus onto it, and keeps it open as the grid scrolls it into view', async () => {
     // Every name reads as cut by the narrow first column.
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300)
@@ -269,11 +280,11 @@ describe('PermissionsMatrix', () => {
     expect(box('Admin: Change plan').getAttribute('data-state')).toBe('checked')
   })
 
-  it('marks an unsaved cell with a dot in the focus ring’s colour', async () => {
+  it('marks an unsaved cell with a neutral dot', async () => {
     const { user } = renderMatrix()
     await user.click(box('Manager: Delete projects'))
     const dot = box('Manager: Delete projects').closest('[role="gridcell"]')!.querySelector('[data-slot="permissions-matrix-dot"]')!
-    expect(dot.className).toContain('bg-action-focus-ring')
+    expect(dot.className).toContain('bg-text-muted')
   })
 
   it('locks a base that a locked grant needs, and a grant whose base is locked off', () => {

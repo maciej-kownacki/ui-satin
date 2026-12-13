@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { MoreHoriz, NavArrowDown } from 'iconoir-react'
+import { Minus, MoreHoriz, NavArrowDown } from 'iconoir-react'
 import { Accordion, AccordionItem } from '@uisatin/ui/accordion'
 import { Badge } from '@uisatin/ui/badge'
 import { Button } from '@uisatin/ui/button'
@@ -9,18 +9,18 @@ import { Card } from '@uisatin/ui/card'
 import { DropdownMenu, DropdownMenuItem } from '@uisatin/ui/dropdown'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
-import { Progress } from '@uisatin/ui/progress'
 
 /**
  * Onboarding checklist: the few steps a new user takes in a fresh workspace to reach the point
  * where it is useful, with the progress so far. A calm guide they can fold away or dismiss.
  *
- * - Header: `title`, `description`, "2 of 5 completed" over a Progress bar, a ⋯ menu with
- *   "Dismiss checklist" (with `onDismiss`) and a chevron that collapses the steps.
+ * - Header: `title`, `description`, "2 of 5 completed" over a bar of one segment per step, a ⋯
+ *   menu with "Dismiss checklist" (with `onDismiss`) and a dash that minimises the steps (a
+ *   chevron down opens a folded card again). No rules between the steps.
  * - Steps are a single, collapsible Accordion: one open at a time (`active` / `defaultActive` /
  *   `onActiveChange`, by default the first step not done). Each row starts with a circle that only
- *   shows the state (filled with a check when done; the title turns muted, nothing is struck
- *   through). Open, a step shows its `description`, its `action` (a primary Button: `onClick`, which
+ *   shows the state (filled with a check when done; the title turns muted and, when done rather
+ *   than skipped, struck through, with "done" read to screen readers). Open, a step shows its `description`, its `action` (a primary Button: `onClick`, which
  *   may return a promise and shows a Spinner until it settles, or `href`) and a quiet "Mark as
  *   done", or "Skip" when it is `optional`. A done step offers "Mark as not done" instead.
  * - The app owns the steps: "Mark as done", "Skip" and "Mark as not done" call
@@ -161,6 +161,23 @@ function StepCircle({ done }: { done: boolean }) {
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
       <circle cx="8" cy="8" r="7.25" stroke="currentColor" style={{ strokeWidth: 1.25 }} />
     </svg>
+  )
+}
+
+/** The progress as one segment per step: the first `done` filled in action/primary/bg, the rest bg/muted. */
+function Segments({ done, total, className, ...props }: { done: number; total: number } & React.ComponentProps<'div'>) {
+  return (
+    <div data-slot="onboarding-checklist-progress" className={cn('flex w-full gap-1', className)} {...props}>
+      {Array.from({ length: Math.max(total, 1) }, (_, i) => (
+        <span
+          key={i}
+          className={cn(
+            'h-1 min-w-0 flex-1 rounded-full transition-colors duration-(--duration-base) ease-(--ease-out)',
+            i < done ? 'bg-action-primary-bg' : 'bg-bg-muted',
+          )}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -335,21 +352,30 @@ export function OnboardingChecklist({
           aria-controls={bodyId}
           onClick={() => setCollapsed(!isCollapsed)}
         >
-          {/* Card: points up while open (it folds the steps up). Floating: always down, to the pill. */}
-          <NavArrowDown aria-hidden className={cn('transition-transform duration-(--duration-base) ease-(--ease-out)', !floating && !isCollapsed && 'rotate-180')} />
+          {/* Open: a dash, minimise. A folded card: a chevron down, to open it again. */}
+          {isCollapsed ? <NavArrowDown aria-hidden /> : <Minus aria-hidden />}
         </Button>
       </div>
     </div>
   )
 
+  const progressId = React.useId()
   const progress = (
-    <Progress
-      value={doneCount}
-      max={Math.max(total, 1)}
-      label={progressText}
-      showValue={false}
-      formatValue={() => progressText}
-    />
+    <div className="flex flex-col gap-2">
+      <span id={progressId} className="text-sm leading-5 font-medium text-text-default">
+        {progressText}
+      </span>
+      <Segments
+        done={doneCount}
+        total={total}
+        role="progressbar"
+        aria-labelledby={progressId}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={doneCount}
+        aria-valuetext={progressText}
+      />
+    </div>
   )
 
   const list = (
@@ -367,11 +393,12 @@ export function OnboardingChecklist({
             value={step.id}
             data-step-id={step.id}
             data-done={finished || undefined}
-            className={cn(i === steps.length - 1 && 'border-b-0')}
+            className="border-b-0"
             icon={<StepCircle done={finished} />}
             title={
               <span className={cn('flex min-w-0 items-center gap-2', finished && 'text-text-muted')}>
-                <span className="truncate">{step.title}</span>
+                {/* A done step is struck through; a skipped one says so instead. The sr-only "done" says it too. */}
+                <span className={cn('truncate', step.done && !step.skipped && 'line-through')}>{step.title}</span>
                 {step.skipped ? (
                   <span className="shrink-0 text-sm font-normal">{labels.onboardingChecklistStepSkipped}</span>
                 ) : finished ? (
@@ -554,7 +581,7 @@ export function OnboardingChecklist({
         className={cn('satin-onboarding-checklist-face pointer-events-auto absolute bottom-0 max-w-full', side === 'end' ? 'end-0' : 'start-0')}
       >
         <span className="min-w-0 truncate">{title}</span>
-        <Progress aria-hidden value={doneCount} max={Math.max(total, 1)} showValue={false} className="w-12" />
+        <Segments aria-hidden done={doneCount} total={total} className="w-12 gap-0.5" />
         <span className="text-text-muted tabular-nums">{labels.onboardingChecklistCount(doneCount, total)}</span>
       </Button>
       {status}

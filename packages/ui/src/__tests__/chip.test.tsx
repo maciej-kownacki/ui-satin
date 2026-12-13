@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
-import { Chip } from '../components/chip'
+import { Chip, ChipAvatar } from '../components/chip'
 
 describe('Chip', () => {
   it('is a plain button with no state by default', async () => {
@@ -68,6 +68,25 @@ describe('Chip', () => {
     expect(chip.hasAttribute('data-selected')).toBe(true)
     expect(chip.hasAttribute('aria-pressed')).toBe(false)
     expect(remove.hasAttribute('aria-pressed')).toBe(false)
+  })
+
+  it('takes the theme radius, not a pill: radius-lg at md, radius-md at sm, radius-xs inside', () => {
+    renderWithSatin(
+      <>
+        <Chip>Design</Chip>
+        <Chip size="sm" avatar={<ChipAvatar initials="AK" />} onRemove={() => {}}>
+          Anna
+        </Chip>
+      </>,
+    )
+    const md = screen.getByRole('button', { name: 'Design' })
+    expect(md.className).toContain('rounded-lg')
+    expect(md.className).not.toContain('rounded-pill')
+    const remove = screen.getByRole('button', { name: 'Remove Anna' })
+    const sm = remove.closest('[data-slot="chip"]')!
+    expect(sm.className).toContain('rounded-md')
+    expect(remove.className).toContain('rounded-xs')
+    expect(sm.querySelector('[data-slot="chip-avatar"] > span')!.className).toContain('rounded-xs')
   })
 
   it.each(['light', 'dark'] as const)('has no axe violations in %s', async (theme) => {

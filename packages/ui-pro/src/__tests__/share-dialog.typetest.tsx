@@ -81,7 +81,7 @@ export const footer = <ShareDialog title="Share" members={members} footer={null}
 export const translated = (
   <SatinLabels
     labels={{
-      shareDialogInvite: 'Zaproś',
+      shareDialogSend: 'Wyślij',
       shareDialogRoleOf: (name, role) => `Rola ${name}: ${role}`,
       shareDialogSummary: (access, { count }) => (access === 'restricted' ? `Tylko ${count} osoby` : 'Każdy z linkiem'),
       undo: 'Cofnij',

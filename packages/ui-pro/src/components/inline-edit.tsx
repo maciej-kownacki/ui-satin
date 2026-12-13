@@ -1,7 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import { Check, EditPencil } from 'iconoir-react'
+import { Check, EditPencil, Xmark } from 'iconoir-react'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Spinner } from '@uisatin/ui/spinner'
@@ -16,9 +16,16 @@ import { Spinner } from '@uisatin/ui/spinner'
  * - Keys: Enter saves (multiline: Enter adds a line, ⌘ or Ctrl+Enter saves), Escape cancels and
  *   puts focus back on the text (it never closes an enclosing Dialog or Popover, even while
  *   saving). Enter is ignored while an IME is composing.
- * - Blur saves (`submitOnBlur`, default true; false keeps the editor open with what was typed).
- *   An unchanged value closes without calling `onSave`; an invalid one stays open with its error
- *   and doesn't hold focus; a blur while saving is ignored. Switching windows isn't a blur.
+ * - Once the value differs from the saved one, a check ("Save", status green) and a cross ("Cancel",
+ *   muted, red on hover) show inside the field at its end: icon buttons a line of its font square,
+ *   doing what Enter and Escape do. The editor keeps room for them from the start, so text never
+ *   runs under them and nothing reflows when they appear; while saving the spinner takes their
+ *   place. Clicking them leaves focus in the editor; tabbing to them isn't a blur.
+ * - Leaving the field cancels: a click outside or Tab out of the component closes the editor and
+ *   puts back the value it had (or the empty field), without calling `onSave`. Only Enter or the
+ *   check saves. `submitOnBlur` makes leaving save instead; then an unchanged value closes without
+ *   calling `onSave`, and an invalid one stays open with its error without holding focus. A blur
+ *   while saving is ignored. Switching windows isn't a blur.
  * - `validate(value)` returns the message to show under the field (`aria-invalid`,
  *   `aria-describedby`); saving is blocked while it returns one. It first runs on a save, then on
  *   every keystroke until the value is valid.
@@ -27,14 +34,14 @@ import { Spinner } from '@uisatin/ui/spinner'
  *   the component's one `role="status"`. Rejected: the editor stays open with what was typed and
  *   the error's message (or "Couldn't save this change"); Enter tries again, Escape reverts. As in
  *   Data grid's cell editing.
- * - Focus goes back to the text after a save only if it was still in the editor, so saving on blur
- *   never pulls focus back from where it went.
+ * - Focus goes back to the text after a save only if it was still in the editor (or on its check
+ *   or cross), so a save never pulls focus back from where it went.
  * - `format(value)` turns the raw value into the shown text ("48000" → "$48,000"); the editor
  *   always holds the raw value. Single-line text stays on one line, ellipsed like the input; use
  *   `multiline` for text that wraps.
  * - `disabled`: plain text, not focusable, on the same box so it lines up with editable ones.
  *
- * The box reaches 6px past the text on each side and 2px above and below (negative margins), so
+ * The box reaches 8px past the text on each side and 4px above and below (negative margins), so
  * place it where the text belongs. Other props, `ref` included, go to the root `span`.
  */
 
@@ -53,6 +60,10 @@ export const inlineEditLabels = {
     multiline ? 'Ctrl+Enter or ⌘+Enter to try again, Escape to undo' : 'Enter to try again, Escape to undo',
   /** Describes the multiline editor. */
   inlineEditMultilineHint: 'Enter adds a line. Ctrl+Enter or ⌘+Enter saves, Escape cancels.',
+  /** The check inside the field once the value changes. */
+  inlineEditSave: 'Save',
+  /** The cross inside the field once the value changes. */
+  inlineEditCancel: 'Cancel',
 }
 
 type InlineEditLabels = typeof inlineEditLabels
@@ -85,7 +96,7 @@ export interface InlineEditProps
   format?: (value: string) => string
   /** Plain text, not editable. */
   disabled?: boolean
-  /** Blur saves a changed value. Default true; false keeps the editor open. Escape always cancels. */
+  /** Leaving the field saves a changed value. Default false: leaving cancels, like Escape. */
   submitOnBlur?: boolean
   /** The editor's `inputMode`: "decimal" for an amount brings up a number pad on phones. */
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
@@ -100,7 +111,12 @@ const SPINNER_DELAY = 300
 const SAVED_FOR = 1400
 const STATUS_FOR = 5000
 
-const iconProps = { width: 14, height: 14, strokeWidth: 1.875, 'aria-hidden': true } as const
+const iconProps = {
+  width: 14,
+  height: 14,
+  strokeWidth: 1.875,
+  'aria-hidden': true,
+} as const
 
 export function InlineEdit({
   label,
@@ -112,7 +128,7 @@ export function InlineEdit({
   validate,
   format,
   disabled = false,
-  submitOnBlur = true,
+  submitOnBlur = false,
   inputMode,
   className,
   ref,
@@ -189,11 +205,11 @@ export function InlineEdit({
   // document in the capture phase, before the editor's own handler runs; marking it handled on the
   // window, earlier still, keeps them open (they skip a prevented Escape), saving or not.
   React.useEffect(() => {
-    const el = editorRef.current
+    const el = rootRef.current
     const win = el?.ownerDocument.defaultView
     if (!editing || !el || !win) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && e.target === el) e.preventDefault()
+      if (e.key === 'Escape' && e.target instanceof Node && el.contains(e.target)) e.preventDefault()
     }
     win.addEventListener('keydown', onKey, true)
     return () => win.removeEventListener('keydown', onKey, true)
@@ -215,7 +231,11 @@ export function InlineEdit({
     statusTimer.current = later(() => setMessage((m) => ({ text: '', n: m.n })), STATUS_FOR)
   }
 
-  const editorHasFocus = () => !!editorRef.current && editorRef.current.ownerDocument.activeElement === editorRef.current
+  // Focus still in the editor or its check and cross: only then does it go back to the text.
+  const editorHasFocus = () => {
+    const root = rootRef.current
+    return !!root && root.contains(root.ownerDocument.activeElement)
+  }
 
   const start = () => {
     if (disabled) return
@@ -321,13 +341,14 @@ export function InlineEdit({
     commit(true)
   }
 
-  const onBlur = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (saving) return
+  // On the box, so moving between the editor and its check and cross isn't a blur.
+  const onBlur = (e: React.FocusEvent<HTMLElement>) => {
+    if (!editing || saving) return
     if (e.relatedTarget instanceof Node && rootRef.current?.contains(e.relatedTarget)) return
     // The window lost focus (another app, another tab): the editor gets it back on return.
     if (!e.currentTarget.ownerDocument.hasFocus()) return
-    if (draft === current) close(false)
-    else if (submitOnBlur) commit(false)
+    if (submitOnBlur && draft !== current) commit(false)
+    else close(false)
   }
 
   const shown = current ? (format ? format(current) : current) : ''
@@ -337,7 +358,7 @@ export function InlineEdit({
   const describedBy = [problem && errorId, multiline && hintId].filter(Boolean).join(' ') || undefined
 
   // Layout Free's utilities cover; the rest is inline-edit.css. One box for every state.
-  const fieldClass = 'satin-inline-edit-field m-0 block w-full min-w-0 rounded-md border-0 bg-transparent py-0.5 ps-1.5 text-start'
+  const fieldClass = 'satin-inline-edit-field m-0 block w-full min-w-0 rounded-md border-0 bg-transparent py-1 ps-2 text-start'
   const shownText = (
     <span className={cn('block', multiline ? 'break-words whitespace-pre-wrap' : 'truncate', empty && 'text-text-muted')}>{text}</span>
   )
@@ -362,7 +383,6 @@ export function InlineEdit({
       'aria-busy': saving || undefined,
       onChange,
       onKeyDown,
-      onBlur,
     }
     field = multiline ? <textarea {...shared} rows={1} /> : <input {...shared} type="text" autoComplete="off" inputMode={inputMode} />
   } else {
@@ -394,11 +414,11 @@ export function InlineEdit({
         else if (ref) ref.current = node
       }}
     >
-      <span data-slot="inline-edit-box" className="satin-inline-edit-box relative block">
+      <span data-slot="inline-edit-box" className="satin-inline-edit-box relative block min-w-0" onBlur={onBlur}>
         {field}
         {!disabled && (
           <span
-            className="satin-inline-edit-end pointer-events-none absolute end-1.5 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center text-text-muted"
+            className="satin-inline-edit-end pointer-events-none absolute end-2 top-1/2 grid size-3.5 -translate-y-1/2 place-items-center text-text-muted"
             aria-hidden
           >
             {editing ? (
@@ -408,6 +428,47 @@ export function InlineEdit({
             ) : (
               <EditPencil {...iconProps} className="satin-inline-edit-pencil opacity-0" />
             )}
+          </span>
+        )}
+        {editing && !saving && draft !== current && (
+          <span data-slot="inline-edit-actions" className="absolute end-1 top-1 flex gap-0.5">
+            {(
+              [
+                [
+                  labels.inlineEditSave,
+                  <Check {...iconProps} />,
+                  'satin-inline-edit-save text-status-green-fg',
+                  () => {
+                    // From the keyboard: the check goes while saving, so focus waits in the editor.
+                    editorRef.current?.focus()
+                    commit(true)
+                  },
+                ],
+                [labels.inlineEditCancel, <Xmark {...iconProps} />, 'satin-inline-edit-cancel text-text-muted', cancel],
+              ] as const
+            ).map(([name, icon, tone, act]) => (
+              <button
+                key={name}
+                type="button"
+                className={cn(
+                  'grid size-[1lh] place-items-center rounded-sm outline-none transition-colors duration-(--duration-fast) ease-(--ease-out)',
+                  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-action-focus-ring focus-visible:outline-solid',
+                  tone,
+                )}
+                aria-label={name}
+                // The pointer leaves focus in the editor, as Enter and Escape would.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={act}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape') return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  cancel()
+                }}
+              >
+                {icon}
+              </button>
+            ))}
           </span>
         )}
       </span>

@@ -47,7 +47,8 @@ import { Tooltip } from '@uisatin/ui/tooltip'
  * a link in a new tab: a browser ignores `download` across origins, and the tab keeps the app
  * where it is. To save a file from another origin under its name, fetch it in `onDownload`. With
  * neither, there is no Download. Pass `container` to open it inside a positioned element (the
- * docs stage) rather than the viewport. Every word is in SatinLabels. Other props, `ref`
+ * docs stage) rather than the viewport; there it is non-modal by default (`modal`), so the page
+ * around keeps scrolling. Every word is in SatinLabels. Other props, `ref`
  * included, go to the Radix Dialog content: the full-size panel.
  */
 
@@ -122,6 +123,12 @@ export interface FilePreviewProps
   onDownload?: (file: FilePreviewFile) => void
   /** Portal target. Defaults to `document.body`; inside it the preview fills that element. */
   container?: HTMLElement | null
+  /**
+   * Over the viewport the preview is modal: the page behind can't scroll or take focus. Inside a
+   * `container` it defaults to non-modal, so the page around that element keeps scrolling and
+   * clicking; X and Escape still close it.
+   */
+  modal?: boolean
 }
 
 const MIN = 0.25
@@ -164,8 +171,10 @@ export function FilePreview({
   onOpenChange,
   onDownload,
   container,
+  modal = !container,
   className,
   onKeyDown,
+  onInteractOutside,
   ref,
   ...props
 }: FilePreviewProps) {
@@ -524,7 +533,7 @@ export function FilePreview({
   const loading = zoomable && !!base && !nat && !failed[base]
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={modal}>
       <DialogPrimitive.Portal container={container}>
         <DialogPrimitive.Overlay
           data-slot="file-preview-overlay"
@@ -544,6 +553,11 @@ export function FilePreview({
           data-theme="dark"
           data-kind={file?.kind}
           onKeyDown={handleKeyDown}
+          onInteractOutside={(e) => {
+            onInteractOutside?.(e)
+            // Non-modal, the page around stays in use: a click or focus there doesn't close it.
+            if (!modal) e.preventDefault()
+          }}
           onOpenAutoFocus={(e) => {
             // Into the preview itself, so the arrows and scrolling work at once and no tooltip opens.
             // Without scrolling: a scrollable `container` would move the overlay with it.
@@ -560,6 +574,8 @@ export function FilePreview({
           className={cn(
             position,
             '@container inset-0 z-50 flex flex-col text-text-default outline-none',
+            // Radix draws no overlay for a non-modal dialog: the panel carries the canvas itself.
+            !modal && 'bg-bg-canvas',
             'data-[state=open]:animate-[satin-fade-in_var(--duration-slower)_var(--ease-out)]',
             'data-[state=closed]:animate-[satin-fade-out_var(--duration-base)_var(--ease-out)_forwards]',
             className,

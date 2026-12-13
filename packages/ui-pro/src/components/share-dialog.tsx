@@ -5,7 +5,7 @@ import { Building, Check, Copy, Globe, Lock, NavArrowDown, WarningCircle } from 
 import { Avatar } from '@uisatin/ui/avatar'
 import { Badge } from '@uisatin/ui/badge'
 import { Button } from '@uisatin/ui/button'
-import { Dialog, DialogClose, type DialogProps } from '@uisatin/ui/dialog'
+import { Dialog, type DialogProps } from '@uisatin/ui/dialog'
 import { DropdownMenu, DropdownMenuGroup, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@uisatin/ui/dropdown'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
@@ -17,12 +17,10 @@ import { PeoplePicker, initialsOf, personTone, type PeoplePickerProps, type Pers
  * Share dialog: shares a board or a report with teammates or an outside client. On Free's Dialog
  * (520px wide), top to bottom:
  *
- * - Invite: a People picker that takes names and email addresses (typed or a pasted list), the
- *   role they get, and Invite, which waits until someone is picked. Anyone whose address isn't at
+ * - Invite: a People picker you type into (its `input` variant), taking names and email addresses
+ *   (typed or a pasted list), and the role they get. Anyone whose address isn't at
  *   `workspace.domain` gets an "External" badge on their chip and a one-line note under the field;
- *   an invalid address blocks Invite and says why. A message field shows once someone is picked.
- *   `onInvite(people, role, message)` may return a promise: Invite spins, a rejection keeps the
- *   picks and says so, success clears them and puts focus back in the picker.
+ *   an invalid address blocks sending and says why. A message field shows once someone is picked.
  * - People with access (scrolls past six): avatar, name ("(you)" for `currentUserId`, "External"
  *   off the workspace's domain), email ("· Invited" while `pending`), and a role menu: the roles
  *   as radio items, then "Remove access" under a rule. The owner's row says "Owner" and has no menu.
@@ -33,7 +31,12 @@ import { PeoplePicker, initialsOf, personTone, type PeoplePickerProps, type Pers
  * - General access: Restricted, Anyone at the workspace, or Anyone with the link, with the role
  *   those people get. The icon's tile turns amber for the link, and a sentence under it says exactly
  *   who can open it; it is read out (politely) when it changes.
- * - Footer: Copy link (Copied with a check for 2s; a clipboard that refuses says so) and Done.
+ * - Footer: Copy link (Copied with a check for 2s; a clipboard that refuses says so) and Done,
+ *   which reads Send once someone is picked. Send calls `onInvite(people, role, message)` and keeps
+ *   the dialog open; a promise makes it spin, a rejection keeps the picks and says so, success
+ *   clears them, puts focus back in the picker and Done comes back. It's one button, so it doesn't move.
+ *
+ * Every control is 28px tall: the buttons at Button's `md`, the fields at their `sm`.
  *
  * Every word comes from SatinLabels, the default roles (Viewer, Commenter, Editor) too. Other
  * props (`open`, `onOpenChange`, `trigger`, `container`, `modal`, …), `ref` included, go to the Dialog.
@@ -53,7 +56,8 @@ export const shareDialogLabels = {
   shareDialogInvitePlaceholder: 'Add people or emails',
   /** Names the role menu next to the picker. */
   shareDialogInviteRole: 'Role for the people you invite',
-  shareDialogInvite: 'Invite',
+  /** The footer button once someone is picked: sends the invites. */
+  shareDialogSend: 'Send',
   /** The optional message sent with the invite. */
   shareDialogMessage: 'Message',
   shareDialogMessagePlaceholder: 'Add a message (optional)',
@@ -62,11 +66,11 @@ export const shareDialogLabels = {
   /** Under the picker when someone picked is outside the workspace. */
   shareDialogExternalNote: (names: string[], workspace: string): string =>
     names.length === 1 ? `${names[0]} is outside ${workspace}.` : `${names.length} people are outside ${workspace}.`,
-  /** Under the picker while an address isn't valid; Invite waits until it's fixed or removed. */
+  /** Under the picker while an address isn't valid; Send waits until it's fixed or removed. */
   shareDialogInvalidEmails: (addresses: string[]): string =>
     addresses.length === 1
-      ? `“${addresses[0]}” isn’t a valid email address. Remove it to invite.`
-      : `${addresses.length} addresses aren’t valid. Remove them to invite.`,
+      ? `“${addresses[0]}” isn’t a valid email address. Remove it to send.`
+      : `${addresses.length} addresses aren’t valid. Remove them to send.`,
   /** Read out once invites are sent. */
   shareDialogInvited: (count: number, role: string): string => `Invited ${count === 1 ? '1 person' : `${count} people`} as ${role}`,
   shareDialogInviteFailed: 'Couldn’t send the invites. Try again.',
@@ -175,7 +179,7 @@ export interface ShareDialogProps extends Omit<DialogProps, 'title' | 'children'
   roles?: ShareRole[]
   /** The role picked for invites at first. Default: the first role. */
   defaultInviteRole?: string
-  /** Invite people (picked, or made from addresses: `isEmailPerson`). A promise shows Invite busy; a rejection keeps them. */
+  /** Invite people (picked, or made from addresses: `isEmailPerson`), from Send. A promise shows Send busy; a rejection keeps them. */
   onInvite?: (people: Person[], role: string, message?: string) => void | Promise<void>
   /** A promise spins the member's menu button; a rejection says so under the row. */
   onRoleChange?: (id: string, role: string) => void | Promise<void>
@@ -301,14 +305,16 @@ export function ShareDialog({
   const [note, setNote] = React.useState('')
   const [inviting, setInviting] = React.useState(false)
   const [inviteError, setInviteError] = React.useState(false)
-  const pickerRef = React.useRef<HTMLButtonElement>(null)
+  const pickerRef = React.useRef<HTMLButtonElement & HTMLInputElement>(null)
   const memberIds = new Set(members.map((m) => m.id))
   const memberEmails = new Set(members.map((m) => m.email.toLowerCase()))
   // Members are already in: the picker doesn't offer them again.
   const directory = people?.filter((p) => !memberIds.has(p.id) && !(p.email && memberEmails.has(p.email.toLowerCase())))
   const invalid = invitees.filter((p) => p.invalid)
   const externals = invitees.filter((p) => !p.invalid && isExternal(p.email))
-  const canInvite = invitees.length > 0 && invalid.length === 0 && !inviting
+  // Someone is picked: the footer's Done reads Send.
+  const sending = invitees.length > 0
+  const canInvite = sending && invalid.length === 0 && !inviting
   const invite = () => {
     if (!canInvite) return
     const sent = invitees
@@ -505,7 +511,7 @@ export function ShareDialog({
     }
   }
 
-  // The picker's note: why Invite waits (an invalid address), else who is outside the workspace.
+  // The picker's note: why Send waits (an invalid address), else who is outside the workspace.
   const pickerNote = invalid.length
     ? labels.shareDialogInvalidEmails(invalid.map((p) => p.name))
     : externals.length && workspace
@@ -533,17 +539,27 @@ export function ShareDialog({
         ) : undefined
       }
       footer={
-        <DialogClose asChild>
-          <Button ref={doneRef}>{labels.shareDialogDone}</Button>
-        </DialogClose>
+        // One button, Done or Send, so it stays put when the picks come and go; only its word changes.
+        <Button
+          ref={doneRef}
+          data-slot="share-done"
+          loading={inviting}
+          aria-disabled={sending && invalid.length > 0 ? true : undefined}
+          aria-describedby={sending && pickerNote ? pickerNoteId : undefined}
+          onClick={sending ? invite : () => setOpen(false)}
+        >
+          {sending ? labels.shareDialogSend : labels.shareDialogDone}
+        </Button>
       }
     >
-      {/* Invite: one row; in a narrow dialog the picker takes a row of its own, the role and Invite
-          the next. The picker's note sits under the whole row, so it isn't squeezed to the picker. */}
+      {/* Invite: one row; in a narrow dialog the picker takes a row of its own, the role the next.
+          The picker's note sits under the whole row, so it isn't squeezed to the picker. */}
       <div className="@container flex flex-col gap-2">
         <div className="flex flex-wrap items-start gap-2">
           <PeoplePicker
             ref={pickerRef}
+            variant="input"
+            size="sm"
             aria-label={labels.shareDialogInviteLabel}
             aria-describedby={pickerNote ? pickerNoteId : undefined}
             placeholder={labels.shareDialogInvitePlaceholder}
@@ -572,11 +588,9 @@ export function ShareDialog({
             value={inviteRole}
             onValueChange={setInviteRole}
             menuAlign="end"
+            size="sm"
             wrapperClassName="w-34 shrink-0 @max-[400px]:flex-1"
           />
-          <Button size="lg" disabled={!inviting && !canInvite} loading={inviting} onClick={invite} className="shrink-0">
-            {labels.shareDialogInvite}
-          </Button>
         </div>
         {pickerNote && (
           <p id={pickerNoteId} className={cn('m-0 text-sm', invalid.length ? 'text-text-destructive' : 'text-text-muted')}>
@@ -650,28 +664,31 @@ export function ShareDialog({
           >
             <AccessIcon />
           </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Select
-                aria-label={labels.shareDialogGeneralAccess}
-                aria-describedby={summaryId}
-                options={accessOptions}
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            {/* The same tertiary trigger and menu as each person's role, so the rows read as one list. */}
+            <div className="flex min-w-0 items-center gap-2">
+              <AccessMenu
+                labelledBy={accessId}
                 value={shownAccess}
-                onValueChange={(next) => changeAccess(next as ShareAccess, linkRole)}
-                wrapperClassName="min-w-0 flex-1"
+                options={accessOptions}
+                align="start"
+                onChange={(next) => changeAccess(next as ShareAccess, linkRole)}
+                describedBy={summaryId}
+                className="min-w-0"
               />
               {shownAccess !== 'restricted' && (
-                <Select
-                  aria-label={labels.shareDialogLinkRole}
-                  options={roleOptions}
+                <AccessMenu
+                  label={labels.shareDialogLinkRole}
                   value={linkRole}
-                  onValueChange={(next) => changeAccess(shownAccess, next)}
-                  menuAlign="end"
-                  wrapperClassName="w-34 shrink-0"
+                  options={roleOptions}
+                  align="end"
+                  onChange={(next) => changeAccess(shownAccess, next)}
+                  className="ms-auto shrink-0"
                 />
               )}
             </div>
-            <p id={summaryId} data-slot="share-summary" className="m-0 text-sm text-text-muted">
+            {/* Inset by the trigger's own padding (Button md, px-2.5), so it starts under "Restricted". */}
+            <p id={summaryId} data-slot="share-summary" className="m-0 ps-2.5 text-sm text-text-muted">
               {summary}
             </p>
           </div>
@@ -682,6 +699,57 @@ export function ShareDialog({
         <span key={message.n}>{message.text}</span>
       </span>
     </Dialog>
+  )
+}
+
+interface AccessMenuProps {
+  /** The id of the heading that names it, or `label` for a name of its own. */
+  labelledBy?: string
+  label?: string
+  value: string
+  options: SelectOption[]
+  align: 'start' | 'end'
+  onChange: (value: string) => void
+  describedBy?: string
+  className?: string
+}
+
+/** A tertiary button with a radio menu: named by its heading (or label) and the picked option. */
+function AccessMenu({ labelledBy, label, value, options, align, onChange, describedBy, className }: AccessMenuProps) {
+  const buttonId = React.useId()
+  const labelId = React.useId()
+  const current = options.find((o) => o.value === value)?.label ?? value
+  return (
+    <>
+      {label && (
+        <span id={labelId} className="sr-only">
+          {label}
+        </span>
+      )}
+      <DropdownMenu
+        align={align}
+        className="w-72"
+        trigger={
+          <Button
+            id={buttonId}
+            variant="tertiary"
+            data-slot="share-access-trigger"
+            aria-labelledby={`${labelledBy ?? labelId} ${buttonId}`}
+            aria-describedby={describedBy}
+            className={className}
+          >
+            <span className="truncate">{current}</span>
+            <NavArrowDown aria-hidden />
+          </Button>
+        }
+      >
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {options.map((o) => (
+            <DropdownMenuRadioItem key={o.value} value={o.value} label={o.label} description={o.description} />
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenu>
+    </>
   )
 }
 

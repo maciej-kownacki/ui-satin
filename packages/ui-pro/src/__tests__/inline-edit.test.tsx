@@ -98,6 +98,79 @@ describe('InlineEdit', () => {
     expect(status().textContent).toBe('')
   })
 
+  it('puts the check and the cross inside the field box, colour-coded', async () => {
+    const { user } = setup({})
+    await user.click(trigger())
+    await user.type(editor(), '!')
+    const box = document.querySelector('[data-slot="inline-edit-box"]')!
+    const actions = box.querySelector('[data-slot="inline-edit-actions"]')
+    expect(actions).toBeTruthy()
+    expect(editor().parentElement).toBe(box)
+    const save = screen.getByRole('button', { name: 'Save' })
+    const cancel = screen.getByRole('button', { name: 'Cancel' })
+    expect(actions!.contains(save) && actions!.contains(cancel)).toBe(true)
+    expect(save.className).toContain('text-status-green-fg')
+    expect(save.className).toContain('satin-inline-edit-save')
+    expect(cancel.className).toContain('text-text-muted')
+    expect(cancel.className).toContain('satin-inline-edit-cancel')
+  })
+
+  it('shows a check and a cross in the field once the value changes; clicking them keeps focus in the editor', async () => {
+    const onSave = vi.fn()
+    const { user } = setup({ onSave })
+    await user.click(trigger())
+    const actions = () => document.querySelector('[data-slot="inline-edit-actions"]')
+    expect(actions()).toBeNull()
+    await user.type(editor(), '!')
+    expect(actions()).toBeTruthy()
+    await user.keyboard('{Backspace}')
+    expect(actions()).toBeNull()
+
+    await user.type(editor(), ' draft')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(trigger(`Title, ${TITLE}. Edit`))
+
+    await user.click(trigger())
+    await user.type(editor(), '!')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(`${TITLE}!`)
+    expect(document.activeElement).toBe(trigger(`Title, ${TITLE}!. Edit`))
+    expect(status().textContent).toBe('Saved')
+  })
+
+  it('tabbing to the check isn’t a blur; leaving the component is', async () => {
+    const onSave = vi.fn()
+    const { user } = setup({ onSave })
+    await user.click(trigger())
+    await user.type(editor(), '!')
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Save' }))
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onSave).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(onSave).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(trigger(`Title, ${TITLE}. Edit`))
+
+    await user.click(trigger())
+    await user.type(editor(), '?')
+    await user.tab()
+    await user.keyboard('{Enter}')
+    expect(onSave).toHaveBeenCalledExactlyOnceWith(`${TITLE}?`)
+    expect(document.activeElement).toBe(trigger(`Title, ${TITLE}?. Edit`))
+
+    await user.click(trigger())
+    await user.type(editor(), '.')
+    await user.tab()
+    await user.tab()
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(trigger(`Title, ${TITLE}?. Edit`)).toBeTruthy()
+  })
+
   it('closes silently on Enter or blur when nothing changed', async () => {
     const onSave = vi.fn()
     const { user } = setup({ onSave })
@@ -113,9 +186,39 @@ describe('InlineEdit', () => {
     expect(document.querySelector('[data-slot="inline-edit-saved"]')).toBeNull()
   })
 
-  it('saves on blur without taking focus back', async () => {
+  it('cancels on blur: the previous value comes back, focus stays where it went', async () => {
     const onSave = vi.fn()
     const { user } = setup({ onSave })
+    await user.click(trigger())
+    await user.type(editor(), '!')
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+    await user.click(elsewhere)
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(document.activeElement).toBe(elsewhere)
+    expect(trigger(`Title, ${TITLE}. Edit`)).toBeTruthy()
+    await user.click(trigger())
+    expect((editor() as HTMLInputElement).value).toBe(TITLE)
+  })
+
+  it('cancels on blur back to an empty field, and drops an invalid value', async () => {
+    const onSave = vi.fn()
+    const validate = (v: string) => (v.length < 20 ? undefined : 'Too long')
+    const { user } = setup({ onSave, validate, defaultValue: '', placeholder: 'Add a title' })
+    await user.click(screen.getByRole('button', { name: /^Title, / }))
+    await user.type(editor(), 'A title that runs on too long{Enter}')
+    expect(errorText()).toBe('Too long')
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
+    expect(onSave).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^Title, / }))
+    expect((editor() as HTMLInputElement).value).toBe('')
+    expect(editor().getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('saves on blur with submitOnBlur, without taking focus back', async () => {
+    const onSave = vi.fn()
+    const { user } = setup({ onSave, submitOnBlur: true })
     await user.click(trigger())
     await user.type(editor(), '!')
     const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
@@ -123,16 +226,6 @@ describe('InlineEdit', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith(`${TITLE}!`)
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(document.activeElement).toBe(elsewhere)
-  })
-
-  it('keeps the editor open on blur with submitOnBlur={false}', async () => {
-    const onSave = vi.fn()
-    const { user } = setup({ onSave, submitOnBlur: false })
-    await user.click(trigger())
-    await user.type(editor(), '!')
-    await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
-    expect(onSave).not.toHaveBeenCalled()
-    expect((editor() as HTMLInputElement).value).toBe(`${TITLE}!`)
   })
 
   it('blocks an invalid value with an error under the field, rechecked as you type', async () => {
@@ -156,9 +249,9 @@ describe('InlineEdit', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith('480000')
   })
 
-  it('stays open on blur with an invalid value and doesn’t hold focus', async () => {
+  it('submitOnBlur: stays open on blur with an invalid value and doesn’t hold focus', async () => {
     const validate = (v: string) => (v.trim() ? undefined : 'A title is required')
-    const { user } = setup({ validate })
+    const { user } = setup({ validate, submitOnBlur: true })
     await user.click(trigger())
     await user.clear(editor())
     const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
@@ -235,6 +328,8 @@ describe('InlineEdit', () => {
     expect(document.querySelector('[data-slot="spinner"]')).toBeNull()
     await act(() => new Promise((r) => setTimeout(r, 350)))
     expect(document.querySelector('[data-slot="spinner"]')).toBeTruthy()
+    // The spinner takes the check and the cross's place.
+    expect(document.querySelector('[data-slot="inline-edit-actions"]')).toBeNull()
     // Escape and Enter wait for the save.
     await user.keyboard('{Escape}{Enter}')
     expect(save.onSave).toHaveBeenCalledTimes(1)
@@ -312,9 +407,9 @@ describe('InlineEdit', () => {
     expect(editor().getAttribute('aria-invalid')).toBe('true')
   })
 
-  it('a blur-save that fails stays open without taking focus', async () => {
+  it('submitOnBlur: a blur-save that fails stays open without taking focus', async () => {
     const save = held()
-    const { user } = setup({ onSave: save.onSave })
+    const { user } = setup({ onSave: save.onSave, submitOnBlur: true })
     await user.click(trigger())
     await user.type(editor(), '!')
     const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })

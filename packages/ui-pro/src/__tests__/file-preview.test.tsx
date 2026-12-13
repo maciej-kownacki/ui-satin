@@ -83,6 +83,37 @@ describe('FilePreview', () => {
     expect(document.activeElement).toBe(opener)
   })
 
+  it('over the viewport locks the page while open and frees it after Close', async () => {
+    const { user } = renderWithSatin(<Harness />)
+    await user.click(screen.getByRole('button', { name: /Launch slide\.jpg/ }))
+    expect(document.body.hasAttribute('data-scroll-locked')).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.hasAttribute('data-scroll-locked')).toBe(false)
+    expect(document.body.style.pointerEvents).toBe('')
+  })
+
+  it('inside a container never locks the page: it scrolls and takes clicks, and the preview stays open', async () => {
+    const box = document.createElement('div')
+    document.body.append(box)
+    const { user } = renderWithSatin(
+      <>
+        <Harness container={box} />
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+    await user.click(screen.getByRole('button', { name: /Launch slide\.jpg/ }))
+    const dialog = screen.getByRole('dialog')
+    expect(box.contains(dialog)).toBe(true)
+    expect(document.body.hasAttribute('data-scroll-locked')).toBe(false)
+    expect(document.body.style.pointerEvents).toBe('')
+    await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    box.remove()
+  })
+
   it('moves between files with ← and →, and stops at the ends', async () => {
     const onIndexChange = vi.fn()
     const { user } = renderWithSatin(<Harness startOpen onIndexChange={onIndexChange} />)

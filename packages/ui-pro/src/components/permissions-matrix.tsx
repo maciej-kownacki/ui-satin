@@ -48,7 +48,7 @@ export const permissionsMatrixLabels = {
   permissionsMatrixMembers: (count: number): string => `${count} ${count === 1 ? 'member' : 'members'}`,
   /** A cell's checkbox: "Manager: Delete projects". */
   permissionsMatrixCell: (role: string, permission: string): string => `${role}: ${permission}`,
-  /** A group's summary per role: "3 of 5". */
+  /** A group's summary per role, read to screen readers only: "3 of 5". */
   permissionsMatrixGroupSummary: (granted: number, total: number): string => `${granted} of ${total}`,
   /** Why a cell is on: another permission needs it. */
   permissionsMatrixIncludedWith: (permissions: string[]): string => `Included with ${listOf(permissions)}`,
@@ -115,6 +115,8 @@ export interface PermissionGroup {
   id: string
   /** "Billing". */
   label: string
+  /** What the group is about, drawn 16px and muted before its label: a card for Billing. */
+  icon?: React.ReactNode
   permissions: Permission[]
 }
 
@@ -168,7 +170,12 @@ const ROLE_COLUMN = 112
 
 type Item = { kind: 'group'; group: PermissionGroup } | { kind: 'permission'; group: PermissionGroup; permission: Permission }
 type Status = { state: 'idle' | 'saving' | 'saved' } | { state: 'error'; message?: string }
-type Cell = { on: boolean; locked?: boolean; implied?: boolean; reason?: string }
+type Cell = {
+  on: boolean
+  locked?: boolean
+  implied?: boolean
+  reason?: string
+}
 
 export function PermissionsMatrix({
   roles,
@@ -370,7 +377,10 @@ export function PermissionsMatrix({
 
   /* focus: one cell at a time (APG Grid), as in Data grid. Row 0 is the header. */
   const [active, setActive] = React.useState({ row: 0, col: 0 })
-  const act = { row: clamp(active.row, 0, count), col: clamp(active.col, 0, colCount - 1) }
+  const act = {
+    row: clamp(active.row, 0, count),
+    col: clamp(active.col, 0, colCount - 1),
+  }
   const focusRequest = React.useRef(false)
   const tabFor = (row: number, col: number) => (act.row === row && act.col === col ? 0 : -1)
   const moveTo = (row: number, col: number) => {
@@ -409,7 +419,10 @@ export function PermissionsMatrix({
     const el = viewportRef.current
     if (!el) return
     const measure = () => {
-      const next = { top: headRef.current?.offsetHeight ?? 0, start: cornerRef.current?.offsetWidth ?? 0 }
+      const next = {
+        top: headRef.current?.offsetHeight ?? 0,
+        start: cornerRef.current?.offsetWidth ?? 0,
+      }
       setSticky((s) => (s.top === next.top && s.start === next.start ? s : next))
       updateEdges()
     }
@@ -512,7 +525,11 @@ export function PermissionsMatrix({
     return id
   }
 
-  const pinned = { 'data-pinned': 'start', 'data-pinned-edge': 'start', style: { insetInlineStart: 0 } } as const
+  const pinned = {
+    'data-pinned': 'start',
+    'data-pinned-edge': 'start',
+    style: { insetInlineStart: 0 },
+  } as const
   const template = `minmax(var(--satin-permissions-matrix-first), var(--satin-permissions-matrix-first-max)) repeat(${roles.length}, ${ROLE_COLUMN}px)`
 
   const header = (
@@ -576,6 +593,11 @@ export function PermissionsMatrix({
             >
               <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
+            {group.icon && (
+              <span aria-hidden className="grid size-4 shrink-0 place-items-center text-text-muted [&_svg]:size-4 [&_svg]:[stroke-width:1.875]">
+                {group.icon}
+              </span>
+            )}
             <span className="truncate">{group.label}</span>
           </button>
         </div>
@@ -586,12 +608,15 @@ export function PermissionsMatrix({
             aria-colindex={j + 2}
             data-pos={`${r}:${j + 1}`}
             tabIndex={tabFor(r, j + 1)}
-            className="satin-data-grid-cell justify-center text-sm text-text-muted tabular-nums"
+            className="satin-data-grid-cell justify-center"
           >
-            {labels.permissionsMatrixGroupSummary(
-              group.permissions.filter((p) => draft.has(keyOf(p.id, role.id))).length,
-              group.permissions.length,
-            )}
+            {/* Not shown: the rows say it. Screen readers still hear "3 of 5" on the cell. */}
+            <span className="sr-only">
+              {labels.permissionsMatrixGroupSummary(
+                group.permissions.filter((p) => draft.has(keyOf(p.id, role.id))).length,
+                group.permissions.length,
+              )}
+            </span>
           </div>
         ))}
       </div>
@@ -672,7 +697,7 @@ export function PermissionsMatrix({
             </Tooltip>
             {/* 8px clear of the box, so the focus ring never touches it. The focus ring's colour: 3:1 on every surface, Dark too. */}
             {isChanged && (
-              <span aria-hidden data-slot="permissions-matrix-dot" className="absolute start-1/2 top-1/2 ms-4 size-1.5 -translate-y-1/2 rounded-full bg-action-focus-ring" />
+              <span aria-hidden data-slot="permissions-matrix-dot" className="absolute start-1/2 top-1/2 ms-4 size-1.5 -translate-y-1/2 rounded-full bg-text-muted" />
             )}
           </div>
         )
@@ -710,7 +735,10 @@ export function PermissionsMatrix({
           data-slot="permissions-matrix-viewport"
           onScroll={updateEdges}
           className="min-h-0 flex-1 overflow-auto overscroll-contain"
-          style={{ scrollPaddingTop: sticky.top, scrollPaddingInlineStart: sticky.start }}
+          style={{
+            scrollPaddingTop: sticky.top,
+            scrollPaddingInlineStart: sticky.start,
+          }}
         >
           <div
             ref={gridRef}

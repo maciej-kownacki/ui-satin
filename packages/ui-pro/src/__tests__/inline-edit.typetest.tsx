@@ -26,7 +26,7 @@ export function Controlled() {
       validate={(v) => (Number.isFinite(Number(v)) ? undefined : 'Enter an amount')}
       format={(v) => `$${v}`}
       inputMode="decimal"
-      submitOnBlur={false}
+      submitOnBlur
     />
   )
 }

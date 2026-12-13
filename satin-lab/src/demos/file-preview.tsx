@@ -135,10 +135,13 @@ function Preview() {
             <span className="font-medium text-text-default">Theo Park</span> attached 4 files
           </span>
         </div>
-        <AttachmentGroup>
+        {/* Two cards a row across the ticket, each half of it; one a row under 352px, where a half would cut the names short. */}
+        <div className="@container">
+          <AttachmentGroup className="grid max-w-none grid-cols-1 gap-2 @min-[22rem]:grid-cols-2">
           {FILES.map((file, i) => (
             <Attachment
               key={file.id}
+              className="w-full"
               name={file.name}
               meta={metaFor(file)}
               icon={iconFor(file)}
@@ -148,7 +151,8 @@ function Preview() {
               }}
             />
           ))}
-        </AttachmentGroup>
+          </AttachmentGroup>
+        </div>
       </article>
       <FilePreview
         files={FILES}
