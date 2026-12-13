@@ -20,8 +20,8 @@ import { cn } from '@uisatin/ui/lib/utils'
  *   selects or checks, `*` opens every folder beside the focused one, and typing a name moves to it.
  * - Folders mount their rows the first time they open and fold with Free's `.satin-expand`
  *   (`inert` while folded). Folding a folder with focus inside moves focus onto the folder.
- * - Look: menu-row height, 16px indent per level, a guide line in border/default under each open
- *   folder's chevron (`guides`), hover and selected fills as in menus, the focus ring inside the row.
+ * - Look: menu-row height, 16px indent per level, a guide line under each open folder's chevron
+ *   (`guides`): border/strong at the deepest open level, border/subtle behind it, hover and selected fills as in menus, the focus ring inside the row.
  *
  * Name it with `aria-label` or `aria-labelledby`. Other props, `ref` included, go to the tree's `ul`.
  */
@@ -396,7 +396,13 @@ export function TreeView(props: TreeViewProps) {
                   {guides && (
                     // Under this folder's chevron, centred on it: 16px wide at its 16px × level.
                     <span aria-hidden className="pointer-events-none absolute inset-y-0 flex w-4 justify-center" style={{ insetInlineStart: (level - 1) * 16 + 8 }}>
-                      <span className="w-(--border-width-default) bg-border-default" />
+                      {/* The deepest open level's line leads (border/strong); a folder with an open
+                          folder inside steps back to border/subtle, so the eye follows the innermost one. */}
+                      <span
+                        data-slot="tree-view-guide"
+                        data-deepest={node.children!.some((c) => isFolder(c) && expanded.has(c.id)) ? undefined : ''}
+                        className="w-(--border-width-default) bg-border-subtle transition-colors duration-(--duration-fast) ease-(--ease-out) data-[deepest]:bg-border-strong"
+                      />
                     </span>
                   )}
                   <ul role="group" className="m-0 list-none p-0">

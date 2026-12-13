@@ -364,6 +364,14 @@ describe('TreeView', () => {
     expect(item('packages').querySelector('span[aria-hidden].absolute')).toBeNull()
   })
 
+  it('leads with the deepest open level’s guide and steps the ones behind it back', () => {
+    setup({ defaultExpanded: ['packages', 'src', 'lab'] })
+    const guide = (name: string) => item(name).querySelector('[data-slot="tree-view-guide"]')!
+    expect(guide('packages').hasAttribute('data-deepest')).toBe(false)
+    expect(guide('src').hasAttribute('data-deepest')).toBe(true)
+    expect(guide('satin-lab').hasAttribute('data-deepest')).toBe(true)
+  })
+
   it.each(['light', 'dark'] as const)('has no axe violations in %s, single', async (theme) => {
     renderWithSatin(<TreeView aria-label="Files" items={ITEMS} defaultExpanded={['packages', 'src']} defaultSelected="button" />, { theme })
     await expectNoAxeViolations()
