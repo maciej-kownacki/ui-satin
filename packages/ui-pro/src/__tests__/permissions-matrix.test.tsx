@@ -280,11 +280,11 @@ describe('PermissionsMatrix', () => {
     expect(box('Admin: Change plan').getAttribute('data-state')).toBe('checked')
   })
 
-  it('marks an unsaved cell with a neutral dot', async () => {
+  it('marks an unsaved cell with a dot in the focus ring’s colour', async () => {
     const { user } = renderMatrix()
     await user.click(box('Manager: Delete projects'))
     const dot = box('Manager: Delete projects').closest('[role="gridcell"]')!.querySelector('[data-slot="permissions-matrix-dot"]')!
-    expect(dot.className).toContain('bg-text-muted')
+    expect(dot.className).toContain('bg-action-focus-ring')
   })
 
   it('locks a base that a locked grant needs, and a grant whose base is locked off', () => {
