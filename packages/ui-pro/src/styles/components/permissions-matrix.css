@@ -1,0 +1,52 @@
+/*
+ * Permissions matrix (components/permissions-matrix.tsx), on Data grid's rows and cells
+ * (data-grid.css). Group rows take the header's fill and don't hover. A locked cell's box looks
+ * disabled while it keeps its focus (aria-disabled); an implied one (granted because another
+ * permission needs it) is the soft brand box, still a control. Rows a group shows as it opens
+ * fade in (Grouped table's keyframes, opacity only); Satin's reduced-motion rule (motion.css)
+ * cuts it. Below `sm` the first column narrows to 140px, so a role column shows beside it on a
+ * phone, and the permission's name and description ellipse (the row header still reads them in
+ * full, and a Tooltip shows them).
+ */
+.satin-permissions-matrix {
+  --satin-permissions-matrix-first: 260px;
+  --satin-permissions-matrix-first-max: 1fr;
+}
+@media (width < 40rem) {
+  .satin-permissions-matrix {
+    --satin-permissions-matrix-first: 140px;
+    --satin-permissions-matrix-first-max: 140px;
+  }
+  [data-slot='permissions-matrix-label'] {
+    min-width: 0;
+  }
+  [data-slot='permissions-matrix-label'] > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.satin-permissions-matrix-group {
+  background-color: var(--component-table-header);
+}
+.satin-permissions-matrix [data-enter] {
+  animation: satin-table-pro-enter var(--duration-base) var(--ease-out);
+}
+
+.satin-permissions-matrix .satin-checkbox[aria-disabled='true'] {
+  cursor: not-allowed;
+  border-color: var(--border-default);
+  background: var(--bg-muted);
+  box-shadow: none;
+}
+.satin-permissions-matrix .satin-checkbox[aria-disabled='true'][data-state='checked'] {
+  border-color: transparent;
+  background: var(--bg-pressed);
+  color: var(--text-muted);
+}
+.satin-permissions-matrix .satin-checkbox[data-implied] {
+  border-color: var(--status-brand-border);
+  background: var(--status-brand-bg);
+  color: var(--status-brand-fg);
+  box-shadow: none;
+}

@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import PermissionsMatrixDemo, { options } from '../../demos/permissions-matrix'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="permissions-matrix">
+  <DocSection item={page('permissions-matrix')} api={api['permissions-matrix']}>
+    <PermissionsMatrixDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

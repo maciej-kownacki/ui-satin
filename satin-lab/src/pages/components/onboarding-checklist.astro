@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import OnboardingChecklistDemo, { options } from '../../demos/onboarding-checklist'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="onboarding-checklist">
+  <DocSection item={page('onboarding-checklist')} api={api['onboarding-checklist']}>
+    <OnboardingChecklistDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

@@ -1,0 +1,65 @@
+/*
+ * Inline edit: the text at rest (a button) and the editor (a bare input or textarea) are one box,
+ * `.satin-inline-edit-field`, so switching between them changes nothing that lays anything out:
+ * same font (inherited), padding and radius, and the edge is a box-shadow, never a border. The
+ * box reaches 6px past the text on each side and 2px above and below (negative margins on
+ * `.satin-inline-edit-box`), so the text sits where it would without the component. The end
+ * padding keeps room for the pencil, the spinner and the saved check, all in one slot. Layout that
+ * Free's utilities already cover lives in the component's classes.
+ *
+ * Editing: bg/field inside a border-width/strong edge, its colour in `--satin-inline-edit-edge`: border/default,
+ * border/focus with a 1px ring when focused (2px in all, as on Free's fields), or
+ * action/destructive/bg when invalid. The saved check is Kanban's changed flash (kanban-board.css):
+ * in over 150 ms, a second's hold, out over 250 ms, opacity only (MOTION.md rule 3); under reduced
+ * motion it doesn't show.
+ */
+.satin-inline-edit-box {
+  margin: -2px -6px;
+}
+.satin-inline-edit-field {
+  box-sizing: border-box;
+  padding-inline-end: 26px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  transition-property: background-color, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+}
+
+/* The editor. */
+.satin-inline-edit-field:is(input, textarea) {
+  --satin-inline-edit-edge: var(--border-default);
+  background: var(--bg-field);
+  box-shadow:
+    inset 0 0 0 var(--border-width-strong) var(--satin-inline-edit-edge),
+    0 0 0 var(--satin-inline-edit-ring, 0) var(--satin-inline-edit-edge);
+  outline: none;
+}
+.satin-inline-edit-field:focus {
+  --satin-inline-edit-edge: var(--border-focus);
+  --satin-inline-edit-ring: 1px;
+}
+.satin-inline-edit-field[aria-invalid='true'] {
+  --satin-inline-edit-edge: var(--action-destructive-bg);
+}
+input.satin-inline-edit-field {
+  height: calc(1lh + 4px);
+}
+
+/* The end slot: centred on a single line (utilities), on the first line of multiline text. */
+[data-multiline] > .satin-inline-edit-box > .satin-inline-edit-end {
+  top: 2px;
+  translate: 0 calc((1lh - 14px) / 2);
+}
+.satin-inline-edit-pencil {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.satin-inline-edit-box:hover .satin-inline-edit-pencil,
+.satin-inline-edit-field:focus-visible + * .satin-inline-edit-pencil {
+  opacity: 1;
+}
+.satin-inline-edit-saved {
+  opacity: 0;
+  animation: satin-kanban-changed 1400ms;
+}

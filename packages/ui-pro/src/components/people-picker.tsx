@@ -28,6 +28,15 @@ import type { SelectGroup, SelectOption } from '@uisatin/ui/select'
  * - `maxChips` folds the chips after that many into a "+N" chip; pressing it shows them all.
  * - A `disabled` person is listed but can't be picked; say why in `role` ("On leave").
  * - Removing a chip moves focus to the chip that takes its place, or to the field.
+ * - `allowEmails` takes addresses as well as people. A query with an `@` (one address, or a list
+ *   split by commas, semicolons or new lines) ends the list with an `Add “…”` row; text without
+ *   an `@` ("Kowalski, Jan") is a search, typed or pasted. Picking the row adds each
+ *   address as a person made by `emailPerson` (`isEmailPerson` tells them apart), or the listed
+ *   person whose `email` it is. With `multiple`, pasting a list adds all of it at once ("Ann
+ *   <ann@acme.com>, bo@acme.com" works too) and says how many were added. An address that isn't
+ *   valid is still added, as a red chip read as "…, not a valid email address", with `invalid` set,
+ *   so the app can block sending until it's fixed or removed.
+ * - `chipAdornment(person)` draws something after a chip's name, such as an "External" badge.
  *
  * `value` holds the picked people themselves, not their ids, so chips keep their names and faces
  * whatever the search shows. Every other Combobox prop (label, hint, error, `footer`, size, open
@@ -53,6 +62,14 @@ export const peoplePickerLabels = {
   noPeopleFound: (query: string) => (query ? `No one matches “${query}”` : 'No people to show'),
   /** Shown when `search` fails. */
   peopleSearchFailed: 'Couldn’t search. Type again to retry.',
+  /** With `allowEmails`, the row that adds what was typed: the addresses found in it. */
+  addEmails: (addresses: string[]): string =>
+    addresses.length === 1 ? `Add “${addresses[0]}”` : `Add ${addresses.length} email addresses`,
+  /** Read after an address chip that isn't a valid email address. */
+  invalidEmail: 'not a valid email address',
+  /** Read out after a pasted or typed list is added: how many, and how many of them aren't valid. */
+  emailsAdded: (added: number, invalid: number): string =>
+    `Added ${added === 1 ? '1 person' : `${added} people`}.${invalid ? ` ${invalid === 1 ? '1 address isn’t' : `${invalid} addresses aren’t`} valid.` : ''}`,
 }
 
 type PeoplePickerLabels = typeof peoplePickerLabels
@@ -79,6 +96,8 @@ export interface Person {
   tone?: AvatarTone
   /** Listed but can't be picked. Say why in `role`. */
   disabled?: boolean
+  /** Set by the picker on an address typed with `allowEmails` that isn't a valid email address. */
+  invalid?: boolean
 }
 
 export interface PeopleGroup {
@@ -126,6 +145,13 @@ export interface PeoplePickerProps
   onValueChange?: (people: Person[]) => void
   /** With `multiple`: chips shown before the rest fold into a "+N" chip. All of them by default. */
   maxChips?: number
+  /**
+   * Takes email addresses too, typed or (with `multiple`) pasted as a list. Each becomes a person
+   * from `emailPerson`, or the listed person with that `email`; invalid ones are flagged.
+   */
+  allowEmails?: boolean
+  /** Drawn after a chip's name (with `multiple`), e.g. an "External" badge. Its text is read with the name. */
+  chipAdornment?: (person: Person) => React.ReactNode
 }
 
 /* ---------- people ---------- */
@@ -133,7 +159,8 @@ export interface PeoplePickerProps
 /** Initials avatars rotate through the hues; red is left out, so no one reads as an error. */
 const TONES: AvatarTone[] = ['sky', 'green', 'amber', 'fuchsia', 'plum', 'brand']
 
-const toneOf = (person: Person): AvatarTone => {
+/** A person's initials avatar tone: their own `tone`, else one picked from the id, so it never changes. */
+export const personTone = (person: Person): AvatarTone => {
   if (person.tone) return person.tone
   let hash = 0
   for (const ch of person.id) hash = (hash * 31 + ch.codePointAt(0)!) | 0
@@ -161,6 +188,42 @@ const matchesPerson = (person: Person, query: string) => {
   return !q || [person.name, person.role, person.email].some((field) => field != null && fold(field).includes(q))
 }
 
+/* ---------- email addresses ---------- */
+
+const EMAIL_ID = 'email:'
+const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/
+
+/** True for a valid-looking email address: something@domain.tld. */
+export const isEmailAddress = (text: string) => EMAIL.test(text.trim())
+
+/** The person an address typed into the picker becomes: its id is "email:" and the address, lower case. */
+export const emailPerson = (address: string): Person => {
+  const email = address.trim()
+  return { id: `${EMAIL_ID}${email.toLowerCase()}`, name: email, email, ...(isEmailAddress(email) ? {} : { invalid: true }) }
+}
+
+/** True for a person made from a typed or pasted address rather than picked from the list. */
+export const isEmailPerson = (person: Person) => person.id.startsWith(EMAIL_ID)
+
+/**
+ * The addresses in typed or pasted text: split by commas, semicolons and new lines, "Name
+ * <address>" read as the address, spaces splitting only pieces that hold an `@`. Each once.
+ */
+export const parseEmails = (text: string): string[] => {
+  const found: string[] = []
+  for (const raw of text.split(/[,;\n\r]+/)) {
+    const piece = raw.trim()
+    if (!piece) continue
+    const angled = piece.match(/<([^<>]*)>/)
+    const tokens = angled ? [angled[1].trim()] : piece.includes('@') ? piece.split(/\s+/) : [piece]
+    for (const token of tokens) {
+      const t = token.replace(/^mailto:/i, '').trim()
+      if (t && !found.some((f) => f.toLowerCase() === t.toLowerCase())) found.push(t)
+    }
+  }
+  return found
+}
+
 const isGroups = (list: Person[] | PeopleGroup[]): list is PeopleGroup[] => list.length > 0 && 'people' in list[0]
 
 type Section = { label?: string; people: Person[] }
@@ -182,16 +245,19 @@ function PersonAvatar({ person, size }: { person: Person; size: 16 | 20 }) {
   }
   const initials = initialsOf(person.name)
   return size === 16 ? (
-    <ChipAvatar initials={initials} tone={toneOf(person)} />
+    <ChipAvatar initials={initials} tone={personTone(person)} />
   ) : (
-    <Avatar aria-hidden initials={initials} tone={toneOf(person)} size={20} />
+    <Avatar aria-hidden initials={initials} tone={personTone(person)} size={20} />
   )
 }
+
+/** What follows the name: the role, else the email (not for an address, which is the name). */
+const detailOf = (person: Person) => person.role ?? (isEmailPerson(person) ? undefined : person.email)
 
 const toOption = (person: Person): SelectOption => ({
   value: person.id,
   label: person.name,
-  description: person.role ?? person.email,
+  description: detailOf(person),
   disabled: person.disabled,
   // The field's leading icon when one person is picked.
   icon: <PersonAvatar person={person} size={16} />,
@@ -213,6 +279,8 @@ export function PeoplePicker({
   onValueChange,
   multiple = false,
   maxChips,
+  allowEmails = false,
+  chipAdornment,
   placeholder,
   searchPlaceholder,
   emptyText,
@@ -309,8 +377,89 @@ export function PeoplePicker({
     options: s.people.map(toOption),
   }))
 
-  const byId = new Map<string, Person>()
+  // People made from typed addresses, and the lists of them a typed list adds in one pick. Refs,
+  // not state: Combobox picks the new option in the same turn it is made, before this renders.
+  const created = React.useRef(new Map<string, Person>())
+  const batches = React.useRef(new Map<string, Person[]>())
+  const byId = new Map<string, Person>(created.current)
   for (const p of [...listed, ...picked]) byId.set(p.id, p)
+
+  /* Email addresses: typed (the Add row) or pasted as a list. */
+  const [announcement, setAnnouncement] = React.useState('')
+  const known = () => {
+    const all = [...sectionsOf(groups ?? people), ...sectionsOf(results), { people: recent ?? [] }, { people: picked }].flatMap((s) => s.people)
+    const byEmail = new Map<string, Person>()
+    for (const p of all) if (p.email) byEmail.set(p.email.toLowerCase(), p)
+    return byEmail
+  }
+  /** The people a list of addresses stands for, not picked yet, each once. */
+  const resolve = (addresses: string[]) => {
+    const byEmail = known()
+    const taken = new Set(picked.map((p) => p.id))
+    const out: Person[] = []
+    for (const address of addresses) {
+      const person = byEmail.get(address.toLowerCase()) ?? emailPerson(address)
+      if (taken.has(person.id) || person.disabled) continue
+      taken.add(person.id)
+      if (isEmailPerson(person)) created.current.set(person.id, person)
+      out.push(person)
+    }
+    return out
+  }
+  // Emptied after a while, so the same message can be read out again.
+  React.useEffect(() => {
+    if (!announcement) return
+    const timer = setTimeout(() => setAnnouncement(''), 5000)
+    return () => clearTimeout(timer)
+  }, [announcement])
+  const announce = (added: Person[]) => setAnnouncement(labels.emailsAdded(added.length, added.filter((p) => p.invalid).length))
+  // Text is a list of addresses only once it holds an `@`: "Kowalski, Jan" is a search for a name.
+  const typedEmails = allowEmails && query.includes('@') ? parseEmails(query) : []
+  // One address that is a listed person's own: their row is right there, so no Add row.
+  const ownRow = typedEmails.length === 1 && listed.some((p) => p.email?.toLowerCase() === typedEmails[0].toLowerCase())
+  const offerEmails = typedEmails.length > 0 && !ownRow
+  const addEmails = (q: string): SelectOption => {
+    const addresses = parseEmails(q)
+    const found = resolve(multiple ? addresses : addresses.slice(0, 1))
+    if (found.length > 1) announce(found)
+    if (found.length === 1) return toOption(found[0])
+    if (found.length === 0) {
+      // All of them are picked already: the first one's option leaves the picks as they are.
+      const first = known().get(addresses[0].toLowerCase()) ?? emailPerson(addresses[0])
+      return toOption(first)
+    }
+    const key = `${EMAIL_ID}list:${found.map((p) => p.id).join(',')}`
+    batches.current.set(key, found)
+    return { value: key, label: found.map((p) => p.name).join(', ') }
+  }
+  const onPaste = (event: React.ClipboardEvent) => {
+    if (!allowEmails || !multiple) return
+    const text = event.clipboardData.getData('text/plain')
+    // Without an `@` it's a name to search for, not a list.
+    if (!text.includes('@')) return
+    const addresses = parseEmails(text)
+    // One plain word or address goes into the query as typed; a list is added at once.
+    if (addresses.length < 2 && !/[,;\n<]/.test(text.trim())) return
+    if (addresses.length === 0) return
+    event.preventDefault()
+    const found = resolve(addresses)
+    if (found.length) commit([...picked, ...found])
+    announce(found)
+  }
+  /** Combobox's picks back into people: a typed list's key stands for all of its people. */
+  const toPeople = (ids: string[]) => {
+    const out: Person[] = []
+    const seen = new Set<string>()
+    for (const id of ids) {
+      for (const p of batches.current.get(id) ?? [byId.get(id) ?? created.current.get(id)]) {
+        if (p && !seen.has(p.id)) {
+          seen.add(p.id)
+          out.push(p)
+        }
+      }
+    }
+    return out
+  }
 
   /* Chips: folded after maxChips; focus follows a removal or the reveal. */
   const [expanded, setExpanded] = React.useState(false)
@@ -336,7 +485,8 @@ export function PeoplePicker({
   }
 
   return (
-    <div ref={rootRef} data-slot="people-picker" className={wrapperClassName}>
+    // The query field is portaled, but React's paste event still bubbles up here.
+    <div ref={rootRef} data-slot="people-picker" className={wrapperClassName} onPasteCapture={onPaste}>
       <Combobox
         {...props}
         multiple={multiple}
@@ -352,10 +502,14 @@ export function PeoplePicker({
         searchPlaceholder={searchPlaceholder ?? labels.searchPeople}
         value={picked.map((p) => p.id)}
         selectedOptions={picked.map(toOption)}
-        onValueChange={(ids) => commit(ids.map((id) => byId.get(id)).filter((p): p is Person => p != null))}
+        onValueChange={(ids) => commit(toPeople(ids))}
+        creatable={offerEmails ? { label: (q) => labels.addEmails(parseEmails(q)) } : false}
+        onCreate={addEmails}
         renderOption={(option, { selected }) => {
-          const person = byId.get(option.value)!
-          const detail = person.role ?? person.email
+          const person = byId.get(option.value)
+          // A typed list Combobox keeps listing after adding it.
+          if (!person) return <MenuItemContent layout="inline" label={option.label} selected={selected} />
+          const detail = detailOf(person)
           return (
             <MenuItemContent
               icon={<PersonAvatar person={person} size={20} />}
@@ -383,20 +537,27 @@ export function PeoplePicker({
                 const hidden = all.length - chips.length
                 return (
                   <>
-                    {chips.map((person, i) => (
-                      <Chip
-                        key={person.id}
-                        size="sm"
-                        variant="outline"
-                        avatar={<PersonAvatar person={person} size={16} />}
-                        disabled={disabled}
-                        removeLabel={labels.removeItem(person.name)}
-                        onRemove={() => removePerson(person.id, i)}
-                        className="relative"
-                      >
-                        {person.name}
-                      </Chip>
-                    ))}
+                    {chips.map((person, i) => {
+                      const adornment = chipAdornment?.(person)
+                      return (
+                        <Chip
+                          key={person.id}
+                          size="sm"
+                          variant="outline"
+                          tone={person.invalid ? 'red' : 'neutral'}
+                          data-invalid={person.invalid || undefined}
+                          avatar={<PersonAvatar person={person} size={16} />}
+                          disabled={disabled}
+                          removeLabel={labels.removeItem(person.name)}
+                          onRemove={() => removePerson(person.id, i)}
+                          className="relative"
+                        >
+                          {person.name}
+                          {person.invalid && <span className="sr-only">, {labels.invalidEmail}</span>}
+                          {adornment != null && adornment !== false && <span className="inline-flex ps-1.5">{adornment}</span>}
+                        </Chip>
+                      )
+                    })}
                     {hidden > 0 && (
                       <Chip
                         size="sm"
@@ -418,6 +579,11 @@ export function PeoplePicker({
             : undefined
         }
       />
+      {allowEmails && (
+        <span role="status" className="sr-only">
+          {announcement}
+        </span>
+      )}
     </div>
   )
 }

@@ -3040,6 +3040,40 @@
       ]
     },
     {
+      "name": "file-preview",
+      "type": "registry:ui",
+      "title": "File preview",
+      "description": "An attachment opened in place: zoom and pan a picture, scroll a document page by page, flip through the rest and download.",
+      "dependencies": [
+        "iconoir-react@^7.12.2",
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/attachment.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dialog.json",
+        "https://uisatin.dev/r/file-upload.json",
+        "https://uisatin.dev/r/kbd.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/spinner.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "File preview docs: https://uisatin.dev/components/file-preview",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/file-preview.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "filter-bar",
       "type": "registry:ui",
       "title": "Filter bar",
@@ -3099,6 +3133,33 @@
       "files": [
         {
           "path": "registry/satin/ui/funnel-chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "inline-edit",
+      "type": "registry:ui",
+      "title": "Inline edit",
+      "description": "A record’s title, amount or next step fixed where it is read, saved on Enter or blur, with errors and retry in place.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/spinner.json"
+      ],
+      "docs": "Inline edit docs: https://uisatin.dev/components/inline-edit",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/inline-edit.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3174,6 +3235,38 @@
       ]
     },
     {
+      "name": "onboarding-checklist",
+      "type": "registry:ui",
+      "title": "Onboarding checklist",
+      "description": "The few steps a new workspace takes to get useful, with progress, one step open at a time, a finish state, and a floating pill.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/accordion.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/card.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/progress.json"
+      ],
+      "docs": "Onboarding checklist docs: https://uisatin.dev/components/onboarding-checklist",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/onboarding-checklist.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "people-picker",
       "type": "registry:ui",
       "title": "People picker",
@@ -3198,6 +3291,68 @@
       "files": [
         {
           "path": "registry/satin/ui/people-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "permissions-matrix",
+      "type": "registry:ui",
+      "title": "Permissions matrix",
+      "description": "What each role in a workspace may do: permissions in groups down the side, roles across the top, locked and implied cells, and a save bar.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/checkbox.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Permissions matrix docs: https://uisatin.dev/components/permissions-matrix",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/permissions-matrix.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "pricing-table",
+      "type": "registry:ui",
+      "title": "Pricing table",
+      "description": "Plans side by side with a Monthly / Annual switch, seats, the current plan, and a comparison of every feature.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/card.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/number-input.json",
+        "https://uisatin.dev/r/rolling-number.json",
+        "https://uisatin.dev/r/segmented-control.json",
+        "https://uisatin.dev/r/select.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Pricing table docs: https://uisatin.dev/components/pricing-table",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/pricing-table.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3423,6 +3578,40 @@
       "files": [
         {
           "path": "registry/satin/ui/scheduler.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "share-dialog",
+      "type": "registry:ui",
+      "title": "Share dialog",
+      "description": "Shares a board or report: invite people or emails with a role, see who has access, set who else can open it and copy the link.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/avatar.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dialog.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/people-picker.json",
+        "https://uisatin.dev/r/select.json",
+        "https://uisatin.dev/r/textarea.json"
+      ],
+      "docs": "Share dialog docs: https://uisatin.dev/components/share-dialog",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/share-dialog.tsx",
           "type": "registry:ui"
         }
       ]
@@ -5025,6 +5214,21 @@
       ]
     },
     {
+      "name": "file-preview-demo",
+      "type": "registry:example",
+      "title": "File preview example",
+      "description": "The shortest use of File preview, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/file-preview.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/file-preview-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
       "name": "filter-bar-demo",
       "type": "registry:example",
       "title": "Filter bar example",
@@ -5050,6 +5254,21 @@
       "files": [
         {
           "path": "registry/satin/examples/funnel-chart-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "inline-edit-demo",
+      "type": "registry:example",
+      "title": "Inline edit example",
+      "description": "The shortest use of Inline edit, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/inline-edit.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/inline-edit-demo.tsx",
           "type": "registry:example"
         }
       ]
@@ -5085,6 +5304,21 @@
       ]
     },
     {
+      "name": "onboarding-checklist-demo",
+      "type": "registry:example",
+      "title": "Onboarding checklist example",
+      "description": "The shortest use of Onboarding checklist, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/onboarding-checklist.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/onboarding-checklist-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
       "name": "people-picker-demo",
       "type": "registry:example",
       "title": "People picker example",
@@ -5095,6 +5329,36 @@
       "files": [
         {
           "path": "registry/satin/examples/people-picker-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "permissions-matrix-demo",
+      "type": "registry:example",
+      "title": "Permissions matrix example",
+      "description": "The shortest use of Permissions matrix, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/permissions-matrix.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/permissions-matrix-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "pricing-table-demo",
+      "type": "registry:example",
+      "title": "Pricing table example",
+      "description": "The shortest use of Pricing table, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/pricing-table.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/pricing-table-demo.tsx",
           "type": "registry:example"
         }
       ]
@@ -5185,6 +5449,21 @@
       "files": [
         {
           "path": "registry/satin/examples/scheduler-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "share-dialog-demo",
+      "type": "registry:example",
+      "title": "Share dialog example",
+      "description": "The shortest use of Share dialog, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/share-dialog.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/share-dialog-demo.tsx",
           "type": "registry:example"
         }
       ]

@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import PricingTableDemo, { options } from '../../demos/pricing-table'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="pricing-table">
+  <DocSection item={page('pricing-table')} api={api['pricing-table']}>
+    <PricingTableDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

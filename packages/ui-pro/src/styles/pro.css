@@ -29,3 +29,7 @@
 @import "./components/notification-center.css";
 @import "./components/resizable.css";
 @import "./components/tree-view.css";
+@import "./components/inline-edit.css";
+@import "./components/permissions-matrix.css";
+@import "./components/pricing-table.css";
+@import "./components/onboarding-checklist.css";

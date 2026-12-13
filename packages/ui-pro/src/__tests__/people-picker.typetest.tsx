@@ -1,7 +1,7 @@
 /* Type test, never run: PeoplePicker's props (controlled and not), its sources, ref, and its words in SatinLabels. */
 import * as React from 'react'
 import { SatinLabels } from '@uisatin/ui/labels'
-import { PeoplePicker, type PeopleGroup, type Person } from '../components/people-picker'
+import { PeoplePicker, emailPerson, isEmailPerson, parseEmails, type PeopleGroup, type Person } from '../components/people-picker'
 
 const marta: Person = { id: 'marta', name: 'Marta Nowak', role: 'Hiring manager', tone: 'plum' }
 const ola: Person = { id: 'ola', name: 'Ola Wiśniewska', email: 'ola@example.com', avatar: '/ola.png', disabled: true }
@@ -39,6 +39,25 @@ export const searched = (
 // A search may answer with groups too.
 export const searchedGroups = <PeoplePicker aria-label="Owner" search={async () => teams} />
 
+// Addresses typed or pasted become people; a chip can carry an adornment.
+const typed: Person = emailPerson('dana@northwind.io')
+const flagged: boolean | undefined = typed.invalid
+const addresses: string[] = parseEmails('a@x.io, b@y.io')
+export const withEmails = (
+  <PeoplePicker
+    label="Invite"
+    multiple
+    allowEmails
+    people={[marta]}
+    defaultValue={[typed]}
+    chipAdornment={(person: Person) => (isEmailPerson(person) ? 'External' : null)}
+  />
+)
+export { flagged, addresses }
+
+// @ts-expect-error: allowEmails is a switch
+export const emailsString = <PeoplePicker people={[marta]} allowEmails="yes" />
+
 // @ts-expect-error: value holds people, not ids
 export const ids = <PeoplePicker people={[marta]} value={['marta']} />
 
@@ -47,7 +66,7 @@ export const options = <PeoplePicker people={[marta]} options={[]} />
 
 // Pro's words join SatinLabels: one provider for both packages, typed.
 export const translated = (
-  <SatinLabels labels={{ recentPeople: 'Ostatnie', searchPeople: 'Szukaj osób…', noPeopleFound: (q) => `Nikt nie pasuje do „${q}”`, removeItem: (n) => `Usuń ${n}` }}>
+  <SatinLabels labels={{ recentPeople: 'Ostatnie', searchPeople: 'Szukaj osób…', noPeopleFound: (q) => `Nikt nie pasuje do „${q}”`, addEmails: (a) => `Dodaj ${a.length}`, invalidEmail: 'nieprawidłowy adres', removeItem: (n) => `Usuń ${n}` }}>
     <Controlled />
   </SatinLabels>
 )

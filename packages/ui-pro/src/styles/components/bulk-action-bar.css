@@ -2,14 +2,17 @@
  * Bulk action bar (components/bulk-action-bar.tsx). It rises 8px and fades in over
  * --duration-slow and leaves the same way; hidden, it keeps its place and takes no pointer or
  * focus (the component sets inert). Satin's reduced-motion rule (motion.css) cuts both.
+ * Onboarding checklist's floating panel and pill cross-fade on the same rules.
  */
-.satin-bulk-action-bar {
+.satin-bulk-action-bar,
+.satin-onboarding-checklist-face {
   transition:
     opacity var(--duration-slow) var(--ease-out),
     transform var(--duration-slow) var(--ease-out),
     visibility 0s;
 }
-.satin-bulk-action-bar[data-state='closed'] {
+.satin-bulk-action-bar[data-state='closed'],
+.satin-onboarding-checklist-face[data-state='closed'] {
   opacity: 0;
   transform: translateY(8px);
   visibility: hidden;

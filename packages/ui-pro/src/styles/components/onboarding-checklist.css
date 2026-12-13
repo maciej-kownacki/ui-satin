@@ -1,0 +1,19 @@
+/*
+ * Onboarding checklist (components/onboarding-checklist.tsx). Floating, the panel and the pill
+ * cross-fade on the Bulk action bar's rules (bulk-action-bar.css, `.satin-onboarding-checklist-face`):
+ * the one leaving drops 8px, no width or height morph. The finish state's check draws in once;
+ * Satin's reduced-motion rule (motion.css) makes that instant. The floating panel's body may
+ * shrink under its max height, so the steps scroll inside it.
+ */
+.satin-onboarding-checklist-face > [data-slot='card-body'] {
+  min-height: 0;
+}
+.satin-onboarding-checklist-check {
+  stroke-dasharray: 1;
+  animation: satin-onboarding-check var(--duration-slow) var(--ease-out);
+}
+@keyframes satin-onboarding-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
