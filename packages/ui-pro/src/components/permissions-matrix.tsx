@@ -48,7 +48,7 @@ export const permissionsMatrixLabels = {
   permissionsMatrixMembers: (count: number): string => `${count} ${count === 1 ? 'member' : 'members'}`,
   /** A cell's checkbox: "Manager: Delete projects". */
   permissionsMatrixCell: (role: string, permission: string): string => `${role}: ${permission}`,
-  /** A group's summary per role: "3 of 5". */
+  /** A group's summary per role, read to screen readers only: "3 of 5". */
   permissionsMatrixGroupSummary: (granted: number, total: number): string => `${granted} of ${total}`,
   /** Why a cell is on: another permission needs it. */
   permissionsMatrixIncludedWith: (permissions: string[]): string => `Included with ${listOf(permissions)}`,
@@ -608,12 +608,15 @@ export function PermissionsMatrix({
             aria-colindex={j + 2}
             data-pos={`${r}:${j + 1}`}
             tabIndex={tabFor(r, j + 1)}
-            className="satin-data-grid-cell justify-center text-sm text-text-muted tabular-nums"
+            className="satin-data-grid-cell justify-center"
           >
-            {labels.permissionsMatrixGroupSummary(
-              group.permissions.filter((p) => draft.has(keyOf(p.id, role.id))).length,
-              group.permissions.length,
-            )}
+            {/* Not shown: the rows say it. Screen readers still hear "3 of 5" on the cell. */}
+            <span className="sr-only">
+              {labels.permissionsMatrixGroupSummary(
+                group.permissions.filter((p) => draft.has(keyOf(p.id, role.id))).length,
+                group.permissions.length,
+              )}
+            </span>
           </div>
         ))}
       </div>
@@ -694,7 +697,7 @@ export function PermissionsMatrix({
             </Tooltip>
             {/* 8px clear of the box, so the focus ring never touches it. The focus ring's colour: 3:1 on every surface, Dark too. */}
             {isChanged && (
-              <span aria-hidden data-slot="permissions-matrix-dot" className="absolute start-1/2 top-1/2 ms-4 size-1.5 -translate-y-1/2 rounded-full bg-action-focus-ring" />
+              <span aria-hidden data-slot="permissions-matrix-dot" className="absolute start-1/2 top-1/2 ms-4 size-1.5 -translate-y-1/2 rounded-full bg-text-muted" />
             )}
           </div>
         )

@@ -534,7 +534,6 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
-  'inline-edit',
 ])
 
 /**
