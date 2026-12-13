@@ -1019,4 +1019,42 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Enter', 'Space'], action: 'On Accept or Skip: decides the change and moves to the next pending one; on the last, finishes the review. On a step button: shows the previous or next change.' },
     ],
   },
+  resizable: {
+    summary:
+      'Each handle is a focusable `separator` (`aria-orientation` across the group\'s direction) named "Resize Navigation" after the panel before it (its `label`, else its `id`; `resizePanel` in SatinLabels, or the handle\'s own `label`). Its value is that panel\'s size in % of the group, with `aria-valuemin` (its folded size when collapsible, else its `minSize`) and `aria-valuemax`, both as far as the panel after the handle lets it go, so End lands on the maximum; and `aria-controls` points at it. Everything a drag does works from the keys too. A collapsed panel has `data-collapsed`, and is `inert` at size 0 so nothing hidden takes focus. The panels have no role of their own: give each a landmark or a heading inside (a `nav`, an `aside`).',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to the next handle, in page order.' },
+      { keys: ['←', '→'], action: 'Horizontal group: shrinks or grows the panel before the handle by 1% of the group; mirrored right to left. Shift: 10%.' },
+      { keys: ['↑', '↓'], action: 'Vertical group: shrinks or grows the panel above the handle by 1%. Shift: 10%.' },
+      { keys: ['Home', 'End'], action: 'Takes the panel before the handle to its minimum or its maximum (as far as the next panel allows).' },
+      { keys: ['Enter'], action: 'Folds the collapsible panel beside the handle (the one before it, else the one after), and opens it again at the size it had.' },
+    ],
+  },
+  'tree-view': {
+    summary:
+      'A WAI-ARIA `tree` named by its `aria-label` or `aria-labelledby`, of `treeitem`s with `aria-level`, `aria-setsize` and `aria-posinset`; a folder has `aria-expanded` and holds its rows in a `group`. Each row is named by its label and count only, not the rows inside it. The tree is one tab stop (roving tabindex), landing on the selected row or the last one focused. Single selection sets `aria-selected`; multiple sets `aria-checked` (`true`, `false` or `mixed`) on each row, whose checkbox is drawn only (no focus, hidden from screen readers), so there is no control inside a control. A folded folder\'s rows are `inert`, and folding a folder with focus inside moves focus onto it. Disabled rows are `aria-disabled`: reachable, not selectable. Checking a folder leaves its disabled rows as they are, so a folder with a disabled unchecked row stays `mixed`; that is by design, since the folder isn\'t all checked. The focus ring is drawn inside the focused row in `action/focus-ring`.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves into the tree, onto the selected or last focused row, and on out.' },
+      { keys: ['↑', '↓'], action: 'Moves to the row above or below.' },
+      { keys: ['→'], action: 'Opens a folded folder; on an open one, moves to its first row. Mirrored right to left.' },
+      { keys: ['←'], action: 'Folds an open folder; elsewhere, moves to the parent folder. Mirrored right to left.' },
+      { keys: ['Home', 'End'], action: 'Moves to the first or the last row on screen.' },
+      { keys: ['Space'], action: 'Selects the row, or checks and unchecks it (a folder with everything in it).' },
+      { keys: ['Enter'], action: 'Runs `onAction`; without it, opens or folds a folder, and selects (or checks) a file.' },
+      { keys: ['*'], action: 'Opens every folder at the focused row\'s level.' },
+      { keys: ['a–z'], action: 'Moves to the next row whose name starts with the letters typed.' },
+    ],
+  },
+  'permissions-matrix': {
+    summary:
+      'A `grid` named by `label` ("Permissions" by default), with `aria-rowcount` and `aria-colcount`. The header row holds a `columnheader` per role named with its member count ("Manager 5 members"; the description is its Tooltip); each permission row starts with a `rowheader` holding its name and description, and each group row with a button named by the group with `aria-expanded`, followed by a summary cell per role ("3 of 5"). Every cell is a Checkbox named "Manager: Delete projects". A changed cell is described as "Unsaved change" (the dot is hidden from screen readers), and the footer\'s text says how many there are. A locked cell is `aria-disabled` (cursor not-allowed) and stays focusable, its reason as its description and its Tooltip (on the box\'s keyboard focus too); a cell granted because another permission needs it is described "Included with Manage payment methods" and can still be unchecked. When a toggle grants or revokes another cell through `requires`, a polite `status` region says what changed and for which role; it also reads out "Changes saved", a failed save\'s message and "Changes discarded". Reset and Save changes stay focusable (`aria-disabled`) when there is nothing to do, so focus never drops after a save; Save is `aria-busy` while saving. Below `sm` the first column narrows to 140px and the permission\'s name and description ellipse; the row header still reads them whole, and a Tooltip shows them on hover and keyboard focus. The unsaved dot uses the focus ring\'s colour, 3:1 on the card in both themes. Rows a group shows fade in; under reduced motion they appear at once.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves into the grid, onto the last cell focused, then to Reset and Save changes. The grid is one tab stop.' },
+      { keys: ['←', '→', '↑', '↓'], action: 'Moves one cell, through column headers, row headers, group buttons and summaries; mirrored right to left. Focus scrolls clear of the sticky header and column.' },
+      { keys: ['Home', 'End'], action: 'The first or last cell of the row; with Ctrl or ⌘, the first or last cell of the grid.' },
+      { keys: ['Page Up', 'Page Down'], action: 'Moves about a screenful of rows up or down.' },
+      { keys: ['Space'], action: 'On a checkbox: grants or revokes, with what `requires` brings along. A locked cell doesn\'t change.' },
+      { keys: ['Enter', 'Space'], action: 'On a group\'s button: folds or opens the group; focus stays on the button.' },
+    ],
+  },
 }

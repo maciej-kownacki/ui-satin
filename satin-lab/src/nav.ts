@@ -363,6 +363,13 @@ export const allNav: NavGroup[] = [
       },
       { id: 'pagination', title: 'Pagination', href: '/components/pagination', description: 'Moves through a long list one page at a time.' },
       {
+        id: 'permissions-matrix',
+        title: 'Permissions matrix',
+        href: '/components/permissions-matrix',
+        description: 'What each role in a workspace may do: permissions in groups down the side, roles across the top, locked and implied cells, and a save bar.',
+        edition: 'pro',
+      },
+      {
         id: 'popover-group',
         title: 'Popover',
         href: '/components/popover',
@@ -382,6 +389,13 @@ export const allNav: NavGroup[] = [
       { id: 'progress', title: 'Progress', href: '/components/progress', description: 'Shows how far a task has got, or that it is still running.' },
       { id: 'radio', title: 'Radio', href: '/components/radio', description: 'Lets people pick exactly one option from a short list.' },
       { id: 'relative-time', title: 'Relative time', href: '/components/relative-time', description: 'When something happened, as "5 min ago" today and the clock time before, kept current.' },
+      {
+        id: 'resizable',
+        title: 'Resizable panels',
+        href: '/components/resizable',
+        description: 'Panels side by side or stacked, with handles to drag, fold a panel to a rail and double-click back to the start.',
+        edition: 'pro',
+      },
       {
         id: 'scheduler',
         title: 'Scheduler',
@@ -467,6 +481,13 @@ export const allNav: NavGroup[] = [
       { id: 'toggle', title: 'Toggle', href: '/components/toggle', description: 'A button that stays pressed to switch an option on or off.' },
       { id: 'toolbar', title: 'Toolbar', href: '/components/toolbar', description: 'A row of buttons and toggles that is one tab stop, moved through with the arrow keys.' },
       { id: 'tooltip', title: 'Tooltip', href: '/components/tooltip', description: 'Names an icon-only control and shows the shortcut that runs it.' },
+      {
+        id: 'tree-view',
+        title: 'Tree view',
+        href: '/components/tree-view',
+        description: 'Nested folders and files to open, fold and pick from, one row or several with checkboxes.',
+        edition: 'pro',
+      },
     ],
   },
 ]
@@ -479,6 +500,9 @@ export const allNav: NavGroup[] = [
 export const unreleased = new Set<string>([
   'scheduler',
   'events-card',
+  'resizable',
+  'tree-view',
+  'permissions-matrix',
 ])
 
 /**

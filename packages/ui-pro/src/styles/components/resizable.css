@@ -1,0 +1,44 @@
+/*
+ * Resizable panels' handle: a hairline in border/default at border-width/default, the panels'
+ * divider. Its 8px hit area (::after) is centred on the line and sits over the panels. The 2px
+ * bar (::before) is always laid out at its size and only fades: in after 150 ms of hover, so
+ * passing over doesn't flicker it, at once while dragging (data-active), and as the focus ring.
+ * Like Data grid's column handle and Chat widget's edge. Reduced motion: Free's global rule.
+ */
+/* The box (position, width, colour) is Tailwind classes Free already ships; the cursor is inline. */
+.satin-resizable-handle::before,
+.satin-resizable-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
+.satin-resizable-handle::before {
+  inset: 0 calc(50% - 1px);
+  background-color: var(--action-focus-ring);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+  pointer-events: none;
+}
+.satin-resizable-handle[data-direction='vertical']::after {
+  inset: -4px 0;
+}
+.satin-resizable-handle[data-direction='vertical']::before {
+  inset: calc(50% - 1px) 0;
+}
+.satin-resizable-handle:hover::before {
+  opacity: 1;
+  transition-delay: 150ms;
+}
+/* Focused, the bar is the ring; dragged, it shows without the hover's wait. */
+.satin-resizable-handle:focus-visible {
+  box-shadow: none;
+}
+.satin-resizable-handle:is(:focus-visible, [data-active])::before {
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* While a handle is dragged, the page shows the cursor it sets on <html> (and selects no text). */
+:root[data-satin-resizing] * {
+  cursor: inherit !important;
+}

@@ -8226,6 +8226,68 @@
       ]
     }
   },
+  "permissions-matrix": {
+    "PermissionsMatrix": {
+      "type": "PermissionsMatrixProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'>"
+      ],
+      "props": [
+        {
+          "name": "roles",
+          "type": "PermissionRole[]",
+          "required": true
+        },
+        {
+          "name": "groups",
+          "type": "PermissionGroup[]",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "PermissionGrants",
+          "required": false,
+          "description": "The saved grants, controlled. Update it in `onSave`."
+        },
+        {
+          "name": "defaultValue",
+          "type": "PermissionGrants",
+          "required": false,
+          "description": "The saved grants at first, uncontrolled."
+        },
+        {
+          "name": "locked",
+          "type": "PermissionLocks",
+          "required": false,
+          "description": "Cells that can't be changed, each with its reason."
+        },
+        {
+          "name": "onChange",
+          "type": "(draft: PermissionGrants) => void",
+          "required": false,
+          "description": "The draft after every toggle, Reset and save."
+        },
+        {
+          "name": "onSave",
+          "type": "(value: PermissionGrants) => void | Promise<void>",
+          "required": false,
+          "description": "Saves the draft. A promise keeps Save busy; a rejection shows its message. Without it, every toggle is saved at once."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The grid's name for screen readers. Default \"Permissions\"."
+        },
+        {
+          "name": "defaultCollapsedGroups",
+          "type": "string[]",
+          "required": false,
+          "description": "Groups folded at first."
+        }
+      ]
+    }
+  },
   "popover": {
     "Popover": {
       "type": "PopoverProps",
@@ -9163,6 +9225,112 @@
           "required": false,
           "default": "false",
           "description": "Past today, show the date before the clock time, for a list not grouped by day."
+        }
+      ]
+    }
+  },
+  "resizable": {
+    "ResizablePanelGroup": {
+      "type": "ResizablePanelGroupProps",
+      "extends": [
+        "React.ComponentProps<'div'>"
+      ],
+      "props": [
+        {
+          "name": "direction",
+          "type": "ResizableDirection",
+          "required": false,
+          "default": "'horizontal'",
+          "description": "Panels side by side (`horizontal`) or one over the other. @default 'horizontal'"
+        },
+        {
+          "name": "sizes",
+          "type": "ResizableSizes",
+          "required": false,
+          "description": "Controlled sizes, keyed by panel `id`; a panel missing here shows its `defaultSize`."
+        },
+        {
+          "name": "defaultSizes",
+          "type": "ResizableSizes",
+          "required": false,
+          "description": "Starting sizes keyed by panel `id`, over the panels' own `defaultSize` (sizes saved from an earlier visit)."
+        },
+        {
+          "name": "onSizesChange",
+          "type": "(sizes: ResizableSizes) => void",
+          "required": false,
+          "description": "Every panel's size after a drag ends, a key moves a handle or a double-click resets one."
+        }
+      ]
+    },
+    "ResizablePanel": {
+      "type": "ResizablePanelProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'id'>"
+      ],
+      "props": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "The panel's key in `sizes`, `defaultSizes` and `onSizesChange`. Not the element's DOM id."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "Names the panel for the handle after it: \"Resize Navigation\". Defaults to `id`."
+        },
+        {
+          "name": "defaultSize",
+          "type": "ResizableSize",
+          "required": true,
+          "description": "A share in % (`30`) or a fixed size (`'240px'`)."
+        },
+        {
+          "name": "minSize",
+          "type": "ResizableSize",
+          "required": false,
+          "description": "The least it can be dragged to, in % or px. @default 0"
+        },
+        {
+          "name": "maxSize",
+          "type": "ResizableSize",
+          "required": false,
+          "description": "The most it can be dragged to, in % or px."
+        },
+        {
+          "name": "collapsible",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Dragged under half its `minSize`, it folds to `collapsedSize`; Enter on the handle after it folds and opens it."
+        },
+        {
+          "name": "collapsedSize",
+          "type": "ResizableSize",
+          "required": false,
+          "description": "Its size folded, such as a `'48px'` icon rail. At 0 it's `inert`. @default 0"
+        },
+        {
+          "name": "onCollapsedChange",
+          "type": "(collapsed: boolean) => void",
+          "required": false,
+          "description": "Called when it folds or opens."
+        }
+      ]
+    },
+    "ResizableHandle": {
+      "type": "ResizableHandleProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The handle's accessible name. Defaults to \"Resize <panel before it>\" (`resizePanel` in SatinLabels)."
         }
       ]
     }
@@ -12446,6 +12614,15 @@
           "required": false
         }
       ]
+    }
+  },
+  "tree-view": {
+    "TreeView": {
+      "type": "TreeViewProps",
+      "extends": [
+        "TreeViewSingleProps | TreeViewMultipleProps"
+      ],
+      "props": []
     }
   }
 }

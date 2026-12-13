@@ -2057,4 +2057,55 @@ export const api: Record<string, Api> = {
       { name: 'status', type: ['"review"', '"applying"'] },
     ],
   },
+  resizable: {
+    description:
+      'Resizable panels (Satin Pro, `@uisatin/pro/resizable`): a `ResizablePanelGroup` of `ResizablePanel`s with a `ResizableHandle` between each two. A size is a number in % (a share of the group) or a fixed `\'240px\'`; `minSize` and `maxSize` take the same units and are set in CSS, so the first paint is already right. Drags commit on release and call `onSizesChange` with every panel\'s size keyed by `id`; pass them back as `sizes` (controlled) or `defaultSizes`. A `collapsible` panel folds to `collapsedSize` (a `\'56px\'` rail, or 0) when dragged under half its `minSize`, or with Enter on a handle beside it; `onCollapsedChange` fires once the fold is committed, and content inside reads the fold as it shows, mid-drag, with `useResizablePanel()`. Double-click a handle to put both panels back to their own `defaultSize`. Nest a group inside a panel to split it the other way; the outer `minSize` doesn\'t grow with the nested panels\' minimums.',
+    props: [
+      { name: 'direction', type: ['"horizontal"', '"vertical"'], default: '"horizontal"' },
+      { name: 'sizes', type: ['ResizableSizes'] },
+      { name: 'defaultSizes', type: ['ResizableSizes'] },
+      { name: 'onSizesChange', type: ['(sizes: ResizableSizes) => void'] },
+      { name: 'ResizablePanel id', type: ['string'] },
+      { name: 'ResizablePanel label', type: ['string'], default: 'its id' },
+      { name: 'ResizablePanel defaultSize', type: ['number', '`${number}px`'] },
+      { name: 'ResizablePanel minSize / maxSize', type: ['number', '`${number}px`'], default: '0 / none' },
+      { name: 'ResizablePanel collapsible', type: ['boolean'], default: 'false' },
+      { name: 'ResizablePanel collapsedSize', type: ['number', '`${number}px`'], default: '0' },
+      { name: 'ResizablePanel onCollapsedChange', type: ['(collapsed: boolean) => void'] },
+      { name: 'ResizableHandle label', type: ['string'], default: '"Resize <panel>"' },
+      { name: 'useResizablePanel()', type: ['{ collapsed: boolean }'] },
+    ],
+  },
+  'tree-view': {
+    description:
+      'Tree view (Satin Pro, `@uisatin/pro/tree-view`): `TreeView` draws nested `items`, each `{ id, label, icon, count, trailing, children, disabled }`; a node with a `children` array is a folder. Folders open and fold under a chevron (`expanded` / `defaultExpanded` / `onExpandedChange`, a list of ids), mount their rows the first time they open, and show a guide line under their chevron (`guides`). With `selectionMode="single"` (the default) a click, Space or Enter selects one row (`selected`, a string or null). With `"multiple"` every row has a checkbox: checking a folder checks all its rows, a folder with only some of them checked is mixed, and `selected` lists every checked id, folders whose rows are all checked included; a folder id passed in checks its rows. The chevron only opens and folds. Enter and a double-click call `onAction(id)`; without it, they open or fold a folder. Name the tree with `aria-label` or `aria-labelledby`; `textValue` gives typeahead a name when `label` isn\'t a string.',
+    props: [
+      { name: 'items', type: ['TreeNode[]'] },
+      { name: 'selectionMode', type: ['"single"', '"multiple"'], default: '"single"' },
+      { name: 'selected', type: ['string | null (single)', 'string[] (multiple)'] },
+      { name: 'defaultSelected', type: ['string | null (single)', 'string[] (multiple)'], default: 'null / []' },
+      { name: 'onSelectedChange', type: ['(selected: string | null) => void', '(selected: string[]) => void'] },
+      { name: 'expanded', type: ['string[]'] },
+      { name: 'defaultExpanded', type: ['string[]'], default: '[]' },
+      { name: 'onExpandedChange', type: ['(expanded: string[]) => void'] },
+      { name: 'onAction', type: ['(id: string) => void'] },
+      { name: 'guides', type: ['boolean'], default: 'true' },
+      { name: 'TreeNode', type: ['{ id, label, textValue?, icon?, count?, trailing?, children?, disabled? }'] },
+    ],
+  },
+  'permissions-matrix': {
+    description:
+      'Permissions matrix (Satin Pro, `@uisatin/pro/permissions-matrix`): `PermissionsMatrix` shows what each role in a workspace may do. `roles` (`{ id, label, description, members }`) are the columns, with a sticky header row (name, a member-count Badge, the description in a Tooltip); `groups` (`{ id, label, icon, permissions: { id, label, description, requires }[] }`) gather the rows, with a sticky first column (name and description) and a header row per group that folds, its `icon` 16px and muted before the name, and says "3 of 5" per role. Each cell is a Checkbox named "Manager: Delete projects". `value` / `defaultValue` is what is saved, `{ [permissionId]: roleId[] }`, implied grants included; toggles change a draft, a changed cell carries a dot ("Unsaved change" in its description) and a footer under the grid says "3 unsaved changes" with Reset and Save changes. `onSave(draft)` may return a promise (Save busy, then "Changes saved"); a rejection keeps the draft and shows its message. Without `onSave` there is no footer and every toggle is saved at once (`onChange`). `requires`: granting a permission grants the one it needs, shown in soft brand with "Included with …" as its Tooltip and description; revoking the base revokes what needs it; both are read out. `locked` (a reason per permission and role, or a function) keeps a cell as `value` says: it looks disabled, stays focusable with `aria-disabled`, and gives its reason in a Tooltip and its description. The grid is one tab stop with arrow keys, as in Data grid. Below `sm` the first column narrows to 140px (names ellipse, whole in a Tooltip) and the footer\'s buttons wrap under its text when they don\'t fit. Every word is in SatinLabels. Other props, `ref` included, go to the root `div`; give it a height to scroll inside.',
+    props: [
+      { name: 'roles', type: ['PermissionRole[]'] },
+      { name: 'groups', type: ['PermissionGroup[]'] },
+      { name: 'value', type: ['Record<string, string[]>'] },
+      { name: 'defaultValue', type: ['Record<string, string[]>'] },
+      { name: 'locked', type: ['Record<string, Record<string, string>>', '(permissionId: string, roleId: string) => string | undefined'] },
+      { name: 'onChange', type: ['(draft: PermissionGrants) => void'] },
+      { name: 'onSave', type: ['(value: PermissionGrants) => void | Promise<void>'] },
+      { name: 'label', type: ['string'], default: '"Permissions"' },
+      { name: 'defaultCollapsedGroups', type: ['string[]'] },
+    ],
+  },
 }
