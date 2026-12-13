@@ -8,12 +8,12 @@ import { FieldSizeContext } from './form-field'
 /**
  * InputGroup: a field joined with what belongs to it, in one block: an addon before or after
  * (`https://`, `.satin.dev`, a currency), a Select (country code, unit), or a Button (Copy,
- * Send, Subscribe). The inner corners go square and neighbours share one 1px border; the
+ * Send, Subscribe). The inner corners go square and neighbours share one 1px edge; the
  * focused field comes to the front so its ring is whole.
  *
  * `size` sizes every part to the same height: Inputs and Selects take it, Buttons take the
- * matching button size (sm 28 → md, md 32 → lg, lg 36 → xl) and secondary by default. In a
- * group a button draws its outline as a border, like the field, so both read the same height.
+ * matching button size (sm 28 → md, md 32 → lg, lg 36 → xl) and secondary by default. Fields,
+ * addons and buttons all draw their edge as a ring outside the box, so they read the same height.
  *
  * Text that sits inside the field belongs on the Input itself (`leadingText`, `trailingText`,
  * icons); an addon is for a separate, boxed segment. Wrap the group in a FormField for the

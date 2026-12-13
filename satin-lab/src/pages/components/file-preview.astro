@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import FilePreviewDemo, { options } from '../../demos/file-preview'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="file-preview">
+  <DocSection item={page('file-preview')} api={api['file-preview']}>
+    <FilePreviewDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

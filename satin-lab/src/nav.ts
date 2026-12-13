@@ -301,6 +301,13 @@ export const allNav: NavGroup[] = [
         description: 'The next events from a calendar, grouped by day, as a card for a dashboard or an agent’s reply.',
         edition: 'pro',
       },
+      {
+        id: 'file-preview',
+        title: 'File preview',
+        href: '/components/file-preview',
+        description: 'An attachment opened in place: zoom and pan a picture, scroll a document page by page, flip through the rest and download.',
+        edition: 'pro',
+      },
       { id: 'file-upload', title: 'File upload', href: '/components/file-upload', description: 'Takes files by drop or browse, shows each upload and what failed, then the attached files.' },
       {
         id: 'filter-bar',
@@ -319,6 +326,13 @@ export const allNav: NavGroup[] = [
           { id: 'field-group', title: 'Field group', href: '/components/field-group', description: 'Fields or options that answer one question, under one legend, with one error.' },
           { id: 'form-field', title: 'Form field', href: '/components/form-field', description: 'Wraps a control with a label, a description and an error message.' },
         ],
+      },
+      {
+        id: 'inline-edit',
+        title: 'Inline edit',
+        href: '/components/inline-edit',
+        description: 'A record’s title, amount or next step fixed where it is read, saved on Enter, dropped when you leave, with errors and retry in place.',
+        edition: 'pro',
       },
       {
         id: 'input-group',
@@ -361,6 +375,13 @@ export const allNav: NavGroup[] = [
         description: 'The bell and the inbox it opens: All and Unread tabs, rows grouped by day, mark read and archive.',
         edition: 'pro',
       },
+      {
+        id: 'onboarding-checklist',
+        title: 'Onboarding checklist',
+        href: '/components/onboarding-checklist',
+        description: 'The few steps a new workspace takes to get useful, with progress, one step open at a time, a finish state, and a floating pill.',
+        edition: 'pro',
+      },
       { id: 'pagination', title: 'Pagination', href: '/components/pagination', description: 'Moves through a long list one page at a time.' },
       {
         id: 'permissions-matrix',
@@ -378,6 +399,13 @@ export const allNav: NavGroup[] = [
           { id: 'popover', title: 'Popover', href: '/components/popover', description: 'A small titled panel that opens next to the button that asked for it.' },
           { id: 'hover-card', title: 'Hover card', href: '/components/hover-card', description: 'A preview of a person, place or file while the pointer rests on its link.' },
         ],
+      },
+      {
+        id: 'pricing-table',
+        title: 'Pricing table',
+        href: '/components/pricing-table',
+        description: 'Plans side by side with a Monthly / Annual switch, seats, the current plan, and a comparison of every feature.',
+        edition: 'pro',
       },
       {
         id: 'product-card',
@@ -424,6 +452,13 @@ export const allNav: NavGroup[] = [
         ],
       },
       { id: 'separator', title: 'Separator', href: '/components/separator', description: 'A thin rule between blocks, across or down, with an optional word in the middle.' },
+      {
+        id: 'share-dialog',
+        title: 'Share dialog',
+        href: '/components/share-dialog',
+        description: 'Shares a board or report: invite people or emails with a role, see who has access, set who else can open it and copy the link.',
+        edition: 'pro',
+      },
       { id: 'sheet', title: 'Sheet', href: '/components/sheet', description: 'A panel that slides in from the edge for a task that needs more room than a dialog.' },
       { id: 'sidebar', title: 'Sidebar', href: '/components/sidebar', description: 'App navigation: pages with icons and counters, collapsible groups and an icon-only rail.' },
       { id: 'skeleton', title: 'Skeleton', href: '/components/skeleton', description: 'Holds the place of content that is still loading.' },
@@ -499,6 +534,11 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
+  'inline-edit',
+  'share-dialog',
+  'pricing-table',
+  'onboarding-checklist',
+  'file-preview',
 ])
 
 /**

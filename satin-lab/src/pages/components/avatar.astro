@@ -2,15 +2,29 @@
 import Docs from '../../layouts/Docs.astro'
 import DocSection from '../../components/DocSection.astro'
 import AvatarDemo, { options } from '../../demos/avatar'
+import AvatarGroupDemo, { options as groupOptions } from '../../demos/avatar-group'
+import Chip from '../../components/Chip.astro'
 import { api } from '../../api'
 import { page } from '../../nav'
 import { highlight } from '../../lib/highlight'
 
 const codeHtml = await highlight(options)
+const groupHtml = await highlight(groupOptions)
 ---
 
 <Docs current="avatar">
   <DocSection item={page('avatar')} api={api['avatar']}>
     <AvatarDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="group-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="group-title" class="text-lg font-medium text-text-default">Stacked, with a limit</h2>
+      <p class="text-base leading-6 text-text-muted">
+        <Chip>stack</Chip> overlaps the faces, the first on top, each cut out around the one before it with a 2px gap that
+        stays see-through on a card, a page or a hovered table row. <Chip>max</Chip> shows that many and puts the rest behind a
+        "+N" button drawn as one more avatar; it opens a popover listing them with their names. One person left over is shown
+        instead of a "+1".
+      </p>
+      <AvatarGroupDemo client:load codeHtml={groupHtml} />
+    </section>
   </DocSection>
 </Docs>

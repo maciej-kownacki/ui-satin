@@ -69,6 +69,31 @@
     "limit": "3.5 kB"
   },
   {
+    "name": "Inline edit (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/inline-edit.js",
+    "import": "{ InlineEdit }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "3.6 kB"
+  },
+  {
+    "name": "Share dialog (Satin Pro), its own code: @uisatin/ui is the peer, and the People picker's Radix Popover is shared with Free (Combobox), both left out",
+    "path": "packages/ui-pro/dist/components/share-dialog.js",
+    "import": "{ ShareDialog }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui",
+      "radix-ui"
+    ],
+    "gzip": true,
+    "limit": "11.1 kB"
+  },
+  {
     "name": "Permissions matrix (Satin Pro; @uisatin/ui left out, it is the peer)",
     "path": "packages/ui-pro/dist/components/permissions-matrix.js",
     "import": "{ PermissionsMatrix }",
@@ -81,6 +106,43 @@
     "limit": "5.5 kB"
   },
   {
+    "name": "Pricing table (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/pricing-table.js",
+    "import": "{ PricingTable }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "4.75 kB"
+  },
+  {
+    "name": "Onboarding checklist (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "path": "packages/ui-pro/dist/components/onboarding-checklist.js",
+    "import": "{ OnboardingChecklist }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui"
+    ],
+    "gzip": true,
+    "limit": "4.5 kB"
+  },
+  {
+    "name": "File preview (Satin Pro), its own code: Button, Tooltip, Spinner and AttachmentPreviewPager come from @uisatin/ui, the peer, and the Radix Dialog is shared with Free, both left out",
+    "path": "packages/ui-pro/dist/components/file-preview.js",
+    "import": "{ FilePreview }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@uisatin/ui",
+      "radix-ui"
+    ],
+    "gzip": true,
+    "limit": "6.5 kB"
+  },
+  {
     "name": "styles.css",
     "path": "packages/ui/dist/styles.css",
     "gzip": true,
@@ -91,7 +153,7 @@
     "name": "Satin Pro styles.css (on top of Free's)",
     "path": "packages/ui-pro/dist/styles.css",
     "gzip": true,
-    "limit": "12.8 kB",
+    "limit": "13.35 kB",
     "rolldown": false
   },
   {
@@ -333,16 +395,17 @@
     "limit": "9.5 kB"
   },
   {
-    "name": "People picker (Satin Pro; @uisatin/ui left out, it is the peer)",
+    "name": "People picker (Satin Pro), its own code: @uisatin/ui is the peer, and Radix Popover (the input variant's list) is shared with Free (Combobox), both left out",
     "path": "packages/ui-pro/dist/components/people-picker.js",
     "import": "{ PeoplePicker }",
     "ignore": [
       "react",
       "react-dom",
-      "@uisatin/ui"
+      "@uisatin/ui",
+      "radix-ui"
     ],
     "gzip": true,
-    "limit": "4 kB"
+    "limit": "5.4 kB"
   },
   {
     "name": "Button swap (Satin Pro; @uisatin/ui left out, it is the peer)",

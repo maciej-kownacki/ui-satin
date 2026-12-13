@@ -1,0 +1,40 @@
+/*
+ * Onboarding checklist (components/onboarding-checklist.tsx). Floating, the panel and the pill
+ * cross-fade on the Bulk action bar's rules (bulk-action-bar.css, `.satin-onboarding-checklist-face`):
+ * the one leaving drops 8px, no width or height morph. The finish state's check draws in once;
+ * Satin's reduced-motion rule (motion.css) makes that instant. The floating panel's body may
+ * shrink under its max height, so the steps scroll inside it.
+ */
+.satin-onboarding-checklist-face > [data-slot='card-body'] {
+  min-height: 0;
+}
+.satin-onboarding-checklist-check {
+  stroke-dasharray: 1;
+  animation: satin-onboarding-check var(--duration-slow) var(--ease-out);
+}
+@keyframes satin-onboarding-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/*
+ * Steps. One step opens as another folds, so both run on the opening's 250 ms: their heights then
+ * add up to the same total on every frame and the card's bottom doesn't dip (a 200 ms fold under a
+ * 250 ms opening dropped it 9px and brought it back). A fold with nothing opening keeps the
+ * Accordion's quicker 200 ms. The opened step's content fades in and rises 4px, 50 ms after its
+ * height starts, so it doesn't sit clipped while the box grows. Reduced motion: instant (motion.css).
+ */
+[data-slot='onboarding-checklist'] [data-slot='accordion']:has([data-slot='accordion-content'][data-state='open'])
+  [data-slot='accordion-content'][data-state='closed'] {
+  animation-duration: var(--duration-slow);
+}
+[data-slot='onboarding-checklist'] [data-slot='accordion-content'][data-state='open'] > * {
+  animation: satin-onboarding-step-in var(--duration-slow) var(--ease-out) 50ms backwards;
+}
+@keyframes satin-onboarding-step-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}

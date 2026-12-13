@@ -24,6 +24,10 @@ import { useSatinLabels } from './labels'
  * - disabled: 50% opacity, no drop shadow.
  * Subtle pressed's 1px edge is an inset shadow so the chip doesn't grow by 2px.
  *
+ * Corners follow the theme's radius as Button's do at the same heights: radius-lg at md (28),
+ * radius-md at sm (24); in a multi-pick field the field sets a corner concentric with its own
+ * (input.css). The avatar and the remove button take radius-xs, Avatar's rounded corner at 16.
+ *
  * `selected` keeps the pressed look (`data-selected`), and hover and focus keep its fill, so a
  * row of chips works as filter pills. It also sets the state for assistive tech: `aria-checked`
  * with `role="radio"` or `"menuitemradio"`, nothing with `aria-haspopup` (a menu button whose
@@ -34,7 +38,7 @@ import { useSatinLabels } from './labels'
  */
 const chipVariants = cva(
   [
-    'group/chip relative inline-flex shrink-0 items-center rounded-pill whitespace-nowrap select-none',
+    'group/chip relative inline-flex shrink-0 items-center whitespace-nowrap select-none',
     'text-sm leading-(--text-sm--line-height) font-medium',
     'transition-[background-color,border-color,color,box-shadow] duration-(--duration-fast) ease-(--ease-out)',
     'focus-visible:outline-none',
@@ -47,8 +51,8 @@ const chipVariants = cva(
         subtle: '',
       },
       size: {
-        md: 'h-control-height',
-        sm: 'h-control-height-xs',
+        md: 'h-control-height rounded-lg',
+        sm: 'h-control-height-xs rounded-md',
       },
       neutral: { true: 'text-text-default', false: 'text-tone-fg' },
     },
@@ -121,7 +125,7 @@ type ChipBaseProps = Omit<VariantProps<typeof chipVariants>, 'neutral'> & {
   tone?: BadgeTone
   /** A status dot before the label. */
   dot?: boolean
-  /** A 16px avatar before the label (an initials avatar or an image). */
+  /** A 16px avatar before the label: a `ChipAvatar`, an `Avatar` with `shape="rounded"` or an image. */
   avatar?: React.ReactNode
   /** Shows the close button; called when it's clicked. */
   onRemove?: () => void
@@ -193,7 +197,7 @@ export function Chip({
       {avatar && (
         <span
           data-slot="chip-avatar"
-          className="-me-1 flex shrink-0 items-center ps-1 [&>*]:size-4 [&>*]:rounded-full"
+          className="-me-1 flex shrink-0 items-center ps-1 [&>*]:size-4 [&>img]:rounded-xs"
         >
           {avatar}
         </span>
@@ -210,7 +214,7 @@ export function Chip({
             aria-label={removeLabel ?? (label ? labels.removeItem(label) : labels.remove)}
             onClick={onRemove}
             className={cn(
-              'grid shrink-0 place-items-center rounded-pill focus-visible:outline-none',
+              'grid shrink-0 place-items-center rounded-xs focus-visible:outline-none',
               neutral ? 'text-text-muted' : 'text-tone-fg',
             )}
           >
@@ -266,14 +270,14 @@ export function Chip({
   )
 }
 
-/** The 16px initials avatar from Figma (Avatar 992:20199 at size 16): tone-bg, 7px semibold tone-fg. */
+/** The 16px initials avatar from Figma (Avatar 992:20199 at size 16, rounded): tone-bg, 7px semibold tone-fg. */
 export function ChipAvatar({ initials, tone, className }: { initials: string; tone?: BadgeTone; className?: string }) {
   return (
     <span
       data-tone={tone}
       aria-hidden
       className={cn(
-        'grid size-4 shrink-0 place-items-center overflow-hidden rounded-full bg-tone-bg text-[7px] leading-2 font-semibold text-tone-fg',
+        'grid size-4 shrink-0 place-items-center overflow-hidden rounded-xs bg-tone-bg text-[7px] leading-2 font-semibold text-tone-fg',
         className,
       )}
     >

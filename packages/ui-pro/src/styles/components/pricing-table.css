@@ -1,0 +1,19 @@
+/*
+ * Pricing table (components/pricing-table.tsx). The cards go one to a row, two from 480px and all
+ * of them from 880px, by the table's own width (the root is an `@container`). Every card's body
+ * grows so the buttons line up along the bottom of a row. The comparison's sticky header is
+ * utilities and an inline `top` (stickyOffset).
+ */
+@container (min-width: 480px) {
+  .satin-pricing-table-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 880px) {
+  .satin-pricing-table-plans {
+    grid-template-columns: repeat(var(--satin-pricing-table-plans), minmax(0, 1fr));
+  }
+}
+.satin-pricing-table-plans [data-slot='card-body'] {
+  flex: 1;
+}

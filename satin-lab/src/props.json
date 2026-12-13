@@ -1529,7 +1529,7 @@
       ]
     },
     "AttachmentPreviewPager": {
-      "description": "Document footer: previous / next section and \"Page 1 of 3\".",
+      "description": "Document footer: previous / next section and \"Page 1 of 3\". At the ends the buttons are `aria-disabled`, so focus stays on them.",
       "extends": [],
       "props": [
         {
@@ -1627,7 +1627,7 @@
       ]
     },
     "AvatarGroup": {
-      "description": "A row of avatars sharing one name tooltip. It opens after AVATAR_TOOLTIP_DELAY on the first person; while it's open, the next person gets it at once: it slides along the row (transform, 200 ms, ease-out) and its width eases to the new name, which fades in. It closes AVATAR_TOOLTIP_CLOSE after the pointer leaves the row, so the gaps between faces don't close it. Focus shows it at once, Escape and blur hide it.",
+      "description": "A row of avatars sharing one name tooltip. It opens after AVATAR_TOOLTIP_DELAY on the first person; while it's open, the next person gets it at once: it slides along the row (transform, 200 ms, ease-out) and its width eases to the new name, which fades in. It closes AVATAR_TOOLTIP_CLOSE after the pointer leaves the row, so the gaps between faces don't close it. Focus shows it at once, Escape and blur hide it. In a stack it centres on the part of a covered avatar that shows. With `max`, the avatars past it are replaced by a \"+N\" button, drawn as a neutral avatar of the same size and shape and named \"+N more people\" (`plusMorePeople` in SatinLabels). It opens a Popover titled \"N more people\" (`morePeople`) that lists the hidden avatars themselves, each as a 24px face and the person's name, so an avatar wrapped in your own component works too. Focus order: the avatars, then the button. Other props, `ref` included, go to the row's `div`.",
       "type": "AvatarGroupProps",
       "extends": [
         "React.ComponentProps<'div'>"
@@ -1639,6 +1639,19 @@
           "required": false,
           "default": "'top'",
           "description": "Where the shared name tooltip sits."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "description": "How many avatars to show; the rest go behind a \"+N\" button that lists them in a popover. One left over is shown instead of a \"+1\". The button takes the first avatar's size and shape, as rendered, so an avatar wrapped in your own component sets it too."
+        },
+        {
+          "name": "stack",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Overlap the avatars, the first on top, each cut out around the one before it."
         }
       ]
     }
@@ -6061,6 +6074,73 @@
       ]
     }
   },
+  "file-preview": {
+    "FilePreview": {
+      "type": "FilePreviewProps",
+      "extends": [
+        "Omit<React.ComponentProps<typeof DialogPrimitive.Content>, 'children' | 'asChild' | 'title' | 'onOpenAutoFocus' | 'onCloseAutoFocus'>"
+      ],
+      "props": [
+        {
+          "name": "files",
+          "type": "FilePreviewFile[]",
+          "required": true
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "required": false,
+          "description": "The file showing, from 0."
+        },
+        {
+          "name": "defaultIndex",
+          "type": "number",
+          "required": false,
+          "default": "0"
+        },
+        {
+          "name": "onIndexChange",
+          "type": "(index: number) => void",
+          "required": false
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "onDownload",
+          "type": "(file: FilePreviewFile) => void",
+          "required": false,
+          "description": "Download. Without it, Download fetches `url` (or an image's `src`)."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target. Defaults to `document.body`; inside it the preview fills that element."
+        },
+        {
+          "name": "modal",
+          "type": "boolean",
+          "required": false,
+          "default": "!container",
+          "description": "Over the viewport the preview is modal: the page behind can't scroll or take focus. Inside a `container` it defaults to non-modal, so the page around that element keeps scrolling and clicking; X and Escape still close it."
+        }
+      ]
+    }
+  },
   "file-upload": {
     "FileUpload": {
       "type": "FileUploadProps",
@@ -6791,6 +6871,86 @@
           "name": "className",
           "type": "string",
           "required": false
+        }
+      ]
+    }
+  },
+  "inline-edit": {
+    "InlineEdit": {
+      "type": "InlineEditProps",
+      "extends": [
+        "Omit<React.ComponentProps<'span'>, 'children' | 'defaultValue' | 'onChange' | 'placeholder' | 'inputMode'>"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The field's name for screen readers: \"Title\". The editor is named by it; the text at rest starts with it."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The saved value, controlled. Update it in `onSave`."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false,
+          "default": "''",
+          "description": "The value at first, uncontrolled. Default \"\"."
+        },
+        {
+          "name": "onSave",
+          "type": "(value: string) => void | Promise<void>",
+          "required": false,
+          "description": "Saves a changed, valid value. A promise shows saving; a rejection keeps the editor open with its message."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "description": "Shown muted while the value is empty, at rest and in the editor: \"Add a summary\"."
+        },
+        {
+          "name": "multiline",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A textarea that grows with its text: Enter adds a line, ⌘ or Ctrl+Enter saves."
+        },
+        {
+          "name": "validate",
+          "type": "(value: string) => string | undefined",
+          "required": false,
+          "description": "The error to show for a value, or undefined when it's valid. Saving waits until it's valid."
+        },
+        {
+          "name": "format",
+          "type": "(value: string) => string",
+          "required": false,
+          "description": "The shown text for a value (\"$48,000\"); the editor holds the raw value."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Plain text, not editable."
+        },
+        {
+          "name": "submitOnBlur",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Leaving the field saves a changed value. Default false: leaving cancels, like Escape."
+        },
+        {
+          "name": "inputMode",
+          "type": "React.HTMLAttributes<HTMLInputElement>['inputMode']",
+          "required": false,
+          "description": "The editor's `inputMode`: \"decimal\" for an amount brings up a number pad on phones."
         }
       ]
     }
@@ -8025,6 +8185,111 @@
       ]
     }
   },
+  "onboarding-checklist": {
+    "OnboardingChecklist": {
+      "type": "OnboardingChecklistProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "steps",
+          "type": "OnboardingStep[]",
+          "required": true
+        },
+        {
+          "name": "onStepChange",
+          "type": "(id: string, done: boolean, details: OnboardingStepChangeDetails) => void",
+          "required": false,
+          "description": "\"Mark as done\" (`true`), \"Skip\" (`true`, `skipped`) and \"Mark as not done\" (`false`). The app updates `steps`."
+        },
+        {
+          "name": "active",
+          "type": "string | null",
+          "required": false,
+          "description": "The open step's id; `null` for none."
+        },
+        {
+          "name": "defaultActive",
+          "type": "string | null",
+          "required": false,
+          "description": "@default the first step not done"
+        },
+        {
+          "name": "onActiveChange",
+          "type": "(id: string | null) => void",
+          "required": false
+        },
+        {
+          "name": "collapsed",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultCollapsed",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "@default false"
+        },
+        {
+          "name": "onCollapsedChange",
+          "type": "(collapsed: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "onDismiss",
+          "type": "() => void",
+          "required": false,
+          "description": "Adds \"Dismiss checklist\" to the ⋯ menu and Dismiss to the finish state. The app removes the checklist and moves focus somewhere that stays."
+        },
+        {
+          "name": "finishDescription",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "The finish state's line, in place of \"Every step is done.\""
+        },
+        {
+          "name": "variant",
+          "type": "'card' | 'floating'",
+          "required": false,
+          "default": "'card'",
+          "description": "`card` sits in the page; `floating` stands in a corner and collapses to a pill. @default 'card'"
+        },
+        {
+          "name": "strategy",
+          "type": "'fixed' | 'absolute'",
+          "required": false,
+          "default": "'fixed'",
+          "description": "Floating: `fixed` in the viewport, `absolute` in the nearest positioned ancestor. @default 'fixed'"
+        },
+        {
+          "name": "side",
+          "type": "'end' | 'start'",
+          "required": false,
+          "default": "'end'",
+          "description": "Floating: the corner, at the inline end or start of the bottom edge. @default 'end'"
+        },
+        {
+          "name": "offset",
+          "type": "number",
+          "required": false,
+          "default": "24",
+          "description": "Floating: px from the bottom edge. @default 24"
+        }
+      ]
+    }
+  },
   "pagination": {
     "Pagination": {
       "type": "PaginationProps",
@@ -8222,6 +8487,26 @@
           "type": "number",
           "required": false,
           "description": "With `multiple`: chips shown before the rest fold into a \"+N\" chip. All of them by default."
+        },
+        {
+          "name": "allowEmails",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Takes email addresses too, typed or (with `multiple`) pasted as a list. Each becomes a person from `emailPerson`, or the listed person with that `email`; invalid ones are flagged."
+        },
+        {
+          "name": "chipAdornment",
+          "type": "(person: Person) => React.ReactNode",
+          "required": false,
+          "description": "Drawn after a chip's name (with `multiple`), e.g. an \"External\" badge. Its text is read with the name."
+        },
+        {
+          "name": "variant",
+          "type": "'combobox' | 'input'",
+          "required": false,
+          "default": "'combobox'",
+          "description": "`combobox` (default): a field that opens a searchable list, as Combobox. `input`: a text field with the chips before the caret; typing opens the list under it (see above)."
         }
       ]
     }
@@ -8395,6 +8680,106 @@
           "type": "() => void",
           "required": false,
           "description": "Called when the close button is pressed."
+        }
+      ]
+    }
+  },
+  "pricing-table": {
+    "PricingTable": {
+      "type": "PricingTableProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'onSelect' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "plans",
+          "type": "PricingPlan[]",
+          "required": true
+        },
+        {
+          "name": "currentPlan",
+          "type": "string",
+          "required": false,
+          "description": "The plan the customer is on."
+        },
+        {
+          "name": "currentBilling",
+          "type": "PricingBilling",
+          "required": false,
+          "description": "How the current plan is billed. Viewed on the other billing, its button offers the switch."
+        },
+        {
+          "name": "billing",
+          "type": "PricingBilling",
+          "required": false,
+          "description": "The billing shown, controlled."
+        },
+        {
+          "name": "defaultBilling",
+          "type": "PricingBilling",
+          "required": false,
+          "description": "The billing shown at first: `currentBilling`, or monthly."
+        },
+        {
+          "name": "onBillingChange",
+          "type": "(billing: PricingBilling) => void",
+          "required": false
+        },
+        {
+          "name": "seats",
+          "type": "number",
+          "required": false,
+          "description": "The team size for `perSeat` plans, controlled."
+        },
+        {
+          "name": "defaultSeats",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "The team size at first (1 by default)."
+        },
+        {
+          "name": "onSeatsChange",
+          "type": "(seats: number) => void",
+          "required": false
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": false,
+          "default": "'USD'",
+          "description": "ISO 4217 code for the default `formatPrice`. Defaults to USD."
+        },
+        {
+          "name": "formatPrice",
+          "type": "(amount: number, currency: string) => string",
+          "required": false,
+          "description": "Writes an amount: \"$1,152\". By default `Intl.NumberFormat` in the labels' `dateLocale`, cents only when there are any."
+        },
+        {
+          "name": "comparison",
+          "type": "PricingComparisonGroup[]",
+          "required": false,
+          "description": "Groups of features compared plan by plan, under \"Compare all features\"."
+        },
+        {
+          "name": "defaultComparisonOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Opens the comparison at first."
+        },
+        {
+          "name": "stickyOffset",
+          "type": "number",
+          "required": false,
+          "description": "Pixels between the top of the scrolling page and the comparison's sticky header: the height of a fixed app header."
+        },
+        {
+          "name": "onSelect",
+          "type": "(planId: string, details: PricingSelectDetails) => void",
+          "required": false,
+          "description": "A plan's button: the plan and what the customer picked."
         }
       ]
     }
@@ -10482,6 +10867,130 @@
           "type": "React.ReactNode",
           "required": false,
           "description": "A word in the middle of a horizontal rule."
+        }
+      ]
+    }
+  },
+  "share-dialog": {
+    "ShareDialog": {
+      "type": "ShareDialogProps",
+      "extends": [
+        "Omit<DialogProps, 'title' | 'children' | 'footer' | 'footerStart' | 'alert'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true,
+          "description": "\"Share “Q4 pipeline review”\"."
+        },
+        {
+          "name": "people",
+          "type": "Person[]",
+          "required": false,
+          "description": "Everyone the picker can find."
+        },
+        {
+          "name": "search",
+          "type": "PeoplePickerProps['search']",
+          "required": false,
+          "description": "Searches the directory on the app's side, in place of `people` (as in People picker)."
+        },
+        {
+          "name": "members",
+          "type": "ShareMember[]",
+          "required": true,
+          "description": "Who has access, in order: the owner first."
+        },
+        {
+          "name": "currentUserId",
+          "type": "string",
+          "required": false,
+          "description": "Marks \"(you)\"."
+        },
+        {
+          "name": "roles",
+          "type": "ShareRole[]",
+          "required": false,
+          "description": "The roles, least first. Default: Viewer, Commenter, Editor (words from SatinLabels)."
+        },
+        {
+          "name": "defaultInviteRole",
+          "type": "string",
+          "required": false,
+          "description": "The role picked for invites at first. Default: the first role."
+        },
+        {
+          "name": "onInvite",
+          "type": "(people: Person[], role: string, message?: string) => void | Promise<void>",
+          "required": false,
+          "description": "Invite people (picked, or made from addresses: `isEmailPerson`), from Send. A promise shows Send busy; a rejection keeps them."
+        },
+        {
+          "name": "onRoleChange",
+          "type": "(id: string, role: string) => void | Promise<void>",
+          "required": false,
+          "description": "A promise spins the member's menu button; a rejection says so under the row."
+        },
+        {
+          "name": "onRemove",
+          "type": "(id: string) => void | Promise<void>",
+          "required": false,
+          "description": "Take the member out of `members` here. A promise spins the menu button; a rejection says so."
+        },
+        {
+          "name": "onRestore",
+          "type": "(member: ShareMember) => void | Promise<void>",
+          "required": false,
+          "description": "Put a removed member back. With it, a removed person leaves an Undo row in their place."
+        },
+        {
+          "name": "message",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Show a message field once someone is picked."
+        },
+        {
+          "name": "access",
+          "type": "ShareAccess",
+          "required": false
+        },
+        {
+          "name": "defaultAccess",
+          "type": "ShareAccess",
+          "required": false,
+          "default": "'restricted'",
+          "description": "Default \"restricted\"."
+        },
+        {
+          "name": "linkRole",
+          "type": "string",
+          "required": false,
+          "description": "The role general access gives."
+        },
+        {
+          "name": "defaultLinkRole",
+          "type": "string",
+          "required": false,
+          "description": "Default: the first role."
+        },
+        {
+          "name": "onAccessChange",
+          "type": "(access: ShareAccess, linkRole: string) => void",
+          "required": false
+        },
+        {
+          "name": "link",
+          "type": "string",
+          "required": false,
+          "description": "The link Copy link copies. Without it there is no Copy link."
+        },
+        {
+          "name": "workspace",
+          "type": "ShareWorkspace",
+          "required": false,
+          "description": "Without it, \"Anyone at …\" isn't offered and no one is marked external."
         }
       ]
     }

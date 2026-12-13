@@ -18,7 +18,7 @@ import { Spinner } from './spinner'
  * inline menu rows 2px apart in 4px of padding.
  *
  * Single: a pick fills the field with its label and closes the list. Multiple: each pick
- * toggles and the list stays open; the field shows the picks as small outline chips, 4px
+ * toggles and the list stays open (a pick from a typed query clears the query); the field shows the picks as small outline chips, 4px
  * apart, each with its own remove button, and grows a row at a time as they wrap. The chips sit
  * 3px from the field's edge, so their labels start where a value's text would. With more than
  * one pick, Clear (the xs tertiary button) shows on the label's line at the field's right edge.
@@ -264,6 +264,12 @@ export function Combobox({
   const createLabel = typeof creatable === 'object' ? creatable.label : undefined
   const pick = (v: string) => {
     const next = multiple ? (picks.includes(v) ? picks.filter((x) => x !== v) : [...picks, v]) : picks[0] === v && footer ? [] : [v]
+    // Multiple: a pick made from a typed query clears it, as a create does, so the next name can
+    // be typed at once; the whole list comes back with the pick still highlighted.
+    if (multiple && query && !picks.includes(v)) {
+      changeQuery('')
+      setHighlight(v)
+    }
     if (footer) return setPending(next)
     commit(next)
     if (!multiple) setOpen(false)

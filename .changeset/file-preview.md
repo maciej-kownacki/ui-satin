@@ -1,0 +1,5 @@
+---
+'@uisatin/pro': minor
+---
+
+File preview (`@uisatin/pro/file-preview`): `FilePreview` opens an attachment in place, as a full-viewport modal on a solid dark scrim. A top bar with the type icon, the name, "PNG · 1.2 MB", "2 of 4", a zoom group (−, the zoom, +, Fit), Download and Close, each with a Tooltip and its key; Previous and Next at the sides (`aria-disabled` at the ends), ← and → to switch. Images open fitted; documents stack their pages with a "Page 2 of 6" pager that follows the scroll. Zoom 25–400% (Fit goes lower when a large picture needs it) by the buttons, + = − 0 and Ctrl/⌘ with the wheel, panned through a native scroll box. Other types get a card with "No preview for CSV files" and Download. A Spinner while a picture loads, the files either side loaded ahead, one status that reads "2 of 4, name" and the zoom after a button or key, and focus back to whatever opened it (an Attachment's `onOpen`). `index` / `open` controlled or not, `onDownload`, `container` (non-modal there by default, `modal`, so the page around keeps scrolling); its words join `SatinLabels`.

@@ -2,7 +2,8 @@ import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
-import { PeoplePicker, initialsOf, type Person } from '../components/people-picker'
+import { Dialog } from '@uisatin/ui/dialog'
+import { PeoplePicker, emailPerson, initialsOf, isEmailPerson, parseEmails, type Person } from '../components/people-picker'
 
 const marta: Person = { id: 'marta', name: 'Marta Nowak', role: 'Hiring manager' }
 const jon: Person = { id: 'jon', name: 'Jon Park', role: 'Staff engineer' }
@@ -218,6 +219,105 @@ describe('PeoplePicker', () => {
     expect(screen.getByText('Nikt nie pasuje do „zz”')).toBeTruthy()
   })
 
+  it('adds a typed email address as a person from the Add row, and picks the listed person for their own address', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(<PeoplePicker label="Interviewers" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />)
+    await user.click(field())
+    // No @: an ordinary search, no Add row.
+    await user.keyboard('mar')
+    expect(screen.queryByRole('option', { name: /^Add/ })).toBeNull()
+    await user.clear(screen.getByRole('combobox'))
+    await user.keyboard('dana@northwind.io')
+    expect(screen.getByRole('option', { name: 'Add “dana@northwind.io”' })).toBeTruthy()
+    await user.keyboard('{Enter}')
+    const [picked] = onValueChange.mock.lastCall![0] as Person[]
+    expect(picked).toEqual({ id: 'email:dana@northwind.io', name: 'dana@northwind.io', email: 'dana@northwind.io' })
+    expect(isEmailPerson(picked)).toBe(true)
+    // The query is done with: the whole list is back.
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('button', { name: 'Remove dana@northwind.io' })).toBeTruthy()
+
+    // Leo's own address finds Leo, with no Add row.
+    await user.keyboard('LEO@example.com')
+    expect(screen.queryByRole('option', { name: /^Add/ })).toBeNull()
+    await user.keyboard('{Enter}')
+    expect(onValueChange).toHaveBeenLastCalledWith([picked, leo])
+  })
+
+  it('adds a typed list in one go, flags the invalid address and says how many were added', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(<PeoplePicker label="Interviewers" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />)
+    await user.click(field())
+    await user.keyboard('ann@acme.com, nope; leo@example.com')
+    expect(screen.getByRole('option', { name: 'Add 3 email addresses' })).toBeTruthy()
+    await user.keyboard('{ArrowUp}{Enter}')
+    const people = onValueChange.mock.lastCall![0] as Person[]
+    expect(people.map((p) => p.id)).toEqual(['email:ann@acme.com', 'email:nope', 'leo'])
+    expect(people[1].invalid).toBe(true)
+    expect(screen.getByText('Added 3 people. 1 address isn’t valid.')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    const chip = screen.getByRole('button', { name: 'Remove nope' }).closest('[data-slot="chip"]')!
+    expect(chip.getAttribute('data-tone')).toBe('red')
+    expect(chip.textContent).toContain('not a valid email address')
+  })
+
+  it('adds a pasted list at once, skipping who is already picked, and leaves a single pasted word to the query', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker label="Interviewers" multiple allowEmails people={PEOPLE} defaultValue={[marta]} onValueChange={onValueChange} />,
+    )
+    await user.click(field())
+    await user.paste('Ann Lee <ann@acme.com>\nbo@acme.com, bo@ACME.com, x@')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['marta', 'email:ann@acme.com', 'email:bo@acme.com', 'email:x@'])
+    expect(screen.getByText('Added 3 people. 1 address isn’t valid.')).toBeTruthy()
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('')
+    onValueChange.mockClear()
+    await user.paste('jon')
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('jon')
+  })
+
+  it('treats text without an @ as a search, typed or pasted, even with commas', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(<PeoplePicker label="Interviewers" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />)
+    await user.click(field())
+    await user.keyboard('Kowalski, Jan')
+    expect(screen.queryByRole('option', { name: /^Add/ })).toBeNull()
+    await user.clear(screen.getByRole('combobox'))
+    await user.paste('Kowalski, Jan')
+    expect(onValueChange).not.toHaveBeenCalled()
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('Kowalski, Jan')
+  })
+
+  it('clears the query after a pick with Enter, so the next name can be typed', async () => {
+    const { user } = renderWithSatin(<PeoplePicker label="Interviewers" multiple allowEmails people={PEOPLE} />)
+    await user.click(field())
+    await user.keyboard('mar{Enter}')
+    expect(screen.getByRole('button', { name: 'Remove Marta Nowak' })).toBeTruthy()
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('')
+  })
+
+  it('draws a chip adornment after the name, read with it', () => {
+    renderWithSatin(
+      <PeoplePicker
+        label="Interviewers"
+        multiple
+        allowEmails
+        people={PEOPLE}
+        defaultValue={[marta, emailPerson('dana@northwind.io')]}
+        chipAdornment={(p) => (isEmailPerson(p) ? <span>External</span> : null)}
+      />,
+    )
+    const chip = screen.getByRole('button', { name: 'Remove dana@northwind.io' }).closest('[data-slot="chip"]')!
+    expect(chip.textContent).toContain('dana@northwind.ioExternal')
+    expect(screen.getByRole('button', { name: 'Remove Marta Nowak' }).closest('[data-slot="chip"]')!.textContent).toBe('MNMarta Nowak')
+  })
+
+  it('reads addresses out of pasted text', () => {
+    expect(parseEmails('Ann <ann@a.io>; bo@b.io\n\n mailto:cy@c.io  dee@d.io, John Smith')).toEqual(['ann@a.io', 'bo@b.io', 'cy@c.io', 'dee@d.io', 'John Smith'])
+    expect(emailPerson('bad').invalid).toBe(true)
+  })
+
   it('draws initials from the first and last name', () => {
     expect(initialsOf('Marta Nowak')).toBe('MN')
     expect(initialsOf('Ada')).toBe('A')
@@ -226,7 +326,7 @@ describe('PeoplePicker', () => {
 
   it.each(['light', 'dark'] as const)('has no axe violations, closed with chips and open with groups, in %s', async (theme) => {
     const { user } = renderWithSatin(
-      <PeoplePicker label="Interviewers" multiple people={PEOPLE} recent={[marta]} defaultValue={[jon, ada, leo]} maxChips={2} />,
+      <PeoplePicker label="Interviewers" multiple allowEmails people={PEOPLE} recent={[marta]} defaultValue={[jon, emailPerson('nope'), leo]} maxChips={2} />,
       { theme },
     )
     await expectNoAxeViolations()
@@ -234,6 +334,121 @@ describe('PeoplePicker', () => {
     await expectNoAxeViolations()
     // No one matches: the list holds only the message.
     await user.keyboard('zz')
+    await expectNoAxeViolations()
+  })
+})
+
+describe('PeoplePicker, variant="input"', () => {
+  const input = () => screen.getByRole<HTMLInputElement>('combobox', { name: 'Invite' })
+
+  it('is a text field: typing opens the matching people, ↑↓ move, Enter picks and keeps focus', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />,
+    )
+    expect(input().tagName).toBe('INPUT')
+    expect(input().getAttribute('placeholder')).toBe('Add people')
+    expect(input().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await user.click(input())
+    // An empty query lists no one.
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await user.keyboard('n')
+    expect(input().getAttribute('aria-expanded')).toBe('true')
+    expect(input().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id)
+    expect(optionNames()).toEqual(['Ada Novak, Design lead', 'Jon Park, Staff engineer', 'Marta Nowak, Hiring manager', 'Ola Wiśniewska, Recruiter, on leave'])
+    expect(input().getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[0].id)
+    await user.keyboard('{ArrowDown}')
+    expect(input().getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[1].id)
+    await user.keyboard('{Enter}')
+    expect(onValueChange).toHaveBeenLastCalledWith([jon])
+    expect(input().value).toBe('')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(document.activeElement).toBe(input())
+    // Picked people leave the list.
+    await user.keyboard('n')
+    expect(screen.queryByRole('option', { name: /Jon Park/ })).toBeNull()
+  })
+
+  it('adds a typed address with a comma, a semicolon or Enter, and keeps a comma without an @ as text', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />,
+    )
+    await user.click(input())
+    await user.keyboard('ann@acme.com,')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['email:ann@acme.com'])
+    expect(input().value).toBe('')
+    await user.keyboard('bo@acme.com;')
+    await user.keyboard('leo@example.com{Enter}')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['email:ann@acme.com', 'email:bo@acme.com', 'leo'])
+    await user.keyboard('Kowalski, Jan')
+    expect(input().value).toBe('Kowalski, Jan')
+  })
+
+  it('removes the last chip with Backspace in the empty field, focus staying there', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple people={PEOPLE} defaultValue={[marta, jon]} onValueChange={onValueChange} />,
+    )
+    await user.click(input())
+    await user.keyboard('a{Backspace}')
+    expect(onValueChange).not.toHaveBeenCalled()
+    await user.keyboard('{Backspace}')
+    expect(onValueChange).toHaveBeenLastCalledWith([marta])
+    expect(document.activeElement).toBe(input())
+  })
+
+  it('closes the list with Escape and leaves a Dialog around it open', async () => {
+    const { user } = renderWithSatin(
+      <Dialog defaultOpen title="Share">
+        <PeoplePicker variant="input" aria-label="Invite" multiple people={PEOPLE} />
+      </Dialog>,
+    )
+    await user.click(input())
+    await user.keyboard('ma')
+    expect(screen.getByRole('listbox')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(document.activeElement).toBe(input())
+    // With the list shut, Escape is the Dialog's again.
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('adds a pasted list at once', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} onValueChange={onValueChange} />,
+    )
+    await user.click(input())
+    await user.paste('ann@acme.com, nope')
+    expect((onValueChange.mock.lastCall![0] as Person[]).map((p) => p.id)).toEqual(['email:ann@acme.com', 'email:nope'])
+    expect(screen.getByRole('button', { name: 'Remove nope' }).closest('[data-slot="chip"]')!.getAttribute('data-tone')).toBe('red')
+  })
+
+  it('searches on the app’s side as you type', async () => {
+    const search = vi.fn(async (q: string) => PEOPLE.filter((p) => p.name.toLowerCase().includes(q)))
+    const { user } = renderWithSatin(<PeoplePicker variant="input" aria-label="Invite" multiple search={search} searchDelay={0} />)
+    await user.click(input())
+    expect(search).not.toHaveBeenCalled()
+    await user.keyboard('jo')
+    await waitFor(() => expect(screen.getByRole('option', { name: /Jon Park/ })).toBeTruthy())
+    expect(search).toHaveBeenLastCalledWith('jo', expect.anything())
+  })
+
+  it.each(['light', 'dark'] as const)('has no axe violations, with chips and open, in %s', async (theme) => {
+    const { user } = renderWithSatin(
+      <PeoplePicker variant="input" aria-label="Invite" multiple allowEmails people={PEOPLE} defaultValue={[jon, emailPerson('nope')]} />,
+      { theme },
+    )
+    await expectNoAxeViolations()
+    await user.click(input())
+    await user.keyboard('a')
+    await expectNoAxeViolations()
+    await user.clear(input())
+    await user.keyboard('zz@')
     await expectNoAxeViolations()
   })
 })

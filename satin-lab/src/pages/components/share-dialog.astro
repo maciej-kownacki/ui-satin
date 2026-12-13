@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ShareDialogDemo, { options } from '../../demos/share-dialog'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="share-dialog">
+  <DocSection item={page('share-dialog')} api={api['share-dialog']}>
+    <ShareDialogDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

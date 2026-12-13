@@ -46,10 +46,11 @@ export const a11y: Record<string, A11y> = {
   },
   avatar: {
     summary:
-      'Without `name` the initials are plain text. With `name` the avatar becomes `role="img"` named after the person, takes keyboard focus and shows the name in a tooltip; the initials are hidden. In an `AvatarGroup` (`role="group"`) the avatars share one tooltip.',
+      'Without `name` the initials are plain text. With `name` the avatar becomes `role="img"` named after the person, takes keyboard focus and shows the name in a tooltip; the initials are hidden. In an `AvatarGroup` (`role="group"`; give it an `aria-label` such as "Assignees") the avatars share one tooltip. With `max`, the "+N" button is named "+3 more people" (`plusMorePeople` in SatinLabels), starting with what it shows, and comes after the avatars in the tab order. It opens a dialog named "3 more people" (`morePeople`) with a list of the hidden people: each row is the person\'s name, the face hidden. Focus moves into the dialog and Escape returns it to the button. In a stack the focused avatar is raised, so its ring shows whole.',
     keyboard: [
-      { keys: ['Tab'], action: 'Focuses an avatar with a `name` and shows the name at once.' },
-      { keys: ['Esc'], action: 'Hides the name.' },
+      { keys: ['Tab'], action: 'Focuses an avatar with a `name` and shows the name at once, then the "+N" button.' },
+      { keys: ['Esc'], action: 'Hides the name, or closes the list of hidden people.' },
+      { keys: ['Enter'], action: 'On the "+N" button, opens the list of hidden people.' },
     ],
   },
   badge: {
@@ -927,10 +928,13 @@ export const a11y: Record<string, A11y> = {
   },
   'people-picker': {
     summary:
-      'Combobox\'s roles, with people in them: each option is named by the person and their role, "Marta Nowak, Hiring manager" (a hidden comma joins them; the avatar is hidden). Recent and every titled group are `group`s named by their headers. While a search runs the last results stay, narrowed by the query; one that takes longer than 300 ms marks the list `aria-busy`. "Searching…", "No one matches" or a failed search are read out from a `status` region. A disabled person is `aria-disabled`. Each chip has a "Remove <name>" button; after a removal focus moves to the chip that takes its place, or to the field. The "+N" chip is a button named "Show N more"; it shows the rest and moves focus to the first of them.',
+      'Combobox\'s roles, with people in them: each option is named by the person and their role, "Marta Nowak, Hiring manager" (a hidden comma joins them; the avatar is hidden). Recent and every titled group are `group`s named by their headers. While a search runs the last results stay, narrowed by the query; one that takes longer than 300 ms marks the list `aria-busy`. "Searching…", "No one matches" or a failed search are read out from a `status` region. A disabled person is `aria-disabled`. Each chip has a "Remove <name>" button; after a removal focus moves to the chip that takes its place, or to the field. The "+N" chip is a button named "Show N more"; it shows the rest and moves focus to the first of them. With `allowEmails`, the list ends with an option named "Add “…”" for a typed address; a pasted or typed list is added at once and "Added 3 people. 1 address isn\'t valid." is read from a `status` region. An invalid address\'s chip is red and read as "…, not a valid email address", so colour is never the only cue; a chip\'s adornment (an "External" badge) is read with its name. With `variant="input"` the field itself is the `combobox` (an `input` with `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`), so the caret never leaves it: typing opens the `listbox` under it, picked people leave the list, and Escape closes the list without closing a Dialog around it.',
     keyboard: [
       { keys: ['Enter', 'Space'], action: 'On the field: opens the list and focuses the search.' },
-      { keys: ['A–Z'], action: 'In the search: filters by name, role and email, ignoring accents, or runs `search` after a pause.' },
+      { keys: ['A–Z'], action: 'In the search: filters by name, role and email, ignoring accents, or runs `search` after a pause. With `variant="input"`, typing in the field opens the list.' },
+      { keys: [',', ';'], action: 'With `variant="input"` and `allowEmails`: after an address, adds it as a chip. Without an `@` the comma is typed.' },
+      { keys: ['⌫'], action: 'With `variant="input"`, in the empty field: removes the last chip; focus stays in the field.' },
+      { keys: ['⌘V', 'Ctrl+V'], action: 'With `allowEmails` and `multiple`: a pasted list of addresses is added as chips at once.' },
       { keys: ['↑', '↓'], action: 'Moves the highlight across the groups, wrapping at the ends.' },
       { keys: ['Enter'], action: 'Picks the highlighted person and, with `multiple`, drops one already picked; a single pick closes the list.' },
       { keys: ['Esc'], action: 'Closes the list and returns focus to the field.' },
@@ -991,6 +995,102 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Home', 'End'], action: 'Moves to the first or the last day of the week (from the locale, or `weekStartsOn`).' },
       { keys: ['Enter', 'Space'], action: 'Picks the focused day if it has free slots.' },
       { keys: ['Esc'], action: 'Closes the open tooltip; in AvailabilityDatePicker, a second Esc closes the calendar and returns focus to the field.' },
+    ],
+  },
+  resizable: {
+    summary:
+      'Each handle is a focusable `separator` (`aria-orientation` across the group\'s direction) named "Resize Navigation" after the panel before it (its `label`, else its `id`; `resizePanel` in SatinLabels, or the handle\'s own `label`). Its value is that panel\'s size in % of the group, with `aria-valuemin` (its folded size when collapsible, else its `minSize`) and `aria-valuemax`, both as far as the panel after the handle lets it go, so End lands on the maximum; and `aria-controls` points at it. Everything a drag does works from the keys too. A collapsed panel has `data-collapsed`, and is `inert` at size 0 so nothing hidden takes focus. The panels have no role of their own: give each a landmark or a heading inside (a `nav`, an `aside`).',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to the next handle, in page order.' },
+      { keys: ['←', '→'], action: 'Horizontal group: shrinks or grows the panel before the handle by 1% of the group; mirrored right to left. Shift: 10%.' },
+      { keys: ['↑', '↓'], action: 'Vertical group: shrinks or grows the panel above the handle by 1%. Shift: 10%.' },
+      { keys: ['Home', 'End'], action: 'Takes the panel before the handle to its minimum or its maximum (as far as the next panel allows).' },
+      { keys: ['Enter'], action: 'Folds the collapsible panel beside the handle (the one before it, else the one after), and opens it again at the size it had.' },
+    ],
+  },
+  'tree-view': {
+    summary:
+      'A WAI-ARIA `tree` named by its `aria-label` or `aria-labelledby`, of `treeitem`s with `aria-level`, `aria-setsize` and `aria-posinset`; a folder has `aria-expanded` and holds its rows in a `group`. Each row is named by its label and count only, not the rows inside it. The tree is one tab stop (roving tabindex), landing on the selected row or the last one focused. Single selection sets `aria-selected`; multiple sets `aria-checked` (`true`, `false` or `mixed`) on each row, whose checkbox is drawn only (no focus, hidden from screen readers), so there is no control inside a control. A folded folder\'s rows are `inert`, and folding a folder with focus inside moves focus onto it. Disabled rows are `aria-disabled`: reachable, not selectable. Checking a folder leaves its disabled rows as they are, so a folder with a disabled unchecked row stays `mixed`; that is by design, since the folder isn\'t all checked. The focus ring is drawn inside the focused row in `action/focus-ring`.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves into the tree, onto the selected or last focused row, and on out.' },
+      { keys: ['↑', '↓'], action: 'Moves to the row above or below.' },
+      { keys: ['→'], action: 'Opens a folded folder; on an open one, moves to its first row. Mirrored right to left.' },
+      { keys: ['←'], action: 'Folds an open folder; elsewhere, moves to the parent folder. Mirrored right to left.' },
+      { keys: ['Home', 'End'], action: 'Moves to the first or the last row on screen.' },
+      { keys: ['Space'], action: 'Selects the row, or checks and unchecks it (a folder with everything in it).' },
+      { keys: ['Enter'], action: 'Runs `onAction`; without it, opens or folds a folder, and selects (or checks) a file.' },
+      { keys: ['*'], action: 'Opens every folder at the focused row\'s level.' },
+      { keys: ['a–z'], action: 'Moves to the next row whose name starts with the letters typed.' },
+    ],
+  },
+  'share-dialog': {
+    summary:
+      'A `dialog` named by its title. The People picker is named "People to invite"; it is a text field you type into (a `combobox` input whose list opens as you type, so focus never leaves it). A picked outsider\'s chip reads "External" with the name, and an invalid address marks the field `aria-invalid`; either note sits under the whole invite row and describes the picker (`aria-describedby`). After a pick the query clears, so the next name can be typed at once. Once someone is picked the footer\'s Done reads Send; it is the same button, so focus on it is kept. While an address is invalid Send is `aria-disabled` and described by the note; while the invite is on its way it is `aria-busy`. After sending, focus goes back to the picker and the button reads Done again; the dialog stays open. "People with access" is a list named by its heading; each member\'s role control is a menu button named "Role for Theo Park: Editor", its menu holds the roles as `menuitemradio`s (`aria-checked`) and a separate "Remove access" `menuitem`. The owner\'s row has no control. A busy role change or removal marks the button `aria-busy` and its menu stays shut until it settles; a failure is shown under the row and points `aria-describedby` at it. After a removal focus moves to the next row\'s menu button (or the one before, or Undo, or Done) and "Theo Park no longer has access. Undo is in their place in the list." is read out; Undo is a button named "Undo removing Theo Park", and after it focus returns to that person\'s menu button. Undo stays inside the dialog because a Toast is hidden and unreachable behind a modal dialog. General access is a menu button like each person\'s role, named by the heading and the current choice ("General access Restricted") and described by the summary sentence; its menu is a radio group, and so is the link role\'s next to it; switching access reads the new sentence out from the `status` region (the sentence itself isn\'t a live region, so a removal isn\'t read twice); the link icon\'s amber tone is never the only cue. Copy link announces "Copied" or "Couldn\'t copy. Try again." from a live region in the button. Invites, role changes, removals, restores and access changes are read out from one `status` region, the same words again in a new node so they are read again. Requests that settle after the dialog closed are dropped.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Through the picker, the invite role, the message, each member\'s menu button, general access, the link role, Copy link and Done (or Send); focus stays in the dialog.' },
+      { keys: ['Enter', 'Space'], action: 'On a member\'s button: opens the role menu.' },
+      { keys: ['↑', '↓'], action: 'In the role menu: moves between the roles and Remove access.' },
+      { keys: ['Enter'], action: 'In the role menu: picks the role or removes access. In the picker: picks the highlighted person or adds the typed address.' },
+      { keys: [',', ';'], action: 'In the picker, after an address: adds it as a chip.' },
+      { keys: ['⌫'], action: 'In the empty picker: removes the last chip.' },
+      { keys: ['⌘V', 'Ctrl+V'], action: 'In the picker: a pasted list of addresses is added at once.' },
+      { keys: ['Esc'], action: 'Closes the open menu or the picker\'s list (the dialog stays), then the dialog, returning focus to the Share button.' },
+    ],
+  },
+  'permissions-matrix': {
+    summary:
+      'A `grid` named by `label` ("Permissions" by default), with `aria-rowcount` and `aria-colcount`. The header row holds a `columnheader` per role named with its member count ("Manager 5 members"; the description is its Tooltip); each permission row starts with a `rowheader` holding its name and description, and each group row with a button named by the group with `aria-expanded`, followed by a summary cell per role whose "3 of 5" is read to screen readers only. Every cell is a Checkbox named "Manager: Delete projects". A changed cell is described as "Unsaved change" (the dot is hidden from screen readers), and the footer\'s text says how many there are. A locked cell is `aria-disabled` (cursor not-allowed) and stays focusable, its reason as its description and its Tooltip (on the box\'s keyboard focus too); a cell granted because another permission needs it is described "Included with Manage payment methods" and can still be unchecked. When a toggle grants or revokes another cell through `requires`, a polite `status` region says what changed and for which role; it also reads out "Changes saved", a failed save\'s message and "Changes discarded". Reset and Save changes stay focusable (`aria-disabled`) when there is nothing to do, so focus never drops after a save; Save is `aria-busy` while saving. Below `sm` the first column narrows to 140px and the permission\'s name and description ellipse; the row header still reads them whole, and a Tooltip shows them on hover and keyboard focus. The unsaved dot is text/muted, over 3:1 on the card in both themes. Rows a group shows fade in; under reduced motion they appear at once.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves into the grid, onto the last cell focused, then to Reset and Save changes. The grid is one tab stop.' },
+      { keys: ['←', '→', '↑', '↓'], action: 'Moves one cell, through column headers, row headers, group buttons and summaries; mirrored right to left. Focus scrolls clear of the sticky header and column.' },
+      { keys: ['Home', 'End'], action: 'The first or last cell of the row; with Ctrl or ⌘, the first or last cell of the grid.' },
+      { keys: ['Page Up', 'Page Down'], action: 'Moves about a screenful of rows up or down.' },
+      { keys: ['Space'], action: 'On a checkbox: grants or revokes, with what `requires` brings along. A locked cell doesn\'t change.' },
+      { keys: ['Enter', 'Space'], action: 'On a group\'s button: folds or opens the group; focus stays on the button.' },
+    ],
+  },
+  'onboarding-checklist': {
+    summary:
+      'The checklist is a `region` named by its title, not a dialog: nothing is trapped and the page stays usable around it. "2 of 5 completed" is the label of a `progressbar` whose value reads the same. Each step is an Accordion header, a button with `aria-expanded`; a done step\'s name ends in "done" (the strike through its title is only for the eye), a skipped one shows "Skipped", an optional one carries an "Optional" badge. The circle is decoration, hidden from screen readers and not a control: a step is done with "Mark as done" (or "Skip"), and undone with "Mark as not done". When the open step gets done, the next step not done opens and its header takes focus (only if focus was in the checklist, so an action that went elsewhere keeps it), and a polite `status` region reads "Invite your team done. 3 of 5 completed." (each time in a new node, so the same words are read again). An action that returns a promise keeps its button focused and `aria-busy` while it runs. Finishing reads "You\'re all set" and moves focus to Dismiss. Dismissing removes the checklist with the focus in it, so `onDismiss` should move focus somewhere that stays (the demo moves it to Reset demo, which brings the checklist back). Done circles use the focus ring\'s blue, 3:1 on the card in both themes. The minimise button (a dash; a chevron down while folded) is named "Collapse checklist" or "Expand checklist" with `aria-expanded`; floating, the panel and the pill swap, the hidden one `inert` and `aria-hidden`, and focus moves to whichever shows. Under reduced motion the steps open and fold, the panel and pill swap and the finish check appears at once.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves through the ⋯ menu, the minimise button, each step header and the open step\'s buttons.' },
+      { keys: ['↑', '↓'], action: 'Between step headers; Home and End to the first and last.' },
+      { keys: ['Enter', 'Space'], action: 'On a header: opens the step, or folds it. On the minimise button: collapses or expands the checklist (floating: into the pill and back). On the pill: opens the panel.' },
+    ],
+  },
+  'file-preview': {
+    summary:
+      'The preview is a modal `dialog` named by the file name, so opening it and changing files both read the name. On open, focus goes to the preview itself, a focusable `region` named "Preview of Brief — Q1 launch.pdf", so the arrow keys scroll and switch at once and no tooltip pops up; it is focused with `preventScroll`, so a scrollable `container` never moves. One polite `status` reads "2 of 4, Brief — Q1 launch.pdf" as files change, and the new zoom ("150%") after a zoom button or key, not after the wheel, which would flood it; the same words twice are read twice. Each picture has its `alt` (the name by default); a document\'s pages read "Brief — Q1 launch.pdf, Page 2". While a picture loads the region is `aria-busy` and the Spinner is hidden from screen readers. Previous file and Next file stay focusable at the ends with `aria-disabled`. The zoom group is a `group` named "Zoom": Zoom out and Zoom in turn `aria-disabled` at 25% and 400%, the zoom between them is plain text (the status reads it out), and Fit is a toggle (`aria-pressed`) that is on while the picture fits. The document pager reuses Attachment preview\'s: Previous section and Next section (`aria-disabled` at the first and last page, so focus stays), and "Page 2 of 6" as a polite live text. Escape and Close give focus back to the element that opened the preview. The previewer is dark in both themes: its text and icons use the dark tokens on a solid scrim of the dark canvas, so nothing of the page reads through (text 4.5:1, icons and the focus ring 3:1). The new file fades in, opacity only; a zoom from a button eases with a transform, keys and the wheel are instant, and under reduced motion nothing moves.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves through the top bar (zoom, Download, Close), the preview, Previous and Next, and the document pager.' },
+      { keys: ['←', '→'], action: 'Previous and next file (swapped right to left). While a zoomed preview can still scroll sideways and has focus, they pan it instead.' },
+      { keys: ['↑', '↓'], action: 'In the preview: scroll it; Page Up, Page Down, Home and End too.' },
+      { keys: ['+', '='], action: 'Zoom in one step.' },
+      { keys: ['−'], action: 'Zoom out one step.' },
+      { keys: ['0'], action: 'Fit to the screen (a document: to the width).' },
+      { keys: ['Ctrl', 'Wheel'], action: 'Zoom at the pointer (⌘ on a Mac; a trackpad pinch too).' },
+      { keys: ['Esc'], action: 'Closes the preview and returns focus to what opened it.' },
+    ],
+  },
+  'pricing-table': {
+    summary:
+      'Each plan is a Card, a `group` named by the plan and its badges ("Pro Recommended", "Starter Current plan"). The billing switch is a SegmentedControl named "Billing period", its segments radios; the savings Badge sits next to it as text. The rolling price digits are hidden from screen readers, and an `sr-only` line reads the price whole ("$12 per seat per month"); the line under it ("Billed yearly, $192") is plain text. One polite `role="status"` for the whole table reads the edited card\'s new total as the seats change ("$90 a month for 6 seats"), in a new node each time, so the same words are read again. The seats field is a spinbutton named "Seats" by `aria-label` (the word "seats" after it is hidden from screen readers), with its limits as `aria-valuemin` and `aria-valuemax` and the range ("3–50 seats") as its description. Each button says what it does with the plan\'s name ("Upgrade to Team", "Downgrade to Starter", "Contact sales"); the current plan\'s, "Current plan", is `aria-disabled`: it does nothing but stays in the tab order, so its name is still found. "Compare all features" is a button with `aria-expanded` (and `aria-controls` while open). The comparison is a `table` captioned "Compare all features": a `columnheader` per plan, a `rowheader` (`scope="rowgroup"`) per group and per feature, and a check or a dash read as "Included" or "Not included". A term with a `tooltip` is a button that shows it on hover and on keyboard focus; the Tooltip stays open while Tab scrolls the term into view (Radix closes tooltips on scroll otherwise), and closes on blur or Escape. Under 480px wide the table shows one plan: a Select labelled "Plan" above it picks which, and the table keeps its headers (Feature, the plan\'s name). The table fades in as it opens; under reduced motion it appears at once.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves through the billing switch, each card\'s Seats field and button, Compare all features, then (narrow) the Plan select and the terms with a tooltip in the table.' },
+      { keys: ['←', '→', '↑', '↓'], action: 'On the billing switch: moves focus between Monthly and Annual. It doesn\'t select.' },
+      { keys: ['↑', '↓'], action: 'In Seats: one seat more or fewer; Page Up and Page Down by ten, Home and End to the plan\'s limits.' },
+      { keys: ['Enter', 'Space'], action: 'Selects the focused billing segment, chooses a plan, or opens and closes the comparison.' },
+    ],
+  },
+  'inline-edit': {
+    summary:
+      'At rest the value is a `button` named by `label`, the shown text (or the placeholder, or "empty") and "Edit": "Title, Northwind renewal. Edit". It sits inside a heading or a description list as phrasing content, so an `h1` around it stays a valid heading. Editing, it is a bare `input` (`textarea` with `multiline`) named by `label`, focused with the caret at the end. Once the value changes, two icon buttons show inside the field at its end, "Save" (a check, status green) and "Cancel" (a cross, muted, destructive red on hover), doing what Enter and Escape do; a click on them leaves focus in the editor, and while a save runs they give way to the spinner. Their names carry the meaning, not the colours; keyboard focus on them draws the 2px action/focus-ring inside the square. An invalid value or a failed save sets `aria-invalid` and points `aria-describedby` at the message under the field; a failed save adds "Enter to try again, Escape to undo" for screen readers, and the multiline editor is described by its keys. While a save runs the editor is `readOnly` (not disabled, so focus stays) and `aria-busy`. One polite `role="status"` reads out "Saved", a failed save\'s message, or the validation message when a save is blocked; it empties after a few seconds. Leaving the field (Tab out, a click outside) cancels like Escape and puts back the previous value, without pulling focus back; tabbing between the editor and its check and cross isn\'t leaving. Focus goes back to the text after Escape or a save only if it was still in the editor. With `submitOnBlur`, leaving saves instead, and an invalid value keeps the editor open without trapping focus. `disabled` renders plain text, out of the tab order. The focus ring at rest is the base ring around the box; editing, the field\'s 2px border/focus edge (action/destructive/bg when invalid). Under reduced motion the saved check doesn\'t show; "Saved" is still read out.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to the text at rest. Editing a changed value: on to Save and Cancel, then out (saving it).' },
+      { keys: ['Enter', 'Space'], action: 'At rest: opens the editor.' },
+      { keys: ['Enter'], action: 'Single line: saves (after a failed save, tries again). Ignored while an IME is composing. Multiline: adds a line.' },
+      { keys: ['⌘Enter', 'Ctrl+Enter'], action: 'Multiline: saves (after a failed save, tries again).' },
+      { keys: ['Escape'], action: 'Cancels: back to the saved value, focus on the text. Does nothing while a save runs. Never closes an enclosing Dialog or Popover while editing.' },
     ],
   },
   scheduler: {

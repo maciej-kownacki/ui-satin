@@ -92,6 +92,9 @@ The tokens live in `src/styles/motion.css`.
    - The changed highlight on a Kanban card (Satin Pro) fades in over 150 ms on `--ease-out`, holds about a second
      and fades out over 250 ms, opacity only: it marks something the agent or a teammate changed, found by the eye;
      nobody waits for it. Under reduced motion it doesn't show; the card's status and an announcement still say it.
+   - Inline edit's saved check (Satin Pro) is the Kanban card's changed flash: in over 150 ms, a second's hold, out
+     over 250 ms, 1.4 s in all, opacity only: it confirms a save after the editor has closed; nobody waits for it.
+     Under reduced motion it doesn't show; "Saved" is still read out.
    - The dust an archived row leaves in Satin Pro's Notification center: 26 specks (1.5–4px, `--text-muted`) drift
      toward the end of the line, rise 10–32px and fade out over 350–600 ms on `--ease-out`, each after up to 60 ms,
      transform and opacity only, in a fixed layer on `document.body` (no pointer events, hidden from screen readers)
@@ -126,4 +129,8 @@ The tokens live in `src/styles/motion.css`.
    row sticks to the top: the scroll moves them, nothing animates layout; under reduced motion the title goes without a fade.
 6. **Leave frequent, keyboard-driven actions alone.** Anything people do hundreds of times a day (typing, arrow keys,
    shortcuts) gets no motion.
+   Satin Pro's File preview follows it: ← and → change files with only the new one fading in over `--duration-base`
+   (opacity), and its zoom keys (+, −, 0) and Ctrl or ⌘ with the wheel resize the picture at once. Only a zoom from a
+   button eases: the picture takes its new size at once (its scroll box has to know it) and a transform from the old
+   scale to none runs over 200 ms on `--ease-out`, about the point that stays put. Under reduced motion neither plays.
 7. **Respect reduced motion.** `prefers-reduced-motion: reduce` turns transitions and animations off.

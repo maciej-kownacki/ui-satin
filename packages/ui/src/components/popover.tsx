@@ -46,12 +46,13 @@ export interface PopoverProps
   className?: string
 }
 
-const panelClass = cn(
+// Pure, so a bundle that imports this file but never opens a popover (Avatar alone) drops them.
+const panelClass = /* @__PURE__ */ cn(
   'relative flex w-[320px] max-w-[calc(100vw-16px)] flex-col overflow-clip pb-2.5',
   'rounded-xl border border-border-subtle bg-bg-popover',
   '[box-shadow:0_4px_6px_-4px_var(--effect-shadow-float-contact),0_10px_15px_-3px_var(--effect-shadow-float-contact),0_2px_20px_0_var(--effect-shadow-float)]',
 )
-const closeClass = cn(
+const closeClass = /* @__PURE__ */ cn(
   'absolute end-2.5 top-2.5 grid size-4 place-items-center rounded-sm text-text-muted',
   'transition-colors duration-(--duration-fast) ease-(--ease-out)',
   'satin-hover:text-text-default focus-visible:outline-none satin-focus:[box-shadow:0_0_0_2px_var(--action-focus-ring)]',

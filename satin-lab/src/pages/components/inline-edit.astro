@@ -1,0 +1,28 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import InlineEditDemo, { InlineEditStatesDemo, options, statesOptions } from '../../demos/inline-edit'
+import Chip from '../../components/Chip.astro'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+const statesHtml = await highlight(statesOptions)
+---
+
+<Docs current="inline-edit">
+  <DocSection item={page('inline-edit')} api={api['inline-edit']}>
+    <InlineEditDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="states-heading" class="flex flex-col gap-4 pt-8">
+      <h2 id="states-heading" class="text-lg font-medium text-text-default">States</h2>
+      <p class="text-base leading-6 text-text-muted">
+        An empty field shows its <Chip>placeholder</Chip> muted, at rest and in the editor. <Chip>disabled</Chip> renders
+        plain text on the same box, so it lines up with the editable fields around it. <Chip>multiline</Chip> edits in a
+        textarea that grows with its text: Enter adds a line and ⌘ or Ctrl+Enter saves.
+      </p>
+      <InlineEditStatesDemo client:load codeHtml={statesHtml} />
+    </section>
+  </DocSection>
+</Docs>
