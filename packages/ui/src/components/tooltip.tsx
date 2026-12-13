@@ -14,9 +14,11 @@ import { KbdGroup } from './kbd'
  * 1px top highlight. Without a shortcut the right padding matches the left (10).
  *
  * Built on the Radix tooltip: it opens on hover after `delay` and at once on keyboard focus
- * (`:focus-visible`; focus after a click or moved by script leaves it shut),
+ * (`:focus-visible`, on the trigger or a control inside it; focus after a click or moved by script leaves it shut),
  * waits `closeDelay` after the pointer leaves before closing, closes on Escape, and links itself to the trigger with aria-describedby. It sits 8px from
- * the trigger and fades in from 4px towards it (`@starting-style`, ease-out, 150 ms).
+ * the trigger and fades in from 4px towards it (`@starting-style`, ease-out, 150 ms). A scroll closes it, except
+ * while its trigger has focus: Tab or the arrow keys often scroll the trigger into view. Text
+ * longer than the room beside the trigger (at most 20rem) wraps.
  *
  * Other props, `ref` included, go to the visible bubble (the element `className` styles), not to
  * the Radix Content around it.
@@ -69,10 +71,15 @@ export function TooltipBubble({
   )
 }
 
-/** The element shows keyboard focus; where `:focus-visible` is unknown, it counts as shown. */
+/**
+ * The trigger, or the control focused inside it (a span wrapping a checkbox, so the checkbox keeps
+ * its own `data-state`), shows keyboard focus; where `:focus-visible` is unknown, it counts as shown.
+ */
 function focusVisible(el: Element) {
+  const active = el.ownerDocument.activeElement
+  const target = active && el !== active && el.contains(active) ? active : el
   try {
-    return el.matches(':focus-visible')
+    return target.matches(':focus-visible')
   } catch {
     return true
   }
@@ -97,8 +104,24 @@ export function Tooltip({
   const [inner, setInner] = React.useState(defaultOpen)
   const open = openProp ?? inner
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
-  React.useEffect(() => () => clearTimeout(timer.current), [])
+  const trigger = React.useRef<HTMLButtonElement>(null)
+  // Set by a scroll for one tick. Listened for from focus, before the tooltip opens, so it runs
+  // ahead of Radix's own scroll listener, which closes the tooltip.
+  const scrolled = React.useRef(false)
+  const [onScroll] = React.useState(() => () => {
+    scrolled.current = true
+    setTimeout(() => (scrolled.current = false))
+  })
+  React.useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      window.removeEventListener('scroll', onScroll, true)
+    },
+    [onScroll],
+  )
   const change = (next: boolean) => {
+    // A scroll while the trigger has focus (the one that brought it into view) leaves it open.
+    if (!next && scrolled.current && trigger.current?.contains(document.activeElement)) return
     clearTimeout(timer.current)
     const apply = () => {
       setInner(next)
@@ -112,10 +135,13 @@ export function Tooltip({
       <TooltipPrimitive.Root open={open} onOpenChange={change}>
         <TooltipPrimitive.Trigger
           asChild
+          ref={trigger}
           onFocus={(e) => {
+            window.addEventListener('scroll', onScroll, true)
             // Radix opens on any focus; only the keyboard's should show it (prevented, Radix skips it).
             if (!focusVisible(e.currentTarget)) e.preventDefault()
           }}
+          onBlur={() => window.removeEventListener('scroll', onScroll, true)}
         >
           {children}
         </TooltipPrimitive.Trigger>
@@ -131,7 +157,16 @@ export function Tooltip({
               'data-[side=left]:starting:translate-x-1 data-[side=right]:starting:-translate-x-1',
             )}
           >
-            <TooltipBubble {...props} label={label} shortcut={shortcut} shape={shape} className={className} />
+            <TooltipBubble
+              {...props}
+              label={label}
+              shortcut={shortcut}
+              shape={shape}
+              className={className}
+              // Wraps within the room Radix measures beside the trigger, so a long line stays on screen.
+              // Inline rather than classes: two rules Free's stylesheet would carry for this one use.
+              style={{ maxWidth: 'min(20rem, var(--radix-tooltip-content-available-width))', whiteSpace: 'normal', ...props.style }}
+            />
           </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>
       </TooltipPrimitive.Root>

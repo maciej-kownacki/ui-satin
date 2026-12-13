@@ -607,7 +607,7 @@ export const a11y: Record<string, A11y> = {
     summary:
       'A Radix tooltip. While open, the trigger is described by it (`aria-describedby`) and a hidden copy with `role="tooltip"` holds the label and the shortcut. It describes the trigger but doesn’t name it, so an icon-only trigger still needs an `aria-label`. The trigger must be focusable.',
     keyboard: [
-      { keys: ['Tab'], action: 'Focusing the trigger opens the tooltip at once.' },
+      { keys: ['Tab'], action: 'Focusing the trigger opens the tooltip at once. It stays open while the trigger has focus, even when the page scrolls the trigger into view.' },
       { keys: ['Esc'], action: 'Closes it.' },
     ],
   },
