@@ -499,10 +499,6 @@ export const allNav: NavGroup[] = [
  */
 export const unreleased = new Set<string>([
   'scheduler',
-  'events-card',
-  'resizable',
-  'tree-view',
-  'permissions-matrix',
 ])
 
 /**
