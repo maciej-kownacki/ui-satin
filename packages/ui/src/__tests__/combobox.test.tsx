@@ -26,6 +26,20 @@ describe('Combobox', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('multiple: a pick from a typed query clears the query and keeps the list open', async () => {
+    const onValueChange = vi.fn()
+    const { user } = renderWithSatin(<Combobox label="Cities" multiple options={options} onValueChange={onValueChange} />)
+    await user.click(screen.getByRole('button', { name: /Cities/ }))
+    await user.keyboard('ber{Enter}')
+    expect(onValueChange).toHaveBeenLastCalledWith(['ber'])
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('')
+    expect(screen.getAllByRole('option')).toHaveLength(3)
+    // Unpicking from a query leaves the query alone.
+    await user.keyboard('ber{Enter}')
+    expect(onValueChange).toHaveBeenLastCalledWith([])
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('ber')
+  })
+
   it('closes with Escape and gives focus back to the field', async () => {
     const { user } = renderWithSatin(<Combobox label="City" options={options} />)
     const trigger = screen.getByRole('button', { name: /City/ })

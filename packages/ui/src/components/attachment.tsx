@@ -237,7 +237,7 @@ export function AttachmentPreview({
   )
 }
 
-/** Document footer: previous / next section and "Page 1 of 3". */
+/** Document footer: previous / next section and "Page 1 of 3". At the ends the buttons are `aria-disabled`, so focus stays on them. */
 export function AttachmentPreviewPager({
   page,
   total,
@@ -252,10 +252,10 @@ export function AttachmentPreviewPager({
   const labels = useSatinLabels()
   return (
     <>
-      <Button variant="tertiary" size="xs" shape="rounded" iconOnly aria-label={labels.previousSection} disabled={page <= 1} onClick={onPrevious}>
+      <Button variant="tertiary" size="xs" shape="rounded" iconOnly aria-label={labels.previousSection} aria-disabled={page <= 1} onClick={onPrevious}>
         <NavArrowUp aria-hidden />
       </Button>
-      <Button variant="tertiary" size="xs" shape="rounded" iconOnly aria-label={labels.nextSection} disabled={page >= total} onClick={onNext}>
+      <Button variant="tertiary" size="xs" shape="rounded" iconOnly aria-label={labels.nextSection} aria-disabled={page >= total} onClick={onNext}>
         <NavArrowDown aria-hidden />
       </Button>
       <span className="text-xs whitespace-nowrap text-text-muted" aria-live="polite">
