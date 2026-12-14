@@ -1,0 +1,151 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "usage-meter",
+  "type": "registry:ui",
+  "title": "Usage meter",
+  "description": "How much of a plan's limits a workspace has used: seats, credits, storage, with nearing and over states and a compact sidebar version.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://uisatin.dev/r/satin-styles.json",
+    "https://uisatin.dev/r/satin-pro-styles.json",
+    "https://uisatin.dev/r/utils.json",
+    "https://uisatin.dev/r/badge.json",
+    "https://uisatin.dev/r/card.json",
+    "https://uisatin.dev/r/labels.json",
+    "https://uisatin.dev/r/progress.json",
+    "https://uisatin.dev/r/relative-time.json",
+    "https://uisatin.dev/r/separator.json",
+    "https://uisatin.dev/r/tooltip.json"
+  ],
+  "files": [
+    {
+      "path": "registry/satin/ui/usage-meter.tsx",
+      "type": "registry:ui",
+      "content": "'use client'\n\nimport * as React from 'react'\nimport { Badge } from '@/registry/satin/ui/badge'\nimport { Card, type CardProps } from '@/registry/satin/ui/card'\nimport { useSatinLabels } from '@/registry/satin/ui/labels'\nimport { cn } from '@/lib/utils'\nimport { Progress } from '@/registry/satin/ui/progress'\nimport { Separator } from '@/registry/satin/ui/separator'\nimport { dateTimeFormat } from '@/registry/satin/ui/relative-time'\nimport { Tooltip } from '@/registry/satin/ui/tooltip'\n\n/**\n * Usage meter: how much of a plan's limit a workspace has used, on a Plan & billing page or in a\n * sidebar footer, for an owner checking how close they are before a renewal.\n *\n * - `UsageMeter` is one metric: `label`, `used` and `limit` (`null` is unlimited). Its status\n *   comes from `used / limit`: healthy under 80%, nearing from 80% (an amber bar and a \"Nearing\n *   limit\" Badge), at the limit from 100% (a red, full bar and \"Limit reached\"), over it past\n *   100% (an \"Over limit\" Badge and \"Over by 3 seats\" under the bar). `thresholds` moves the two\n *   steps. Every state past healthy has its Badge, so the status reads in words as well as colour,\n *   and it is on the root as `data-status`. The percent never rounds up to the next status's step\n *   (99.6% reads \"99% used\", 79.6% \"79%\").\n * - `variant=\"row\"` (the default): the label and the amount (\"18 of 20 seats\") on one line, so the\n *   label keeps its width; the bar (Free Progress, 4px); then the Badge with \"90% used · Resets\n *   Jan 1\" and, at the end, `action`. The action shows only from nearing on, so a healthy list\n *   stays quiet; it wraps under the line when the row is too narrow for both. `description` is a\n *   muted line under the label. A row isn't clickable itself (`onClick` is compact only); its\n *   link or button goes in `action`.\n * - `variant=\"compact\"`: one line, \"AI credits 8.4K / 10K\", over a 4px bar, for a 240px sidebar\n *   footer. A Tooltip gives the full numbers, the status and the reset date. The meter is the\n *   Tooltip's trigger: a link with `href`, a button with `onClick`, otherwise a focusable group.\n * - Unlimited (`limit: null`) shows the amount used and \"Unlimited\", with no bar: never a fake 0%.\n * - Amounts are written in the labels' `dateLocale` with `unit` after the limit (\"20 seats\"), or\n *   all through `format` (\"12.4 GB of 50 GB\"). `resetsAt` reads \"Resets Jan 1\"; with `now` the\n *   year is added when the date is more than a year off or already past.\n * - The bar is a `progressbar` named by the label, its value in the metric's own units, and read as\n *   \"90% of Seats used, 18 of 20 seats, Nearing limit, resets Jan 1\".\n * - Motion: only Progress's own, the bar sliding and its colour fading over 300 ms when the value\n *   changes. Nothing plays on mount.\n *\n * `UsageMeterGroup` is a Card of rows: a title (\"Usage this period\"), the `period` under it\n * (\"Nov 14 – Dec 13\", each date written on its own so server and browser agree), the meters 16px apart with a hairline (Separator) between them, and an optional `footer`.\n *\n * Every word is in SatinLabels. Other props, `ref` included, go to the root `div` (the Card for\n * the group).\n */\n\n/** The words Usage meter says on its own. They join SatinLabels, so the app translates them there. */\nexport const usageMeterLabels = {\n  /** The Badge from the nearing threshold. */\n  usageMeterNearing: 'Nearing limit',\n  /** The Badge at exactly the limit. */\n  usageMeterReached: 'Limit reached',\n  /** The Badge past the limit. */\n  usageMeterOverLimit: 'Over limit',\n  /** An unlimited metric, where the limit would be. */\n  usageMeterUnlimited: 'Unlimited',\n  /** The amount in a row: \"18 of 20 seats\". Both sides are written already. */\n  usageMeterAmount: (used: string, limit: string): string => `${used} of ${limit}`,\n  /** The amount in a compact meter: \"8.4K / 10K\". */\n  usageMeterCompactAmount: (used: string, limit: string): string => `${used} / ${limit}`,\n  /** Under the bar: \"82% used\". */\n  usageMeterPercentUsed: (percent: string): string => `${percent} used`,\n  /** Under the bar past the limit: \"Over by 3 seats\". */\n  usageMeterOver: (amount: string): string => `Over by ${amount}`,\n  /** The reset date: \"Resets Jan 1\". */\n  usageMeterResets: (date: string): string => `Resets ${date}`,\n  /**\n   * The bar as screen readers hear it: \"82% of AI credits used, 8,420 of 10,000 credits, Nearing\n   * limit, resets Jan 1\". `status` is the Badge's or the over line's words, `resets` the date alone.\n   */\n  usageMeterValueText: (v: { percent: string; label: string; amount: string; status?: string; resets?: string }): string =>\n    [`${v.percent} of ${v.label} used`, v.amount, v.status, v.resets && `resets ${v.resets}`].filter(Boolean).join(', '),\n  /** The group's billing period: \"Nov 14 – Dec 13\". Both dates are written already. */\n  usageMeterPeriod: (start: string, end: string): string => `${start} – ${end}`,\n  /** The group's title when it has none of its own. */\n  usageMeterGroupTitle: 'Usage this period',\n}\n\ntype UsageMeterLabels = typeof usageMeterLabels\ndeclare module '@/components/ui/labels' {\n  interface SatinLabelSet extends UsageMeterLabels {}\n}\n\nexport type UsageMeterStatus = 'healthy' | 'nearing' | 'reached' | 'over' | 'unlimited'\n\nexport interface UsageMeterThresholds {\n  /** The share of the limit from which it is nearing (amber). 0.8 by default. */\n  warn?: number\n  /** The share from which it is at the limit (red, \"Limit reached\"). 1 by default. Past the limit itself it is over (\"Over limit\"). */\n  over?: number\n}\n\nexport interface UsageMeterProps extends Omit<React.ComponentProps<'div'>, 'children' | 'onClick'> {\n  /** The metric's name: \"Seats\", \"AI credits\". Names the bar. */\n  label: string\n  used: number\n  /** The plan's limit; `null` is unlimited (no bar). */\n  limit: number | null\n  /** The word after the limit and the over amount: \"seats\", or a function of the count (\"seat\" / \"seats\"). */\n  unit?: string | ((count: number) => string)\n  /** Writes an amount with its unit (\"12.4 GB\"), in place of the number and `unit`. */\n  format?: (value: number) => string\n  /** When the count starts over: \"Resets Jan 1\". */\n  resetsAt?: Date\n  /** Today, for the reset date's year. Pass it rather than reading the clock in render. */\n  now?: Date\n  /** A muted line under the label (row only). */\n  description?: React.ReactNode\n  /** A call to action (\"Add seats\", \"Upgrade\"), shown from nearing on (row only). */\n  action?: React.ReactNode\n  /** `row` for a billing page, `compact` for a sidebar footer. */\n  variant?: 'row' | 'compact'\n  thresholds?: UsageMeterThresholds\n  /** Compact: the meter is a link to the billing page. */\n  href?: string\n  /** Compact: the meter is a button. A row takes no click of its own: put a link or a button in `action`. */\n  onClick?: React.MouseEventHandler<HTMLElement>\n}\n\n/** `used / limit`, Infinity when there is usage on a zero limit. */\nexport function usageRatio(used: number, limit: number | null): number {\n  if (limit == null) return 0\n  return limit > 0 ? used / limit : used > 0 ? Infinity : 0\n}\n\n/** The meter's status from its ratio and thresholds. */\nexport function usageStatus(used: number, limit: number | null, thresholds: UsageMeterThresholds = {}): UsageMeterStatus {\n  if (limit == null) return 'unlimited'\n  const ratio = usageRatio(used, limit)\n  if (used > limit) return 'over'\n  if (ratio >= (thresholds.over ?? 1)) return 'reached'\n  if (ratio >= (thresholds.warn ?? 0.8)) return 'nearing'\n  return 'healthy'\n}\n\nconst tones = { nearing: 'amber', reached: 'red', over: 'red' } as const\n\nexport function UsageMeter({\n  label,\n  used,\n  limit,\n  unit,\n  format,\n  resetsAt,\n  now,\n  description,\n  action,\n  variant = 'row',\n  thresholds,\n  href,\n  onClick,\n  className,\n  ...props\n}: UsageMeterProps) {\n  const l = { ...usageMeterLabels, ...useSatinLabels() }\n  const locale = l.dateLocale\n  const labelId = React.useId()\n  const status = usageStatus(used, limit, thresholds)\n  const ratio = usageRatio(used, limit)\n  const tone = status === 'healthy' || status === 'unlimited' ? undefined : tones[status]\n\n  const number = (n: number) => new Intl.NumberFormat(locale).format(n)\n  const unitOf = (n: number) => (typeof unit === 'function' ? unit(n) : unit)\n  const withUnit = (n: number) => (format ? format(n) : unitOf(n) ? `${number(n)} ${unitOf(n)}` : number(n))\n  const bare = (n: number) => (format ? format(n) : number(n))\n  const compactNumber = (n: number) => (format ? format(n) : new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n))\n\n  // The percent rounds, but never up to the next status's step: 99.6% is \"99% used\" (not \"100%\"\n  // beside \"Nearing limit\"), 79.6% on a healthy bar is \"79%\", not \"80%\". 24.8% is still \"25%\".\n  const next = status === 'healthy' ? (thresholds?.warn ?? 0.8) : status === 'nearing' ? (thresholds?.over ?? 1) : Infinity\n  const rounded = Math.round(ratio * 100) / 100\n  const shown = !Number.isFinite(ratio) ? 1 : rounded >= next ? Math.floor(ratio * 100 + 1e-9) / 100 : rounded\n  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(shown)\n  const amount = limit == null ? withUnit(used) : l.usageMeterAmount(bare(used), withUnit(limit))\n  const over = limit != null && used > limit ? l.usageMeterOver(withUnit(used - limit)) : undefined\n  const badge = status === 'nearing' ? l.usageMeterNearing : status === 'reached' ? l.usageMeterReached : status === 'over' ? l.usageMeterOverLimit : undefined\n\n  let resetDate: string | undefined\n  if (resetsAt) {\n    const far = now != null && (resetsAt.getTime() < now.getTime() || resetsAt.getTime() - now.getTime() > 365 * 86_400_000)\n    resetDate = dateTimeFormat(locale, far ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' }).format(resetsAt)\n  }\n  const resets = resetDate ? l.usageMeterResets(resetDate) : undefined\n  const valueText = l.usageMeterValueText({ percent, label, amount, status: over ?? badge, resets: resetDate })\n\n  // The bar in the metric's own units; a zero limit with usage on it is a full bar.\n  const bar =\n    limit == null ? null : (\n      <Progress\n        aria-label={label}\n        value={limit > 0 ? used : used > 0 ? 1 : 0}\n        max={limit > 0 ? limit : 1}\n        showValue={false}\n        tone={tone}\n        formatValue={() => valueText}\n      />\n    )\n\n  if (variant === 'compact') {\n    const tip = [amount, over ?? (limit == null ? l.usageMeterUnlimited : l.usageMeterPercentUsed(percent)), resets].filter(Boolean).join(' · ')\n    const content = (\n      <>\n        <span className=\"sa:flex sa:items-center sa:justify-between sa:gap-3 sa:text-sm sa:leading-5\">\n          <span id={labelId} className=\"sa:min-w-0 sa:truncate sa:font-medium sa:text-text-default\">\n            {label}\n          </span>{' '}\n          <span className=\"sa:shrink-0 sa:text-text-muted sa:tabular-nums\">\n            {limit == null ? l.usageMeterUnlimited : l.usageMeterCompactAmount(compactNumber(used), compactNumber(limit))}\n          </span>\n        </span>\n        {bar}\n      </>\n    )\n    const trigger = 'sa:flex sa:w-full sa:flex-col sa:gap-2 sa:rounded-md sa:text-start sa:outline-none sa:focus-visible:outline-2 sa:focus-visible:outline-offset-2 sa:focus-visible:outline-action-focus-ring'\n    // A link or a button is named by the label alone (its content would read the bar's value in\n    // the name), and the full reading is its description.\n    const descId = `${labelId}-d`\n    return (\n      <div data-slot=\"usage-meter\" data-variant=\"compact\" data-status={status} className={cn('sa:w-full', className)} {...props}>\n        <Tooltip label={tip}>\n          {href ? (\n            <a href={href} onClick={onClick} aria-labelledby={labelId} aria-describedby={descId} className={trigger}>\n              {content}\n            </a>\n          ) : onClick ? (\n            <button type=\"button\" onClick={onClick} aria-labelledby={labelId} aria-describedby={descId} className={trigger}>\n              {content}\n            </button>\n          ) : (\n            <div role=\"group\" tabIndex={0} aria-labelledby={labelId} className={trigger}>\n              {content}\n            </div>\n          )}\n        </Tooltip>\n        {(href || onClick) && (\n          <span id={descId} className=\"sa:sr-only\">\n            {limit == null ? `${amount}, ${l.usageMeterUnlimited}` : valueText}\n          </span>\n        )}\n      </div>\n    )\n  }\n\n  const meta = [over ?? (limit == null ? l.usageMeterUnlimited : l.usageMeterPercentUsed(percent)), resets].filter(Boolean).join(' · ')\n  const showAction = action != null && status !== 'healthy' && status !== 'unlimited'\n\n  return (\n    <div\n      data-slot=\"usage-meter\"\n      data-variant=\"row\"\n      data-status={status}\n      role=\"group\"\n      aria-labelledby={labelId}\n      className={cn('sa:flex sa:w-full sa:flex-col sa:gap-2', className)}\n      {...props}\n    >\n      <div className=\"sa:flex sa:items-center sa:justify-between sa:gap-3 sa:text-sm sa:leading-5\">\n        <span id={labelId} className=\"sa:min-w-0 sa:truncate sa:font-medium sa:text-text-default\">\n          {label}\n        </span>\n        <span className=\"sa:shrink-0 sa:text-text-muted sa:tabular-nums\">{amount}</span>\n      </div>\n      {description != null && <p className=\"sa:text-sm sa:text-text-muted\">{description}</p>}\n      {bar}\n      <div className=\"sa:flex sa:flex-wrap sa:items-center sa:justify-between sa:gap-x-3 sa:gap-y-2\">\n        <span className=\"sa:flex sa:min-w-0 sa:flex-wrap sa:items-center sa:gap-2\">\n          {badge && (\n            <Badge size=\"sm\" tone={tones[status as keyof typeof tones]}>\n              {badge}\n            </Badge>\n          )}\n          <p className=\"sa:text-sm sa:leading-5 sa:text-text-muted sa:tabular-nums\">{meta}</p>\n        </span>\n        {showAction && <div className=\"sa:flex sa:shrink-0 sa:items-center sa:gap-2\">{action}</div>}\n      </div>\n    </div>\n  )\n}\n\nexport interface UsageMeterGroupProps extends Omit<CardProps, 'title' | 'description' | 'onClose' | 'closeLabel'> {\n  /** \"Usage this period\" by default. */\n  title?: React.ReactNode\n  /** The billing period, under the title: \"Nov 14 – Dec 13\". */\n  period?: { start: Date; end: Date }\n  /** Under the meters: a link to the plans, \"Upgrade\". */\n  footer?: React.ReactNode\n  /** `UsageMeter`s, row variant. */\n  children: React.ReactNode\n}\n\nexport function UsageMeterGroup({ title, period, footer, children, className, ...props }: UsageMeterGroupProps) {\n  const l = { ...usageMeterLabels, ...useSatinLabels() }\n  // Each date on its own: formatRange's spaces differ between ICU builds (thin on the server,\n  // plain in the browser), which broke hydration.\n  const date = dateTimeFormat(l.dateLocale, { month: 'short', day: 'numeric' })\n  const range = period ? l.usageMeterPeriod(date.format(period.start), date.format(period.end)) : undefined\n  return (\n    <Card\n      data-slot=\"usage-meter-group\"\n      title={title ?? l.usageMeterGroupTitle}\n      description={range}\n      footer={footer}\n      className={cn('sa:w-full', className)}\n      {...props}\n    >\n      <div className=\"sa:flex sa:flex-col sa:gap-4\">\n        {React.Children.toArray(children)\n          .filter(Boolean)\n          .flatMap((child, i) => (i ? [<Separator key={`s${i}`} />, child] : [child]))}\n      </div>\n    </Card>\n  )\n}\n"
+    }
+  ],
+  "docs": "Usage meter docs: https://uisatin.dev/components/usage-meter",
+  "meta": {
+    "version": "0.7.1",
+    "edition": "pro",
+    "props": {
+      "UsageMeter": {
+        "type": "UsageMeterProps",
+        "extends": [
+          "Omit<React.ComponentProps<'div'>, 'children' | 'onClick'>"
+        ],
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "description": "The metric's name: \"Seats\", \"AI credits\". Names the bar."
+          },
+          {
+            "name": "used",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "limit",
+            "type": "number | null",
+            "required": true,
+            "description": "The plan's limit; `null` is unlimited (no bar)."
+          },
+          {
+            "name": "unit",
+            "type": "string | ((count: number) => string)",
+            "required": false,
+            "description": "The word after the limit and the over amount: \"seats\", or a function of the count (\"seat\" / \"seats\")."
+          },
+          {
+            "name": "format",
+            "type": "(value: number) => string",
+            "required": false,
+            "description": "Writes an amount with its unit (\"12.4 GB\"), in place of the number and `unit`."
+          },
+          {
+            "name": "resetsAt",
+            "type": "Date",
+            "required": false,
+            "description": "When the count starts over: \"Resets Jan 1\"."
+          },
+          {
+            "name": "now",
+            "type": "Date",
+            "required": false,
+            "description": "Today, for the reset date's year. Pass it rather than reading the clock in render."
+          },
+          {
+            "name": "description",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "A muted line under the label (row only)."
+          },
+          {
+            "name": "action",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "A call to action (\"Add seats\", \"Upgrade\"), shown from nearing on (row only)."
+          },
+          {
+            "name": "variant",
+            "type": "'row' | 'compact'",
+            "required": false,
+            "default": "'row'",
+            "description": "`row` for a billing page, `compact` for a sidebar footer."
+          },
+          {
+            "name": "thresholds",
+            "type": "UsageMeterThresholds",
+            "required": false
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": false,
+            "description": "Compact: the meter is a link to the billing page."
+          },
+          {
+            "name": "onClick",
+            "type": "React.MouseEventHandler<HTMLElement>",
+            "required": false,
+            "description": "Compact: the meter is a button. A row takes no click of its own: put a link or a button in `action`."
+          }
+        ]
+      },
+      "UsageMeterGroup": {
+        "type": "UsageMeterGroupProps",
+        "extends": [
+          "Omit<CardProps, 'title' | 'description' | 'onClose' | 'closeLabel'>"
+        ],
+        "props": [
+          {
+            "name": "title",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "\"Usage this period\" by default."
+          },
+          {
+            "name": "period",
+            "type": "{ start: Date; end: Date }",
+            "required": false,
+            "description": "The billing period, under the title: \"Nov 14 – Dec 13\"."
+          },
+          {
+            "name": "footer",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "Under the meters: a link to the plans, \"Upgrade\"."
+          },
+          {
+            "name": "children",
+            "type": "React.ReactNode",
+            "required": true,
+            "description": "`UsageMeter`s, row variant."
+          }
+        ]
+      }
+    }
+  }
+}

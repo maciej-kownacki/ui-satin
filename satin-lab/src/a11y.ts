@@ -71,6 +71,16 @@ export const a11y: Record<string, A11y> = {
       'A native `button` with `type="button"` unless you set `type`; `asChild` puts the styles on your own element instead. An `iconOnly` button needs an `aria-label`. While `loading` it keeps focus and its place in the tab order, adds `aria-busy` and `aria-disabled`, and ignores clicks.',
     keyboard: [{ keys: ['Enter', 'Space'], action: 'Activates the button. Does nothing while `loading`.' }],
   },
+  'billing-panel': {
+    summary:
+      'The panel and each part are a `section` named by its heading (an `h2` for the panel, `h3` for the parts by default; `headingLevel` moves them). Payment methods is a `list` named "Payment methods"; each card reads "Visa ending in 4242": the bullets are hidden and an `sr-only` text says "ending in". The card glyph is decorative (`aria-hidden`); the brand is in the name. Narrow, the Add button shows "Add" and keeps the name "Add payment method", which starts with the visible word. Default, Expiring soon and Expired are Badges in text, not colour alone. Each card\'s ⋯ is a menu button named "Actions for Visa ending in 4242". A menu item that can\'t run is disabled and says why in its own description ("Make another card the default first", "This card has expired"). Remove opens an `alertdialog` titled "Remove Visa ending 4242?" with Cancel and Remove and no close button; while the removal runs, Remove is `aria-busy`, Escape and a click outside don\'t close it, and a failure shows under the text and describes Remove. After a removal focus goes to the next card\'s ⋯ (or the one before, else Add payment method); after Cancel back to the card\'s ⋯. While a request runs the row\'s ⋯ is `aria-busy` and its menu stays shut. Billing history is a `table` named by its heading, with column headers Date, Description, Amount and a visually hidden "Actions"; under 576px wide a `list` named the same, with the same words per row; Retry payment is a button styled as a link. The status is an icon-only Badge before the amount: the icon is `aria-hidden` and the word ("Paid", "Open", "Failed", "Refunded") is its `sr-only` text, followed by an `sr-only` comma, so the amount reads "Failed, $240.00"; colour and icon are never the only cue. The badge sits in a focusable `span` (in the tab order) that shows the same word in a Tooltip on hover and keyboard focus. Download is a button (or, with `href`, a link) named "Download invoice Dec 1, 2026", its Tooltip "Download PDF" on hover and keyboard focus; Retry payment is named "Retry payment for invoice Nov 1, 2026". Each part reads out what happened from one polite `status` region ("Mastercard ending in 5454 is now the default", "Invoice Dec 1, 2026 downloaded", failures too), in a new node each time so the same words are read again. While the remove dialog is open (a modal hides the page) a failed removal is read from a `status` region inside it, and "Mastercard ending in 5454 removed" from the page\'s once the dialog has gone. Nothing animates beyond the Free parts\' own motion.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves through Add payment method, each card\'s ⋯, then each invoice\'s status badge (its Tooltip opens), Retry payment and Download.' },
+      { keys: ['Enter', 'Space', '↓'], action: 'On ⋯: opens the card\'s menu (not while its request runs).' },
+      { keys: ['↑', '↓'], action: 'In the menu: moves between Set as default and Remove, skipping a disabled one.' },
+      { keys: ['Escape'], action: 'Closes the menu, or the remove dialog unless the removal is running.' },
+    ],
+  },
   'bulk-action-bar': {
     summary:
       'A `toolbar` named "Bulk actions" (`bulkActions` in SatinLabels), after the content it acts on. It starts with a "Select all" checkbox (`aria-checked="mixed"` while some are selected). The count is read out from a polite `status` region as it changes ("3 selected"), and "Selection cleared" or "Done" when that happens; the rolling digits are hidden from screen readers. The clear button carries `aria-keyshortcuts="Escape"`; the actions have no shortcuts. While hidden the bar is `inert`. When it hides with focus inside, focus goes back to where it came from (the row checkbox). The batch toast is read out like any toast; each item\'s Undo is named after the item ("Undo Acme Corp").',
@@ -175,6 +185,17 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Enter', 'Space'], action: 'With `onStageSelect`: selects the focused stage. On Retry: runs `onRetry`.' },
     ],
   },
+  heatmap: {
+    summary:
+      'The cells are a `grid` named by `aria-label` (default "Activity by day", or "Activity by day and hour" for the matrix): seven `row`s of `gridcell`s in reading order, each named in words, "14 updates on Thu, Nov 19" or "3 runs on Mon at 9 AM", so the tint is never the only way to the value. Days outside the range are hidden from screen readers and skipped by the arrows. The calendar\'s month and weekday labels are visual only (each cell says its date); the matrix has real headers, a `columnheader` per hour (the ones not shown are read out) and a `rowheader` per day. The grid is one tab stop, on the latest day at first and then where focus last was. Hover and keyboard focus show one shared tooltip on the cell with the same words, not announced again; the one that moved last owns it, and Escape hides it. The focus ring is the standard 2px action/focus-ring outline, 1px off the cell. The legend ("Less … More") is hidden from screen readers. Moving focus scrolls the calendar just enough to show the cell. With `shape="dot"` the dot sits inside the full-size cell, which keeps the role, the name and the focus ring, so the target doesn\'t shrink with the value. With `lens` the magnifier is a copy of the marks only, `aria-hidden` and without pointer events, roles, names or tab stops; it follows the tooltip\'s rules (whichever moved last, Escape and leaving hide it) and goes when the grid scrolls. Only the lens moves: it fades up 4px over 150 ms and glides 120 ms between cells, transform and opacity only, and under reduced motion it appears and moves at once.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Focuses the grid on the latest day (or the cell focused last) and shows its tooltip.' },
+      { keys: ['←', '→'], action: 'Calendar: the same weekday a week earlier or later. Matrix: the previous or next column. Swapped in right-to-left pages; stops at the edges.' },
+      { keys: ['↑', '↓'], action: 'Calendar: the day before or after. Matrix: the row above or below. Stops at the edges.' },
+      { keys: ['Home', 'End'], action: 'The first or last cell in the row; with Ctrl (⌘ on a Mac), the first or last cell of the grid.' },
+      { keys: ['Esc'], action: 'Hides the tooltip.' },
+    ],
+  },
   checkbox: {
     summary:
       'A Radix checkbox: a `button` with `role="checkbox"` and `aria-checked` (`mixed` when indeterminate). `label` names it with `aria-labelledby` and `description` adds `aria-describedby`; without a label, pass `aria-label`. Inside a `form` it also renders a hidden input, so the value submits.',
@@ -195,6 +216,19 @@ export const a11y: Record<string, A11y> = {
     keyboard: [
       { keys: ['Tab'], action: 'Moves to the Copy button, then to the code.' },
       { keys: ['←', '→'], action: 'Scrolls long lines while the code has focus.' },
+    ],
+  },
+  'color-picker': {
+    summary:
+      'The trigger is a Button named by the label and the colour, the swatch\'s name or the hex ("Tag colour: Blue", "Workspace accent: #1F6FEB99"); its swatch is hidden. It opens a Popover, a `dialog` named by its title (the label), and focus moves to the checked swatch, or to the saturation and brightness area when no swatch matches the colour; closing returns it to the trigger. The swatches are a `radiogroup` named "Popular" (its visible header, hidden from the reader so it is not read twice) with one tab stop: each is a `radio` named by its colour\'s name (curated names, never the hex alone), `aria-checked` on the picked one; its check is a glyph in black or white by the colour\'s luminance, separate from the 2px focus ring 2px off. A colour no swatch matches checks none. Each swatch keeps an inner border/strong ring, so white, black and colours near the surface stay visible in both themes. The saturation and brightness area is one `slider` named "Saturation and brightness", its value read as "Saturation 64%, brightness 80%". Hue ("210 degrees") and Opacity ("80%") are Radix sliders with Slider\'s thumb and focus ring. The area and the tracks run left to right in right-to-left pages too (`dir="ltr"`), as colour spaces do; the swatch grid follows the reading direction. The hex field is named "Hex colour"; text it can\'t read sets `aria-invalid` and describes the field with the message. Recent colours are a `group` named "Recent" of buttons named by the swatch name and hex, or the hex. Nothing is announced: every change is read from the focused control\'s own value. Nothing in the picker moves by animation (the thumb follows the pointer); the popover\'s entrance is Popover\'s, cut under reduced motion. Colour alone never carries meaning here: every colour has a name or a hex.',
+    keyboard: [
+      { keys: ['Enter', 'Space'], action: 'On the trigger: opens the picker. On a swatch or a recent colour: picks it.' },
+      { keys: ['Tab'], action: 'Moves through the area, Hue, Opacity, the hex field, the swatches (one stop), the recent colours and Close.' },
+      { keys: ['←', '→', '↑', '↓'], action: 'In the swatches: moves and picks; Left and Right follow the reading direction, Up and Down move a row. In the area: Left and Right change saturation, Up and Down brightness, 1% a press.' },
+      { keys: ['Shift', '←', '→', '↑', '↓'], action: 'In the area: 10% a press.' },
+      { keys: ['Home', 'End'], action: 'In the swatches: the first or the last. On Hue and Opacity: the ends.' },
+      { keys: ['Enter'], action: 'In the hex field: applies a short hex or rgb(); something it can\'t read is marked invalid.' },
+      { keys: ['Esc'], action: 'In the hex field mid-edit: puts the hex back. Elsewhere: closes the picker, recording the colour as recent if it changed.' },
     ],
   },
   combobox: {
@@ -707,6 +741,15 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Esc'], action: 'Puts a picked-up card back where it was, also during a pointer drag.' },
     ],
   },
+  'spotlight-tour': {
+    summary:
+      'The coachmark is a `dialog` named by its title and where it is ("Filters, Step 2 of 4": the visible "2 of 4" is hidden from screen readers and `stepOf` is read instead) and described by its body sentence. Each step moves focus to the coachmark, so the new name and description are read; there is no live region. It is modal in effect though not `aria-modal`: Tab and Shift+Tab cycle through the coachmark\'s buttons (and the target\'s controls when the step is `interactive`), the dim takes clicks outside the hole (and a press on it leaves focus in the coachmark), and Escape skips. When the tour ends, by Done, Skip or Escape, focus goes back to the element that had it before it opened, if that is still on the page. The dim and the blocker over the hole are `aria-hidden`. A step whose target is missing or hidden is skipped, and the visible "2 of 3" and the spoken `stepOf` count only the steps that show; with `skipMissing={false}` it still shows its coachmark, centred. The hole\'s glide and the coachmark\'s fade are instant under reduced motion.',
+    keyboard: [
+      { keys: ['Tab', 'Shift+Tab'], action: 'Cycles through Skip, Previous and Next or Done, and the target\'s controls on an interactive step; focus never leaves the tour.' },
+      { keys: ['Enter', 'Space'], action: 'Presses the focused button: Next and Previous change the step and focus the new coachmark, Done finishes, Skip skips.' },
+      { keys: ['Esc'], action: 'Skips the tour (`onSkip`) and returns focus to where it was.' },
+    ],
+  },
   stepper: {
     summary:
       'An ordered list (`role="list"`, so it stays a list without bullets) named by `aria-label`. The current step has `aria-current="step"`. A complete or failed step says so after its label, "Details, Completed" or "CV, Error" (`stepCompleted` and `stepError` in SatinLabels); the circles and their numbers are hidden, since the list gives each step its place. Linear, the steps are plain text; with `linear={false}` each is a `button` named by its label and described by its description, and a disabled step is a disabled button. Narrow, the list gives way to a `progressbar` named by the current step and read as "Step 3 of 4" (`stepOf`).',
@@ -840,6 +883,17 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Alt+↑', 'Alt+↓'], action: 'On a step, or on Rename or Remove under it: moves the step up or down and reads out its new place.' },
       { keys: ['Enter'], action: 'In the rename field: keeps the new name and returns to the step (an empty name keeps the old one). Leaving the field (Tab, or a click away) keeps the new name too.' },
       { keys: ['Esc'], action: 'In the rename field: keeps the old name and returns to the step. On an open step or its Rename and Remove: closes them and returns to the step.' },
+    ],
+  },
+  'sortable-list': {
+    summary:
+      'An `ol` named by your `aria-label`; each row is an `li`, so the list gives its place and size. Every row\'s handle is a button named "Reorder Screening" (`getItemLabel`), described by "Space or Enter to pick up, arrow keys to move, Space or Enter to drop, Escape to cancel", and a menu button (`aria-haspopup="menu"`, `aria-expanded`). Moving never needs a drag (WCAG 2.5.7): a tap or click on the handle opens a menu of Move up, Move down, Move to top and Move to bottom, only the ones that go somewhere; the moved row keeps focus on its handle when the menu closes. From the keyboard the handle picks the row up and moves it in a preview, instantly, with focus staying on the handle; nothing is committed until the drop. One polite `role="status"` reads every step in a new node, so repeats are read again: "Picked up Screening, position 2 of 6", "Moved to position 3 of 6", "Dropped Screening at position 3", "Cancelled; Screening back at position 2"; a pointer drag reads the same pick-up, drop or cancel. Focus leaving a lifted row (Tab, a click away) puts it back and says so. Escape on a lifted row stays inside the list, so a dialog around it doesn\'t close. The handle\'s grip is text/muted, and its focus ring is the button\'s. It is hidden until hover or focus on a pointer that hovers, so keyboard focus always shows it, and always shown on touch. Under reduced motion rows don\'t slide or settle.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to each row\'s handle, and to the row\'s own controls (a Switch).' },
+      { keys: ['Space', 'Enter'], action: 'On a handle: picks the row up. On a lifted row: drops it where it is.' },
+      { keys: ['↑', '↓'], action: 'On a lifted row: moves it one place up or down. On a handle at rest, ↓ opens its menu.' },
+      { keys: ['Home', 'End'], action: 'On a lifted row: moves it to the first or the last place.' },
+      { keys: ['Esc'], action: 'On a lifted row: puts it back where it was. In the menu: closes it, focus back on the handle.' },
     ],
   },
   'chat-widget': {
@@ -985,6 +1039,15 @@ export const a11y: Record<string, A11y> = {
       { keys: ['⌫'], action: 'Right after a mention: removes all of it.' },
     ],
   },
+  'diff-viewer': {
+    summary:
+      'The lines sit in a `region` named after the file ("satin.config.ts changes"); in the split code view, two regions, "satin.config.ts before" and "… after". In code mode each region is focusable (it scrolls sideways) and draws the 2px action/focus-ring edge inside. Line numbers and the "+" / "−" signs are hidden from screen readers; an added or removed line starts with a visually hidden "added" or "removed", so the change is never colour alone. Marked words are a tint only: the line already says it changed. The "+8 −3" badges are hidden and read once as "8 additions, 3 deletions". A collapsed run is a `button` named "Show 12 unchanged lines"; pressed, it is replaced by the lines and focus moves to the first of them (programmatically focusable, no scroll), so nothing is lost. It sits in the DOM between the lines around it (in split, inside the Before region), so it is read and tabbed to in place. Over the input cap each side shows its first 200 lines and a "Show 200 more lines" button that works the same way. Between precomputed hunks, "14 unchanged lines" is plain text, read in place. The view switch is a SegmentedControl named "Diff view"; under 560px wide the Split segment is `aria-disabled`, stays in the arrow-key order, is described by "Too narrow for side by side" (`aria-describedby`) and shows it in a Tooltip on keyboard focus and hover; it takes no hover or pressed fill, keyboard focus keeps the ring. Copy is a button whose label turns to "Copied" for 1.5 s in a polite live region, as in CodeBlock. Word tint: text/default on it is 12.7:1 (added) and 12.5:1 (removed) in Light, 11.3:1 and 11.7:1 in Dark (checked by hand from the tokens). New rows fade in; under reduced motion they appear at once.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to the view switch, Copy, then each scrolling region followed by its own "Show unchanged lines" rows, in reading order.' },
+      { keys: ['←', '→'], action: 'In a focused region: scrolls the code sideways (in split, both sides together). On the view switch: moves between Unified and Split.' },
+      { keys: ['Enter', 'Space'], action: 'Selects the focused view, copies, or opens a collapsed run and moves focus to its first line.' },
+    ],
+  },
   'date-availability': {
     summary:
       'Calendar\'s grid, one tab stop, with each day a `button` named by its full date and what it offers: "Thursday, November 26, 2026, 3 free slots", or why it can\'t be picked ("…, Fully booked", or the app\'s `reason`). A full day has `aria-disabled` instead of `disabled`, so the arrow keys reach it and its tooltip opens there; Enter and clicks do nothing. The dots are hidden from screen readers, and the tooltip isn\'t added as a description, since the name already says it. Few slots read as a ring, not only a colour. Translate the words with `availabilitySlots`, `availabilityFreeSlots`, `availabilityFull` and `availabilityDay` in SatinLabels.',
@@ -1021,6 +1084,16 @@ export const a11y: Record<string, A11y> = {
       { keys: ['Enter'], action: 'Runs `onAction`; without it, opens or folds a folder, and selects (or checks) a file.' },
       { keys: ['*'], action: 'Opens every folder at the focused row\'s level.' },
       { keys: ['a–z'], action: 'Moves to the next row whose name starts with the letters typed.' },
+    ],
+  },
+  'api-keys': {
+    summary:
+      'A `table` named by `label` ("API keys" by default, or the `title` when it is a string), with a column header per column; the Revoke column\'s header ("Actions") is for screen readers only. The masked key\'s bullets are hidden; it is read as "Key starts with sat_live_4f2a". Expiry Badges say it in words ("Expires in 5 days", "Expired"), so colour is never the only cue. Each Revoke is a button named "Revoke Production CI"; while its request runs it is `aria-busy` and doesn\'t open again. Narrow, the rows are a `list` with the same name and the same controls. Create key opens a `dialog` named "Create API key", focus on Name: the Name field is `required`; Scopes is a `group` named by its legend; errors show on submit, mark the field `aria-invalid` (the fieldset points `aria-describedby` at its error) and focus the first to fix. Create is `aria-busy` while the key is on its way; until it settles the dialog stays open: Cancel is `aria-disabled`, the close button is gone and Escape does nothing. The reveal step renames the dialog ("Copy your new key"), describes it with the key\'s name, focuses the secret (a `textbox` with `aria-readonly` that wraps, so the whole key is in view; it selects itself on focus and is described by the note to store it) and reads out "Key created". Copy announces "Copied" from a live region in the button; a refused clipboard selects the key and says how to copy it. A click outside doesn\'t close this step. On close (Escape, the close button, Done) focus returns to Create key. Revoke opens an `alertdialog` named "Revoke “Production CI”?", focus on Cancel; while the revoke runs it stays open the same way (Cancel `aria-disabled`, no close button); after it, focus goes to the next row\'s Revoke (or the one before, or Create key) and "Production CI revoked" is read out from the page\'s `status` region once the dialog has gone. One `status` region speaks at a time: the open dialog\'s (a modal dialog hides the page) or the page\'s, the same words again in a new node so they are read again. The new row\'s highlight is opacity only and doesn\'t show under reduced motion; the dialog\'s steps swap with a fade, instant under reduced motion.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Through Create key and each row\'s Revoke; in a dialog, through its fields and buttons; focus stays in the dialog.' },
+      { keys: ['Space'], action: 'On a scope: ticks or unticks it.' },
+      { keys: ['Enter'], action: 'In Name: submits the form. On a button: presses it.' },
+      { keys: ['Esc'], action: 'Closes the dialog, unless a request is on its way. On the reveal step it closes and forgets the secret.' },
     ],
   },
   'share-dialog': {
@@ -1080,6 +1153,15 @@ export const a11y: Record<string, A11y> = {
       { keys: ['←', '→', '↑', '↓'], action: 'On the billing switch: moves focus between Monthly and Annual. It doesn\'t select.' },
       { keys: ['↑', '↓'], action: 'In Seats: one seat more or fewer; Page Up and Page Down by ten, Home and End to the plan\'s limits.' },
       { keys: ['Enter', 'Space'], action: 'Selects the focused billing segment, chooses a plan, or opens and closes the comparison.' },
+    ],
+  },
+  'usage-meter': {
+    summary:
+      'Each row is a `group` named by its label, so an action such as "Upgrade" is heard inside "Monthly runs". The bar is Free Progress, a `progressbar` named by the label with `aria-valuenow` and `aria-valuemax` in the metric\'s own units; past the limit the bar is clamped to it, but `aria-valuetext` reads the real amount and the status: "115% of Seats used, 23 of 20 seats, Over by 3 seats", "84% of AI credits used, 8,420 of 10,000 credits, Nearing limit, resets Jan 1". The status is never colour alone: the amber and red fills come with a "Nearing limit", "Limit reached" or "Over limit" Badge (a tone fg on its own tone bg) and the "90% used" or "Over by 3 seats" line in text/muted. An unlimited metric has no progressbar; "Unlimited" is plain text. The action is the app\'s own control, named by its words, and shows only from nearing on; the row itself takes no click, so nothing in it works by mouse alone. The compact meter is the trigger of a Tooltip with the full numbers and the reset date, which opens on hover and on keyboard focus: with `href` a link and with `onClick` a button, named by the label and described by the full reading (a link\'s content would put the bar\'s value into its name); otherwise a focusable `group` named by the label, holding the progressbar. Its focus ring is the 2px action/focus-ring outline, 2px off. The group is a Card, a `group` named by its title, with a decorative hairline between meters. Nothing is announced: usage changes are the app\'s to announce. The bar\'s slide and colour fade are Progress\'s; under reduced motion they are instant.',
+    keyboard: [
+      { keys: ['Tab'], action: 'Moves to each row\'s action (from nearing on), the group\'s footer, and the compact meter, which shows its Tooltip.' },
+      { keys: ['Enter'], action: 'Compact meter as a link or a button: follows it or runs `onClick`.' },
+      { keys: ['Esc'], action: 'Closes the compact meter\'s Tooltip.' },
     ],
   },
   'inline-edit': {

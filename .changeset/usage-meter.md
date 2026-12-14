@@ -1,0 +1,5 @@
+---
+'@uisatin/pro': minor
+---
+
+Usage meter (`@uisatin/pro/usage-meter`): `UsageMeter` shows how much of a plan's limit is used, from `used` and `limit` (`null` is unlimited: the amount and "Unlimited", no bar). From 80% it is nearing (an amber bar and a "Nearing limit" Badge), from 100% at the limit (a red, full bar and "Limit reached"), past it an "Over limit" Badge and "Over by 3 seats"; `thresholds` moves the steps and `data-status` carries the state. A row has the label and the amount ("18 of 20 seats") on one line, Free Progress, then the Badge with "90% used · Resets Jan 1" and an `action` shown from nearing on; `variant="compact"` is one line ("AI credits 8.4K / 10K") over a 4px bar with the full numbers in a Tooltip, for a sidebar footer, as a link (`href`), a button (`onClick`) or a focusable group. The bar's `aria-valuetext` reads the real amount past the limit. `unit` or `format` write the amounts, `resetsAt` and `now` the reset date. `UsageMeterGroup` is a Card titled "Usage this period" with the `period` under it and a hairline between meters. Its words join `SatinLabels`.

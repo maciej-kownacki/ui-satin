@@ -55,6 +55,11 @@ The tokens live in `src/styles/motion.css`.
    coming back, transform only (translate, rotate, scale). It still starts fast; a drop is the one moment the hand
    lets go of something, and the short spring makes it land rather than stop. Keyboard moves stay instant (rule 6),
    and under reduced motion it doesn't play.
+   Satin Pro's Sortable list is the one drag that doesn't spring: a dropped row settles from where it was let go into
+   the gap on `--ease-out` over `--duration-base`, transform only, with no overshoot and no lean (it lifts 2px with a
+   shadow instead). Its rows are settings people put in a precise order, often several in a row, and a row that
+   passes its place and comes back reads as landing one slot off; the rows it passes slide out of its way on the same
+   curve and duration. Keyboard moves are instant, and under reduced motion nothing slides or settles.
    Second, one that follows the pointer rather than a click: the chart tooltip's glide (`useGlide` in `chart.tsx`).
    As the pointer moves across a Line, Area, Bar or Channel chart (and Satin Pro's Stat card sparkline), the tooltip,
    with the dot and the drop line where there are any, chases the hovered point on a critically damped spring that
@@ -95,6 +100,9 @@ The tokens live in `src/styles/motion.css`.
    - Inline edit's saved check (Satin Pro) is the Kanban card's changed flash: in over 150 ms, a second's hold, out
      over 250 ms, 1.4 s in all, opacity only: it confirms a save after the editor has closed; nobody waits for it.
      Under reduced motion it doesn't show; "Saved" is still read out.
+   - API keys' new row (Satin Pro) takes the same flash (`satin-kanban-changed`) as its create dialog closes: it shows
+     where the key landed, under the row's text; nobody waits for it. Under reduced motion it doesn't show; "Key
+     created" was already read out and focus is back on Create key.
    - The dust an archived row leaves in Satin Pro's Notification center: 26 specks (1.5–4px, `--text-muted`) drift
      toward the end of the line, rise 10–32px and fade out over 350–600 ms on `--ease-out`, each after up to 60 ms,
      transform and opacity only, in a fixed layer on `document.body` (no pointer events, hidden from screen readers)
@@ -127,6 +135,19 @@ The tokens live in `src/styles/motion.css`.
    them move at once. Load more and an item put back don't fade in. Under reduced motion none of it plays. Scrolled, its
    title row goes up with the scroll and fades out over `--duration-base` on `--ease-out` (opacity only) while the tab
    row sticks to the top: the scroll moves them, nothing animates layout; under reduced motion the title goes without a fade.
+   Satin Pro's Spotlight tour fades its dim in over `--duration-slow`, and between steps the hole in it glides to the
+   next target: a `clip-path` path drawn with the same commands every time (so the browser interpolates it), over
+   `--duration-slow` on `--ease-in-out`, since the hole is already on screen and moves to a new place; the hairline
+   around the hole is a second layer clipped to a 1px band and moves on the same transition; no layout property moves. Following a scroll or a resize it moves at once. Each step's coachmark fades in where it lands over
+   `--duration-base` on `--ease-out` (`satin-fade-in`, opacity only, so it is 8px off the hole on every frame). Under reduced motion all of it is instant.
+   Satin Pro's Heatmap lens fades up from 4px below over `--duration-fast` on `--ease-out` when it appears (opacity and
+   transform, WAAPI on mount), and from cell to cell the circle and the magnified grid inside it glide together on one
+   120 ms `--ease-out` transform transition, so the cell under the pointer stays on the lens's centre through the move.
+   The Heatmap tooltip, lens or not, follows magnetically: it fades in and glides from cell to cell on a
+   240 ms `--ease-out` transform transition, twice the lens's, so it trails a beat behind and settles. It goes at once on leave, blur, Escape and scroll. Under reduced motion it appears and moves at once.
+   Satin Pro's Diff viewer opens a collapsed run in place: the lines take the button's row at once and fade in over
+   `--duration-base` on `--ease-out` (`satin-fade-in`, opacity only), so nothing below slides; a change of view or file
+   dissolves the rows in the same way, as Code block does. Under reduced motion they appear at once.
 6. **Leave frequent, keyboard-driven actions alone.** Anything people do hundreds of times a day (typing, arrow keys,
    shortcuts) gets no motion.
    Satin Pro's File preview follows it: ← and → change files with only the new one fading in over `--duration-base`

@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import SpotlightTourDemo, { options } from '../../demos/spotlight-tour'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="spotlight-tour">
+  <DocSection item={page('spotlight-tour')} api={api['spotlight-tour']}>
+    <SpotlightTourDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

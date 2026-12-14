@@ -2670,6 +2670,81 @@
       ]
     },
     {
+      "name": "api-keys",
+      "type": "registry:ui",
+      "title": "API keys",
+      "description": "Keys for scripts and integrations: create one with scopes and an expiry, copy it once, revoke it safely.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/alert.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/checkbox.json",
+        "https://uisatin.dev/r/dialog.json",
+        "https://uisatin.dev/r/field-group.json",
+        "https://uisatin.dev/r/form-field.json",
+        "https://uisatin.dev/r/input.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/list.json",
+        "https://uisatin.dev/r/relative-time.json",
+        "https://uisatin.dev/r/select.json",
+        "https://uisatin.dev/r/table.json"
+      ],
+      "docs": "API keys docs: https://uisatin.dev/components/api-keys",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/api-keys.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "billing-panel",
+      "type": "registry:ui",
+      "title": "Billing panel",
+      "description": "Saved cards with expiry warnings, the default and a confirmed remove, over invoices to download or retry.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dialog.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/empty-state.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/link.json",
+        "https://uisatin.dev/r/list.json",
+        "https://uisatin.dev/r/relative-time.json",
+        "https://uisatin.dev/r/spinner.json",
+        "https://uisatin.dev/r/table.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Billing panel docs: https://uisatin.dev/components/billing-panel",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/billing-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "bulk-action-bar",
       "type": "registry:ui",
       "title": "Bulk action bar",
@@ -2791,6 +2866,36 @@
       "files": [
         {
           "path": "registry/satin/ui/chat-widget.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "color-picker",
+      "type": "registry:ui",
+      "title": "Color picker",
+      "description": "Picks a colour for a tag or an accent: a field, hue, opacity and a hex, then popular swatches and recent colours.",
+      "dependencies": [
+        "iconoir-react@^7.12.2",
+        "radix-ui@^1.8.1"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/input.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/popover.json"
+      ],
+      "docs": "Color picker docs: https://uisatin.dev/components/color-picker",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/color-picker.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3040,6 +3145,36 @@
       ]
     },
     {
+      "name": "diff-viewer",
+      "type": "registry:ui",
+      "title": "Diff viewer",
+      "description": "What changed in a file, unified or side by side, with changed words marked, for reviewing an edit before accepting it.",
+      "dependencies": [
+        "iconoir-react@^7.12.2"
+      ],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/segmented-control.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Diff viewer docs: https://uisatin.dev/components/diff-viewer",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/diff-viewer.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "events-card",
       "type": "registry:ui",
       "title": "Events card",
@@ -3169,6 +3304,32 @@
       "files": [
         {
           "path": "registry/satin/ui/funnel-chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "heatmap",
+      "type": "registry:ui",
+      "title": "Heatmap",
+      "description": "When a workspace is busy: a year of days as tinted cells, or the hours of the week.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/relative-time.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Heatmap docs: https://uisatin.dev/components/heatmap",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/heatmap.tsx",
           "type": "registry:ui"
         }
       ]
@@ -3656,6 +3817,59 @@
       ]
     },
     {
+      "name": "sortable-list",
+      "type": "registry:ui",
+      "title": "Sortable list",
+      "description": "Rows people put in order by dragging a handle, from its menu or from the keyboard, with the others making room.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/dropdown.json",
+        "https://uisatin.dev/r/labels.json"
+      ],
+      "docs": "Sortable list docs: https://uisatin.dev/components/sortable-list",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/sortable-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "spotlight-tour",
+      "type": "registry:ui",
+      "title": "Spotlight tour",
+      "description": "Walks a new user through a few parts of a screen, one lit-up target and a short note at a time.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/floating.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/popover.json"
+      ],
+      "docs": "Spotlight tour docs: https://uisatin.dev/components/spotlight-tour",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/spotlight-tour.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "stat-card",
       "type": "registry:ui",
       "title": "Stat card",
@@ -3763,6 +3977,36 @@
       "files": [
         {
           "path": "registry/satin/ui/tree-view.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "usage-meter",
+      "type": "registry:ui",
+      "title": "Usage meter",
+      "description": "How much of a plan's limits a workspace has used: seats, credits, storage, with nearing and over states and a compact sidebar version.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/badge.json",
+        "https://uisatin.dev/r/card.json",
+        "https://uisatin.dev/r/labels.json",
+        "https://uisatin.dev/r/progress.json",
+        "https://uisatin.dev/r/relative-time.json",
+        "https://uisatin.dev/r/separator.json",
+        "https://uisatin.dev/r/tooltip.json"
+      ],
+      "docs": "Usage meter docs: https://uisatin.dev/components/usage-meter",
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/usage-meter.tsx",
           "type": "registry:ui"
         }
       ]
@@ -5103,6 +5347,36 @@
       ]
     },
     {
+      "name": "api-keys-demo",
+      "type": "registry:example",
+      "title": "API keys example",
+      "description": "The shortest use of API keys, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/api-keys.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/api-keys-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "billing-panel-demo",
+      "type": "registry:example",
+      "title": "Billing panel example",
+      "description": "The shortest use of Billing panel, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/billing-panel.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/billing-panel-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
       "name": "bulk-action-bar-demo",
       "type": "registry:example",
       "title": "Bulk action bar example",
@@ -5158,6 +5432,21 @@
       "files": [
         {
           "path": "registry/satin/examples/chat-widget-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "color-picker-demo",
+      "type": "registry:example",
+      "title": "Color picker example",
+      "description": "The shortest use of Color picker, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/color-picker.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/color-picker-demo.tsx",
           "type": "registry:example"
         }
       ]
@@ -5253,6 +5542,21 @@
       ]
     },
     {
+      "name": "diff-viewer-demo",
+      "type": "registry:example",
+      "title": "Diff viewer example",
+      "description": "The shortest use of Diff viewer, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/diff-viewer.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/diff-viewer-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
       "name": "events-card-demo",
       "type": "registry:example",
       "title": "Events card example",
@@ -5308,6 +5612,21 @@
       "files": [
         {
           "path": "registry/satin/examples/funnel-chart-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "heatmap-demo",
+      "type": "registry:example",
+      "title": "Heatmap example",
+      "description": "The shortest use of Heatmap, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/heatmap.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/heatmap-demo.tsx",
           "type": "registry:example"
         }
       ]
@@ -5523,6 +5842,36 @@
       ]
     },
     {
+      "name": "sortable-list-demo",
+      "type": "registry:example",
+      "title": "Sortable list example",
+      "description": "The shortest use of Sortable list, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/sortable-list.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/sortable-list-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "spotlight-tour-demo",
+      "type": "registry:example",
+      "title": "Spotlight tour example",
+      "description": "The shortest use of Spotlight tour, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/spotlight-tour.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/spotlight-tour-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
       "name": "stat-card-demo",
       "type": "registry:example",
       "title": "Stat card example",
@@ -5578,6 +5927,21 @@
       "files": [
         {
           "path": "registry/satin/examples/tree-view-demo.tsx",
+          "type": "registry:example"
+        }
+      ]
+    },
+    {
+      "name": "usage-meter-demo",
+      "type": "registry:example",
+      "title": "Usage meter example",
+      "description": "The shortest use of Usage meter, from its docs page.",
+      "registryDependencies": [
+        "https://uisatin.dev/r/usage-meter.json"
+      ],
+      "files": [
+        {
+          "path": "registry/satin/examples/usage-meter-demo.tsx",
           "type": "registry:example"
         }
       ]

@@ -30,6 +30,24 @@ export const api: Record<string, Api> = {
       { name: 'loading', type: ['boolean'], default: 'false' },
     ],
   },
+  'billing-panel': {
+    description:
+      'Billing panel (Satin Pro, `@uisatin/pro/billing-panel`): `BillingPanel` stacks `PaymentMethods` over `BillingHistory` under a "Billing" heading (`title`, `headingLevel`, the parts\' headings one below); both parts are exported and take the same props on their own. A card is `{ id, brand: "visa" | "mastercard" | "amex" | "other", last4, expMonth, expYear, holder }`; each row has one neutral card glyph (the brand\'s name in the text carries the brand; no logos), "Visa •••• 4242" (read "Visa ending in 4242"), "Expires 08/27 · holder", and badges: Default (`defaultId`), Expiring soon (60 days before the last day of the expiry month), Expired (from the first of the next). `cardExpiry(method, now)` gives the same answer. Expiry counts from `now`, else today from the page\'s clock. A ⋯ menu offers Set as default (`onSetDefault`; off with a reason on an expired card) and Remove (`onRemove`, asked first in a destructive Dialog; off with a reason on the default card while there are others; a sole card can go). `onAdd` shows "Add payment method". Under 400px wide the badges go on a line under the expiry and the button reads "Add" (named in full). The removal dialog has Cancel and Remove, no close button. An invoice is `{ id, date, description, amount, currency, status: "paid" | "open" | "failed" | "refunded", href }`, shown in the order given in a Table: Date, Description, Amount (in the invoice\'s currency, `dateLocale`, with the status as an icon-only Badge just left of it: Paid a green check, Open an amber clock, Failed a red ×, Refunded a neutral undo arrow, one width for all so the amounts end on one edge, the word in its Tooltip), then Retry payment on a failed one (`onRetry`) and Download: a link with `download` when there is an `href` (a new tab for another origin), else a button calling `onDownload`, which shows a check for 2s when done. Under 576px wide the history is a List, one row per invoice: date, then status badge and amount, the description on the line under them, Retry payment under that, Download in a fixed column so every amount ends on the same edge. Narrow, the secondary lines (a card\'s expiry and holder, an invoice\'s description) wrap instead of cutting off. No invoices: `emptyState`, by default an EmptyState. Callbacks may return promises: the row\'s button spins and its menu stays shut until it settles; a rejection says so under the row, or in the dialog, which stays open. Nothing moves before the app moves it: the badge follows `defaultId`, a card leaves with `methods`. Toasts are the app\'s. Every word is in SatinLabels. Other props, `ref` included, go to the root `section`.',
+    props: [
+      { name: 'methods', type: ['PaymentMethod[]'] },
+      { name: 'defaultId', type: ['string'] },
+      { name: 'onSetDefault', type: ['(id: string) => void | Promise<void>'] },
+      { name: 'onRemove', type: ['(id: string) => void | Promise<void>'] },
+      { name: 'onAdd', type: ['() => void'] },
+      { name: 'now', type: ['Date', 'number'], default: 'today' },
+      { name: 'invoices', type: ['Invoice[]'] },
+      { name: 'onDownload', type: ['(invoice: Invoice) => void | Promise<void>'] },
+      { name: 'onRetry', type: ['(invoice: Invoice) => void | Promise<void>'] },
+      { name: 'emptyState', type: ['ReactNode'], default: 'EmptyState' },
+      { name: 'title', type: ['ReactNode'], default: '"Billing"' },
+      { name: 'headingLevel', type: ['2', '3'], default: '2' },
+    ],
+  },
   'bulk-action-bar': {
     description:
       'The `BulkActionBar` component (Satin Pro, `@uisatin/pro/bulk-action-bar`) is a `role="toolbar"` that shows from `count` 1 and hides at 0. With `total` and `onSelectAll` it starts with a select-all Checkbox: indeterminate while some are selected, checked when all are; a click selects all, or clears when all are selected. The count sits in a grey Badge, and the clear button (×) at the end, after a rule. Each entry of `actions` and `overflow` is `{ label, icon, onSelect, tone, disabled, running }`; an `onSelect` that returns a promise shows a Spinner until it settles. Parts: `BulkActionBarRoot`, `BulkActionBarCount`, `BulkActionBarSeparator`, `BulkActionBarAction`, `BulkActionBarOverflow`, `BulkActionBarClear`. With `position="absolute"`, give the container `position: relative` and `pb-16`.',
@@ -451,6 +469,32 @@ export const api: Record<string, Api> = {
       { name: 'code', type: ['string'] },
       { name: 'highlightLines', type: ['number[]'], default: '[]' },
       { name: 'highlight', type: ['boolean'], default: 'true' },
+    ],
+  },
+  'color-picker': {
+    description:
+      'Color picker (Satin Pro, `@uisatin/pro/color-picker`): `ColorPicker` is a secondary Button with the colour (over a checker when see-through) and its swatch name or hex, named "Tag colour: Blue"; it opens a Popover titled by `label` whose body is `ColorPickerPanel`. The panel, top to bottom: the saturation and brightness area, one thumb dragged with pointer capture or moved with the arrows (Shift for 10%); a hue slider and, with `alpha`, an opacity slider over a checker, both on the Radix Slider with Slider\'s thumb, left to right in every direction; the hex field, which applies six or eight digits as they are typed and `#abc`, `abc`, `rgb(…)` or `rgba(…)` on Enter, on blur or when the popover closes, marks anything else invalid on Enter and keeps the last good colour, and puts the hex back on Escape or blur; under a "Popular" header (`colorPickerSwatches`), the `swatches` (`{ value, name }[]`, 16 named ones from Red to Slate by default), a radio group 8 to a row where the arrow keys move and pick and the picked one carries a check, black or white by its luminance (a colour no swatch matches checks none); and, under "Recent", the recent colours. Values are hex, `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%; the picker keeps hue, saturation and brightness itself, so a hue survives grey and black. `onChange` is live; `onCommit` comes once a change settles (pointer up, a key, a swatch, an entered hex) and on close if the last change hadn\'t. Recent colours are recorded once, when the popover closes (a controlled `open` too) on a colour other than the one it opened with: newest first, 8 at most, uncontrolled (`defaultRecentColors`) or `recentColors` / `onRecentChange`; `recent={false}` hides them. Swatch colours are the app\'s data; the area\'s and tracks\' edges, the swatches\' inner ring and the checker are tokens. `parseColor`, `formatHex`, `rgbToHsv` and `hsvToRgb` are exported. Every word is in SatinLabels, the default swatches\' names too (`colorPickerSwatchName`). Other props, `ref` included, go to the trigger Button; `ColorPickerPanel`\'s go to its root `div`.',
+    props: [
+      { name: 'label', type: ['string'] },
+      { name: 'value', type: ['string'] },
+      { name: 'defaultValue', type: ['string'], default: 'the first swatch' },
+      { name: 'onChange', type: ['(value: string) => void'] },
+      { name: 'onCommit', type: ['(value: string) => void'] },
+      { name: 'swatches', type: ['ColorSwatch[]'], default: '16 named colours' },
+      { name: 'alpha', type: ['boolean'], default: 'false' },
+      { name: 'recent', type: ['boolean'], default: 'true' },
+      { name: 'recentColors', type: ['string[]'] },
+      { name: 'defaultRecentColors', type: ['string[]'], default: '[]' },
+      { name: 'onRecentChange', type: ['(colors: string[]) => void'] },
+      { name: 'open', type: ['boolean'] },
+      { name: 'defaultOpen', type: ['boolean'], default: 'false' },
+      { name: 'onOpenChange', type: ['(open: boolean) => void'] },
+      { name: 'side', type: ['"top"', '"right"', '"bottom"', '"left"'], default: '"bottom"' },
+      { name: 'align', type: ['"start"', '"center"', '"end"'], default: '"start"' },
+      { name: 'collisionPadding', type: ['number', 'Partial<Record<Side, number>>'], default: '8' },
+      { name: 'container', type: ['HTMLElement', 'null'] },
+      { name: 'size', type: ['"xs"', '"md"', '"lg"', '"xl"'], default: '"md"' },
+      { name: 'ColorPickerPanel.recentColors', type: ['string[]'] },
     ],
   },
   combobox: {
@@ -892,6 +936,28 @@ export const api: Record<string, Api> = {
       { name: 'onPeriodChange', type: ['(period) => void'] },
     ],
   },
+  heatmap: {
+    description:
+      'Heatmap (Satin Pro, `@uisatin/pro/heatmap`): `Heatmap` shows how busy something was as a grid of tinted cells. `variant="calendar"` (the default) draws one cell a day, a column a week and a row a weekday: `data` is `{ date, value }[]`, `date` a `Date` or a local `"YYYY-MM-DD"` (values on the same day add up), from `start` to `end`, by default the 52 weeks up to `end`, which defaults to `now` (pass it for a fixed day; without it the clock is read after mount). Rows start on `weekStart` (1, Monday, by default), with Mon, Wed and Fri labelled at the start and the months on top (a month label closer than three columns to the next is left out, and one the scroll box cuts is hidden). The grid scrolls sideways in its own box, the row labels staying in view beside it; the calendar opens on the latest week. `variant="matrix"` takes `values[row][column]`, by default the weekdays by the 24 hours, labelled every third hour (`columnLabelStep`); `rows` and `columns` rename them. Cells are 12px (20px in the matrix), 2px apart, in five steps of one ramp: nothing on bg/pressed (a neutral fill, so an empty day is still a cell), then chart/1 mixed into it at 30, 55 and 80%, and chart/1 itself; by default the steps split the largest value in four, and `thresholds` sets where steps 1–4 begin. A legend, "Less ▢▢▢▢▢ More", sits 16px under the grid on the start side (`legend={false}` hides it). `shape="dot"` draws each cell as a centred circle in the same slot that grows with its step (4, 5.5, 7, 8.5 and 10px; 6, 8.5, 11, 13.5 and 16px in the matrix) on the same ramp, so a busier day is bigger and deeper; the slot stays the hover and focus target, and the legend follows the shape. `lens` adds a 72px glass circle centred on the hovered or focused cell that shows the grid under it at 2×; it is hidden from screen readers and ignores the pointer, glides from cell to cell, goes when the grid scrolls, and the tooltip sits 8px above it. The grid is one tab stop and arrows move between cells; hover and keyboard focus show one shared tooltip 8px above the cell (or the lens; under it at the top of the window), which follows from cell to cell like a magnet, trailing a beat behind on a 240ms glide and settling, with the words a screen reader hears ("14 updates on Thu, Nov 19"), on whichever moved last. `label` is the metric\'s noun (a string, or a function for the plural); `formatValue(value, date)` writes the amount another way; both may be inline functions. Numbers and dates follow the labels\' `dateLocale`; every word is in SatinLabels. `aria-label` / `aria-labelledby` name the grid; other props, `ref` included, go to the root `div`. Parts: `heatmapLevel(value, max, thresholds)` and `heatmapDate(value)`.',
+    props: [
+      { name: 'variant', type: ['"calendar"', '"matrix"'], default: '"calendar"' },
+      { name: 'data', type: ['HeatmapDatum[]'] },
+      { name: 'start', type: ['Date', 'string'], default: '52 weeks before end' },
+      { name: 'end', type: ['Date', 'string'], default: 'now' },
+      { name: 'now', type: ['Date'] },
+      { name: 'weekStart', type: ['0–6'], default: '1' },
+      { name: 'values', type: ['number[][]'] },
+      { name: 'rows', type: ['string[]'], default: 'the weekdays' },
+      { name: 'columns', type: ['string[]'], default: 'the 24 hours' },
+      { name: 'columnLabelStep', type: ['number'], default: '3 for the hours, else 1' },
+      { name: 'label', type: ['string', '(value: number) => string'], default: '"event" / "events"' },
+      { name: 'formatValue', type: ['(value: number, date?: Date) => string'] },
+      { name: 'thresholds', type: ['[number, number, number, number]'] },
+      { name: 'legend', type: ['boolean'], default: 'true' },
+      { name: 'shape', type: ['"square"', '"dot"'], default: '"square"' },
+      { name: 'lens', type: ['boolean'], default: 'false' },
+    ],
+  },
   'number-input': {
     description: 'The `NumberInput` component is a spinbutton: arrow keys step, Page Up / Down step ten times, Home / End jump to the limits; a typed value is clamped and snapped on Enter or blur.',
     props: [
@@ -926,11 +992,12 @@ export const api: Record<string, Api> = {
     ],
   },
   popover: {
-    description: 'The `Popover` component wraps the Radix popover in a `div` that floats a titled panel next to its trigger. `children` is the trigger; `body` fills the optional body slot.',
+    description: 'The `Popover` component wraps the Radix popover in a `div` that floats a titled panel next to its trigger. `children` is the trigger; `body` fills the optional body slot; `media` puts an image above the title, edge to edge, clipped by the panel\'s rounded top corners.',
     props: [
       { name: 'title', type: ['string'] },
       { name: 'description', type: ['string'] },
       { name: 'body', type: ['ReactNode'] },
+      { name: 'media', type: ['ReactNode'] },
       { name: 'children', type: ['ReactNode'] },
       { name: 'side', type: ['"top"', '"right"', '"bottom"', '"left"'], default: '"bottom"' },
       { name: 'align', type: ['"start"', '"center"', '"end"'], default: '"start"' },
@@ -1444,6 +1511,28 @@ export const api: Record<string, Api> = {
       { name: 'columnWidth', type: ['number'], default: '272' },
     ],
   },
+  'spotlight-tour': {
+    description:
+      'Spotlight tour (Satin Pro, `@uisatin/pro/spotlight-tour`): `SpotlightTour` walks a new user through a few parts of a screen. A step is `{ id, target, title, body, placement, interactive, image }`; `image` (a URL, decorative, or `{ src, alt }`) sits over the title at the coachmark\'s full width with no padding, its top corners clipped to the coachmark\'s, at the picture\'s own ratio; `target` is a CSS selector (looked up in `container`, else the document), a ref, or a function that returns the element. The screen dims with Dialog\'s black-a40 scrim except for a rounded hole around the target (its own radius plus `padding`, or `radius`), drawn as one `clip-path: path(evenodd, …)` layer that takes every click outside the hole without taking focus from the coachmark; a transparent blocker covers the hole too unless the step is `interactive`. A hairline in `--text-subtle` (`--border-width-strong`) rings the hole, so it reads on a dark UI. The target is scrolled into view (instantly, nearest edge) and the coachmark, Popover\'s panel anchored with Floating 8px off the hole (`placement`, bottom by default, flipped and shifted to stay on screen and inside `container`, and inside a container never wider than it less 16px), shows the title with "2 of 4" beside it, the body, and Skip, Previous and Next (Done on the last step). Between steps the hole and its hairline glide to the next target over `--duration-slow` on `--ease-in-out` and the coachmark fades in where it lands (opacity only); scrolling and resizing move them at once. A step whose target isn\'t on the page or isn\'t rendered (hidden on a narrow screen) is skipped, and the counter counts only the steps that show (`skipMissing`); with `skipMissing={false}`, or when no step has a target, it gets a coachmark centred in the container (or the viewport) over a full dim and a console warning. `open` / `defaultOpen` / `onOpenChange` and `step` / `defaultStep` / `onStepChange` can be controlled; Done calls `onFinish`, Skip and Escape `onSkip`, and both close it (uncontrolled, the step goes back to `defaultStep`). `container` keeps the dim inside one positioned element; the coachmark still floats on `body` but stays inside the container wherever it fits. Every word is in SatinLabels. Other props, `ref` included, go to the coachmark\'s panel.',
+    props: [
+      { name: 'steps', type: ['SpotlightTourStep[]'] },
+      { name: 'open', type: ['boolean'] },
+      { name: 'defaultOpen', type: ['boolean'], default: 'false' },
+      { name: 'onOpenChange', type: ['(open: boolean) => void'] },
+      { name: 'step', type: ['number'] },
+      { name: 'defaultStep', type: ['number'], default: '0' },
+      { name: 'onStepChange', type: ['(step: number) => void'] },
+      { name: 'onFinish', type: ['() => void'] },
+      { name: 'onSkip', type: ['() => void'] },
+      { name: 'container', type: ['HTMLElement', 'null'], default: 'document.body' },
+      { name: 'padding', type: ['number'], default: '8' },
+      { name: 'radius', type: ['number'], default: 'the target\'s radius + padding' },
+      { name: 'skipMissing', type: ['boolean'], default: 'true' },
+      { name: 'SpotlightTourStep.target', type: ['string', 'RefObject<Element | null>', '() => Element | null'] },
+      { name: 'SpotlightTourStep.placement', type: ['"top"', '"right"', '"bottom"', '"left"'], default: '"bottom"' },
+      { name: 'SpotlightTourStep.interactive', type: ['boolean'], default: 'false' },
+    ],
+  },
   stepper: {
     description:
       'The `Stepper` component is a `div` around an ordered list of steps; `aria-label` names the list. Each entry of `steps` is `{ value, label, description, state }`, with `state` one of `"complete"`, `"error"` or `"disabled"`; or write the steps as `StepperItem` children, whose own children show under a vertical step while it is current. Linear, the steps before the current one are complete and none is clickable; with `linear={false}` each step is a button that calls `onValueChange`. With `layout="auto"` a horizontal stepper narrower than 120px a step shows "Step 3 of 4" over a Progress bar.',
@@ -1680,6 +1769,23 @@ export const api: Record<string, Api> = {
       { name: 'title', type: ['ReactNode'], default: '"Plan"' },
       { name: 'indicator', type: ['"tetris"', '"flappy"'], default: '"tetris"' },
       { name: 'glimmer', type: ['"color"', '"neutral"'], default: '"color"' },
+    ],
+  },
+  'sortable-list': {
+    description:
+      'Sortable list (Satin Pro, `@uisatin/pro/sortable-list`): `SortableList` is an ordered list of `items` (each with a unique `id`) that people put in order. The order is the app\'s: `onReorder(items, { id, from, to })` runs once per drop or menu move with the new order; leave `items` as they are to refuse it. While a row is carried the list keeps its own preview, so Escape costs nothing, and a change to the items\' ids under it cancels the move. Each row starts with a handle, a six-dot grip shown on hover, keyboard focus and always on touch. Dragging it lifts the row (the popover surface, a soft shadow, 2px up) and the rows it passes slide out of its way over 200 ms; the gap they open is where it lands, and on release it settles into the gap on `--ease-out`, with no overshoot, and focus goes to its handle (unless it was elsewhere on the page). On touch the 24px handle is hit 8px around it, a 40px target. Near the edge of the scrolling box or the window the list scrolls along. With `handle={false}` the whole row drags too (mouse after 4px, touch after a 250 ms hold so a swipe still scrolls); presses on the row\'s own controls never start a drag. A tap on the handle opens Move up, Move down, Move to top and Move to bottom (only the ones that go somewhere). From the keyboard the handle picks the row up with Space or Enter, moves it with ↑ / ↓, Home and End, and drops it with Space or Enter; Escape or focus leaving puts it back. Rows show `getItemLabel(item)` (by default `item.label`, else the id), which also names the handle and the announcements, or what `renderItem(item, { index, dragging })` returns; `SortableListItem` lays out a rich row in Item\'s type: `media` (a Dot), `title`, `description`, `meta` ("12 candidates") and `actions` (a Switch); the title wraps rather than cuts, and where the row is too narrow for the title (at least 128px) and `meta` side by side, `meta` goes under the title. `disabled` turns the handles off. Under reduced motion nothing slides or settles. Every word is in SatinLabels. Other props, `ref` included, go to the `ol`.',
+    props: [
+      { name: 'items', type: ['T[]'] },
+      { name: 'onReorder', type: ['(items: T[], details: { id: string; from: number; to: number }) => void'] },
+      { name: 'renderItem', type: ['(item: T, state: { index: number; dragging: boolean }) => ReactNode'] },
+      { name: 'getItemLabel', type: ['(item: T) => string'], default: 'item.label ?? item.id' },
+      { name: 'handle', type: ['boolean'], default: 'true' },
+      { name: 'disabled', type: ['boolean'], default: 'false' },
+      { name: 'SortableListItem.title', type: ['ReactNode'] },
+      { name: 'SortableListItem.description', type: ['ReactNode'] },
+      { name: 'SortableListItem.media', type: ['ReactNode'] },
+      { name: 'SortableListItem.meta', type: ['ReactNode'] },
+      { name: 'SortableListItem.actions', type: ['ReactNode'] },
     ],
   },
   'chat-widget': {
@@ -2012,6 +2118,25 @@ export const api: Record<string, Api> = {
       { name: 'RichTextLinkButton / RichTextBlockTypeMenu', type: ['ToolbarToggleProps', 'ToolbarButtonProps'] },
     ],
   },
+  'diff-viewer': {
+    description:
+      'Diff viewer (Satin Pro, `@uisatin/pro/diff-viewer`): `DiffViewer` shows what changed in one file, for reviewing a teammate\'s or an agent\'s edit before accepting it. Give it `oldValue` and `newValue` and it works out the line diff itself (Myers, no dependency); past 5,000 lines between the two, or 1,000 changed lines, it shows the whole file replaced and says so, each side\'s first 200 lines and a "Show 200 more lines" row for the next 200. Or give it `hunks` from a unified diff (`{ oldStart, newStart, lines }`, each line starting with "+", "-" or a space), which win over the values; the lines between hunks read "14 unchanged lines" and don\'t open. Rows are CodeBlock\'s diff rows (Geist Mono 13/20, 24px high, status green and red tints, "+" and "−" signs read as "added" and "removed"), with old and new line numbers. `wordDiff` (on) marks the changed words of each removed line and the added line that replaced it, in a stronger tint of the same status colour, when a run has as many added as removed lines and a pair shares at least 40% of its characters. `context` (3) unchanged lines stay around each change; a longer run collapses into a full-width "Show 12 unchanged lines" row, which puts the lines in its place (a fade, nothing slides) and moves focus to the first of them. `view` / `defaultView` / `onViewChange`: "unified" or "split" (Before and After side by side, changes paired across, the two sides scrolling sideways together); under 560px wide split shows unified and its segment says why in a Tooltip and its description. `wrap` is for prose: lines wrap in the proportional font, nothing scrolls sideways, and in split both sides share each row\'s height. The header has the file icon, `filename`, "+8 −3" badges (read as "8 additions, 3 deletions"), the view switch and Copy, which copies the new version (`showActions={false}` hides both); under 480px the header takes two rows, the file and its badges, then the actions; `meta` adds a line under it ("Edited by Assistant"). No syntax colours. `diffLines(old, new)` and `diffWords(before, after)` are exported. CodeBlock `view="diff"` is the one for a short, already-made diff in docs; DiffViewer for reviewing a real change. Every word is in SatinLabels. Other props, `ref` included, go to the root `div`.',
+    props: [
+      { name: 'oldValue', type: ['string'], default: '""' },
+      { name: 'newValue', type: ['string'], default: '""' },
+      { name: 'hunks', type: ['DiffHunk[]'] },
+      { name: 'filename', type: ['string'] },
+      { name: 'meta', type: ['ReactNode'] },
+      { name: 'view', type: ['"unified"', '"split"'] },
+      { name: 'defaultView', type: ['"unified"', '"split"'], default: '"unified"' },
+      { name: 'onViewChange', type: ['(view: DiffView) => void'] },
+      { name: 'context', type: ['number'], default: '3' },
+      { name: 'wordDiff', type: ['boolean'], default: 'true' },
+      { name: 'wrap', type: ['boolean'], default: 'false' },
+      { name: 'showActions', type: ['boolean'], default: 'true' },
+      { name: 'DiffHunk', type: ['{ oldStart: number; newStart: number; lines: string[] }'] },
+    ],
+  },
   'date-availability': {
     description:
       'The `AvailabilityCalendar` component (Satin Pro, `@uisatin/pro/date-availability`) is a `Calendar` whose days show their free slots: a green dot (a ring at `fewSlots` or fewer) and a Tooltip ("3 slots"), said in the day\'s name too. A day listed with 0 is fully booked: faded, not pickable, still reachable with the arrow keys, its reason in the tooltip and the name. A day left out has no slots. `availability` is keyed by ISO date; `isoDate(date)` makes the key. `AvailabilityDatePicker` is the same in a DatePicker field, and `useAvailability({ availability })` returns the `isDisabled` and `renderDay` to give any Calendar or picker. Every other Calendar prop (`month`, `min`, `max`, `today`, `header`, `weekStartsOn`) passes through, and AvailabilityDatePicker takes `presets`: one on a day without free slots is off.',
@@ -2060,6 +2185,24 @@ export const api: Record<string, Api> = {
       { name: 'onAction', type: ['(id: string) => void'] },
       { name: 'guides', type: ['boolean'], default: 'true' },
       { name: 'TreeNode', type: ['{ id, label, textValue?, icon?, count?, trailing?, children?, disabled? }'] },
+    ],
+  },
+  'api-keys': {
+    description:
+      'API keys (Satin Pro, `@uisatin/pro/api-keys`): `ApiKeys` lists the keys a workspace gives scripts, CI and integrations, and creates and revokes them. The list is Free\'s Table in five columns: Name (with the key\'s `prefix` in mono and bullets, read as "Key starts with sat_live_4f2a", and "Created Mar 4, 2026" under it), Scopes (small Badges that wrap), Last used ("2 hr ago", "yesterday", "12 days ago", then the date; "Never" when `lastUsedAt` is null), Expires (the date, an amber "Expires in 5 days" Badge within 14 days, a red "Expired" one after, "Never" without `expiresAt`) and Revoke. A `revoked` key is muted with a "Revoked" Badge and no Revoke. Under 680px of its own width (a ResizeObserver, one layout at a time) the rows stack in a card: the name with Revoke on its line, the key and when it was created, the Scopes, then the last use and expiry, each line wrapping whole items; under 400px Create key moves under the heading. Create key (with `onCreate`) opens a Dialog: Name (required), Scopes (a fieldset of Checkboxes with their descriptions, at least one) and Expiration (`expirationOptions` in days, null for never; a hint gives the day it stops working), checked on submit, focus going to the first field to fix. `onCreate(draft)` gets `{ name, scopes, expiresIn }` and resolves with `{ key, secret }` after adding the key to `keys`; while it runs the button spins, a second submit does nothing and the Dialog stays open (no close button; Cancel and Escape wait), since the secret shows only there; a rejection keeps what was typed and says so. Then the same Dialog fades to the one-time reveal: the secret in a read-only mono box that wraps, so the whole key shows (focused, selected on focus), a note to store it, and Copy in the footer (Copied for 2s at the same width; a clipboard that refuses selects the key and says so). A click outside doesn\'t close this step; Escape, the close button and Done do, and the secret goes with it. Focus returns to Create key (without scrolling) and the new row lights up once (opacity only, the Kanban card\'s flash). Revoke (with `onRevoke`) asks in a destructive Dialog ("Apps using this key stop working immediately"); `onRevoke` may return a promise (the button spins and the Dialog stays open until it settles: no close button, Cancel and Escape wait; a rejection keeps it open and says so); mark the key `revoked` or take it out. Focus then moves to the next row\'s Revoke, or the one before, or Create key. A request that settles after the component is gone is dropped. Times are worked out from `now` when given, else from the page\'s clock. Toasts are the app\'s. Every word is in SatinLabels (keys `apiKeys…`). Other props, `ref` included, go to the root `div`.',
+    props: [
+      { name: 'keys', type: ['ApiKey[]'] },
+      { name: 'scopes', type: ['ApiKeyScope[]'] },
+      { name: 'onCreate', type: ['(draft: ApiKeyDraft) => Promise<ApiKeyCreated>'] },
+      { name: 'onRevoke', type: ['(id: string) => void | Promise<void>'] },
+      { name: 'expirationOptions', type: ['(number | null)[]'], default: '[30, 90, 365, null]' },
+      { name: 'defaultExpiresIn', type: ['number', 'null'], default: '90' },
+      { name: 'defaultScopes', type: ['string[]'], default: '[]' },
+      { name: 'now', type: ['Date'], default: 'the page\'s clock' },
+      { name: 'title', type: ['ReactNode'] },
+      { name: 'description', type: ['ReactNode'] },
+      { name: 'label', type: ['string'], default: '"API keys"' },
+      { name: 'container', type: ['HTMLElement', 'null'], default: 'document.body' },
     ],
   },
   'share-dialog': {
@@ -2162,6 +2305,28 @@ export const api: Record<string, Api> = {
       { name: 'defaultComparisonOpen', type: ['boolean'], default: 'false' },
       { name: 'stickyOffset', type: ['number'], default: '0' },
       { name: 'onSelect', type: ['(planId: string, details: { billing: PricingBilling; seats?: number }) => void'] },
+    ],
+  },
+  'usage-meter': {
+    description:
+      'Usage meter (Satin Pro, `@uisatin/pro/usage-meter`): `UsageMeter` shows how much of a plan\'s limit is used, from `used` and `limit` (`null` is unlimited: the amount and "Unlimited", no bar, never a fake 0%). Its status comes from `used / limit`: healthy under 80%; nearing from 80%, an amber bar and a "Nearing limit" Badge; at the limit from 100%, a red, full bar and "Limit reached"; over it, an "Over limit" Badge and "Over by 3 seats" under the bar. Every state past healthy has its Badge, so the status reads without colour. The percent never rounds up to the next status\'s step (99.6% reads "99% used", 79.6% "79%"). `thresholds` (`{ warn, over }`) moves the two steps, and the root carries `data-status` (`healthy`, `nearing`, `reached`, `over`, `unlimited`). The row (`variant="row"`) has the label and the amount ("18 of 20 seats") on one line, so the label keeps its width, Free Progress (4px, `tone` amber or red), then the Badge with "90% used · Resets Jan 1" and the `action` at the end, which shows from nearing on and wraps under the line when the row is narrow; `description` is a muted line under the label. A row isn\'t clickable itself: its link or button goes in `action` (`onClick` is the compact meter\'s). `variant="compact"` is one line, "AI credits 8.4K / 10K", over a 4px bar, for a 240px sidebar footer, with the full numbers, the status and the reset date in a Tooltip; with `href` it is a link, with `onClick` a button, otherwise a focusable group. Amounts are written in the labels\' `dateLocale` with `unit` after the limit (a word, or a function of the count for "seat" / "seats"), or all through `format` ("12.4 GB of 50 GB"). `resetsAt` reads "Resets Jan 1"; `now` adds the year when the date is more than a year off or past (pass it: nothing reads the clock in render). The bar slides and changes colour only through Progress\'s own 300 ms transition, never on mount. `UsageMeterGroup` is a Card of meters: `title` ("Usage this period" by default), the `period` (`{ start, end }`, "Nov 14 – Dec 13", each date written on its own and joined by the `usageMeterPeriod` label) under it, the meters 16px apart with a hairline between them, and a `footer`. `usageStatus(used, limit, thresholds)` and `usageRatio(used, limit)` are exported for an app\'s own logic. Every word is in SatinLabels. Other props, `ref` included, go to the root `div` (the Card for the group).',
+    props: [
+      { name: 'label', type: ['string'] },
+      { name: 'used', type: ['number'] },
+      { name: 'limit', type: ['number', 'null'] },
+      { name: 'unit', type: ['string', '(count: number) => string'] },
+      { name: 'format', type: ['(value: number) => string'] },
+      { name: 'resetsAt', type: ['Date'] },
+      { name: 'now', type: ['Date'] },
+      { name: 'description', type: ['ReactNode'] },
+      { name: 'action', type: ['ReactNode'] },
+      { name: 'variant', type: ['"row"', '"compact"'], default: '"row"' },
+      { name: 'thresholds', type: ['{ warn?: number; over?: number }'], default: '{ warn: 0.8, over: 1 }' },
+      { name: 'href', type: ['string'] },
+      { name: 'onClick', type: ['(event: MouseEvent) => void'] },
+      { name: 'UsageMeterGroup.title', type: ['ReactNode'], default: '"Usage this period"' },
+      { name: 'UsageMeterGroup.period', type: ['{ start: Date; end: Date }'] },
+      { name: 'UsageMeterGroup.footer', type: ['ReactNode'] },
     ],
   },
   'inline-edit': {

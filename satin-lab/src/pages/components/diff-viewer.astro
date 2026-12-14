@@ -1,0 +1,28 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import DiffViewerDemo, { options } from '../../demos/diff-viewer'
+import Chip from '../../components/Chip.astro'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="diff-viewer">
+  <DocSection item={page('diff-viewer')} api={api['diff-viewer']}>
+    <DiffViewerDemo client:load codeHtml={codeHtml} />
+
+    <section aria-labelledby="which-title" class="flex flex-col gap-4 pt-8">
+      <h2 id="which-title" class="text-lg font-medium text-text-default">Code block or Diff viewer</h2>
+      <p class="text-base leading-6 text-text-muted">
+        <Chip>CodeBlock view="diff"</Chip> shows a short diff you already have, written line by line with "+" and "-", inside docs
+        or a chat answer: no line pairing, nothing to collapse, one number column. Use <Chip>DiffViewer</Chip> when someone has to
+        decide on a real change: it works the diff out from the two versions, keeps long unchanged stretches folded, marks the
+        words that changed, shows the two sides next to each other, and wraps prose such as a policy an agent rewrote. The rows
+        look the same in both, so a diff reads the same wherever it appears.
+      </p>
+    </section>
+  </DocSection>
+</Docs>

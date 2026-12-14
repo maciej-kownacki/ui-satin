@@ -1,0 +1,5 @@
+---
+'@uisatin/pro': minor
+---
+
+Heatmap (`@uisatin/pro/heatmap`): `Heatmap` shows how busy something was as tinted cells. `variant="calendar"` draws a cell a day for the 52 weeks up to `now` (or `start` to `end`), a row a weekday from `weekStart`, with month and Mon/Wed/Fri labels; it scrolls sideways in its own box and opens on the latest week. `variant="matrix"` draws `values[row][column]`, by default weekdays by hours with real row and column headers. Five steps of one chart/1 ramp over bg/muted, split in quarters of the largest value or by `thresholds`, and a "Less … More" legend. The grid is one tab stop with arrow keys, Home and End; every cell is named in words ("14 updates on Thu, Nov 19") and hover or keyboard focus shows them in one shared tooltip. `label` / `formatValue` for the metric; its words join `SatinLabels`. `shape="dot"` draws each cell as a centred dot that grows with its step on the same ramp; `lens` adds a glass magnifier (2×, hidden from screen readers) over the hovered or focused cell, with the tooltip above it.

@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import SortableListDemo, { options } from '../../demos/sortable-list'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="sortable-list">
+  <DocSection item={page('sortable-list')} api={api['sortable-list']}>
+    <SortableListDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

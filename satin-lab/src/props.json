@@ -1417,6 +1417,89 @@
       ]
     }
   },
+  "api-keys": {
+    "ApiKeys": {
+      "type": "ApiKeysProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "keys",
+          "type": "ApiKey[]",
+          "required": true
+        },
+        {
+          "name": "scopes",
+          "type": "ApiKeyScope[]",
+          "required": true,
+          "description": "The scopes a key can have, in the order the create Dialog lists them."
+        },
+        {
+          "name": "onCreate",
+          "type": "(draft: ApiKeyDraft) => Promise<ApiKeyCreated>",
+          "required": false,
+          "description": "Creates a key. Without it there is no Create key. Add the key to `keys`, then resolve with it and its secret."
+        },
+        {
+          "name": "onRevoke",
+          "type": "(id: string) => void | Promise<void>",
+          "required": false,
+          "description": "Revokes a key: mark it `revoked` or take it out of `keys`. Without it there is no Revoke."
+        },
+        {
+          "name": "expirationOptions",
+          "type": "(number | null)[]",
+          "required": false,
+          "default": "[30, 90, 365, null]",
+          "description": "Expiration choices in days, null for never. Default 30, 90, 365 and never."
+        },
+        {
+          "name": "defaultExpiresIn",
+          "type": "number | null",
+          "required": false,
+          "default": "90",
+          "description": "The choice picked when the Dialog opens. Default 90."
+        },
+        {
+          "name": "defaultScopes",
+          "type": "string[]",
+          "required": false,
+          "default": "[]",
+          "description": "Scopes ticked when the Dialog opens."
+        },
+        {
+          "name": "now",
+          "type": "Date",
+          "required": false,
+          "description": "The time it is, for Last used and Expires. Default: the page's clock."
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A heading over the list, next to Create key."
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "description": "The table's accessible name. Default \"API keys\"."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Where the Dialogs portal to. Default `document.body`."
+        }
+      ]
+    }
+  },
   "attachment": {
     "Attachment": {
       "type": "AttachmentProps",
@@ -1768,6 +1851,76 @@
           "type": "boolean",
           "required": false,
           "description": "Swap the bars without motion when the data changes, as under prefers-reduced-motion."
+        }
+      ]
+    }
+  },
+  "billing-panel": {
+    "PaymentMethods": {
+      "type": "PaymentMethodsProps",
+      "extends": [
+        "PaymentMethodsOwnProps",
+        "Omit<React.ComponentProps<'section'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Default \"Payment methods\"."
+        },
+        {
+          "name": "headingLevel",
+          "type": "HeadingLevel",
+          "required": false,
+          "default": "3",
+          "description": "The heading's level. Default 3."
+        }
+      ]
+    },
+    "BillingHistory": {
+      "type": "BillingHistoryProps",
+      "extends": [
+        "BillingHistoryOwnProps",
+        "Omit<React.ComponentProps<'section'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Default \"Billing history\"."
+        },
+        {
+          "name": "headingLevel",
+          "type": "HeadingLevel",
+          "required": false,
+          "default": "3",
+          "description": "The heading's level. Default 3."
+        }
+      ]
+    },
+    "BillingPanel": {
+      "description": "Payment methods over billing history, under one heading.",
+      "type": "BillingPanelProps",
+      "extends": [
+        "PaymentMethodsOwnProps",
+        "BillingHistoryOwnProps",
+        "Omit<React.ComponentProps<'section'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Default \"Billing\"."
+        },
+        {
+          "name": "headingLevel",
+          "type": "2 | 3",
+          "required": false,
+          "default": "2",
+          "description": "The heading's level; the parts' headings are one below. Default 2."
         }
       ]
     }
@@ -2593,6 +2746,178 @@
           "required": false,
           "default": "true",
           "description": "Turn syntax colours off for plain output such as logs."
+        }
+      ]
+    }
+  },
+  "color-picker": {
+    "ColorPickerPanel": {
+      "description": "The picker itself: swatches, the saturation and brightness area, hue (and opacity), the hex field and the recent colours. ColorPicker's popover body; use it on its own for an inline picker. Other props, `ref` included, go to its root `div`.",
+      "type": "ColorPickerPanelProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'onChange' | 'defaultValue' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The colour, as hex (or anything `parseColor` reads)."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Every change, live: `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%."
+        },
+        {
+          "name": "onCommit",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Once a change settles: pointer up, a key, a swatch, an entered hex."
+        },
+        {
+          "name": "swatches",
+          "type": "ColorSwatch[]",
+          "required": false,
+          "description": "Named colours. Default: 16 from Red to Slate."
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Adds the opacity slider; values gain two digits when below 100%."
+        },
+        {
+          "name": "recentColors",
+          "type": "string[]",
+          "required": false,
+          "description": "Shown under the field, newest first. The panel only shows them; ColorPicker records them."
+        }
+      ]
+    },
+    "ColorPicker": {
+      "type": "ColorPickerProps",
+      "extends": [
+        "Omit<React.ComponentProps<'button'>, 'value' | 'defaultValue' | 'onChange' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "Names the popover (its title) and the trigger: \"Tag colour\"."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false,
+          "description": "The colour, as hex (or anything `parseColor` reads)."
+        },
+        {
+          "name": "defaultValue",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Every change, live: `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%."
+        },
+        {
+          "name": "onCommit",
+          "type": "(value: string) => void",
+          "required": false,
+          "description": "Once a change settles (pointer up, a key, a swatch, an entered hex), and on close if it hadn't."
+        },
+        {
+          "name": "swatches",
+          "type": "ColorSwatch[]",
+          "required": false,
+          "description": "Named colours. Default: 16 from Red to Slate."
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Adds the opacity slider; values gain two digits when below 100%."
+        },
+        {
+          "name": "recent",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Show the recent colours. Default true."
+        },
+        {
+          "name": "recentColors",
+          "type": "string[]",
+          "required": false,
+          "description": "The recent colours, newest first (controlled)."
+        },
+        {
+          "name": "defaultRecentColors",
+          "type": "string[]",
+          "required": false
+        },
+        {
+          "name": "onRecentChange",
+          "type": "(colors: string[]) => void",
+          "required": false,
+          "description": "Called when the popover closes on a new colour, with it first and 8 at most."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "side",
+          "type": "'top' | 'right' | 'bottom' | 'left'",
+          "required": false
+        },
+        {
+          "name": "align",
+          "type": "'start' | 'center' | 'end'",
+          "required": false
+        },
+        {
+          "name": "collisionPadding",
+          "type": "number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>",
+          "required": false,
+          "default": "8",
+          "description": "The popover's distance from the viewport's edges when it flips or shifts, in px: one number or per side. Default 8. Give `top` the height of a fixed header so the popover stays clear of it."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "Portal target for the popover. Defaults to `document.body`."
+        },
+        {
+          "name": "size",
+          "type": "'xs' | 'md' | 'lg' | 'xl'",
+          "required": false,
+          "default": "'md'"
         }
       ]
     }
@@ -5271,6 +5596,91 @@
       ]
     }
   },
+  "diff-viewer": {
+    "DiffViewer": {
+      "type": "DiffViewerProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "oldValue",
+          "type": "string",
+          "required": false,
+          "default": "''",
+          "description": "The text before the change."
+        },
+        {
+          "name": "newValue",
+          "type": "string",
+          "required": false,
+          "default": "''",
+          "description": "The text after the change; Copy copies it."
+        },
+        {
+          "name": "hunks",
+          "type": "DiffHunk[]",
+          "required": false,
+          "description": "A unified diff's hunks instead of the two values; wins over them."
+        },
+        {
+          "name": "filename",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "meta",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A line under the header: who made the change, when."
+        },
+        {
+          "name": "view",
+          "type": "DiffView",
+          "required": false
+        },
+        {
+          "name": "defaultView",
+          "type": "DiffView",
+          "required": false,
+          "default": "'unified'"
+        },
+        {
+          "name": "onViewChange",
+          "type": "(view: DiffView) => void",
+          "required": false
+        },
+        {
+          "name": "context",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "Unchanged lines kept around each change; longer runs collapse."
+        },
+        {
+          "name": "wordDiff",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Marks the changed words of paired removed and added lines."
+        },
+        {
+          "name": "wrap",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Prose: lines wrap in the proportional font, nothing scrolls sideways."
+        },
+        {
+          "name": "showActions",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "The view switch and Copy."
+        }
+      ]
+    }
+  },
   "donut-chart": {
     "DonutCard": {
       "type": "DonutCardProps",
@@ -6404,7 +6814,13 @@
           "type": "number",
           "required": false,
           "default": "8",
-          "description": "How close to the viewport edge it may go."
+          "description": "How close to the viewport edge (or the boundary's) it may go."
+        },
+        {
+          "name": "collisionBoundary",
+          "type": "Element | null",
+          "required": false,
+          "description": "An element to stay inside as well as the viewport, such as the box a demo runs in. It flips and slides to fit the part of it that's on screen. @default the anchor's clipping ancestors"
         },
         {
           "name": "className",
@@ -6801,6 +7217,15 @@
           "description": "No entrance, as under prefers-reduced-motion."
         }
       ]
+    }
+  },
+  "heatmap": {
+    "Heatmap": {
+      "type": "HeatmapProps",
+      "extends": [
+        "HeatmapCalendarProps | HeatmapMatrixProps"
+      ],
+      "props": []
     }
   },
   "hover-card": {
@@ -8603,6 +9028,12 @@
           "description": "Figma's body slot: actions or a small form. Keep it to one task."
         },
         {
+          "name": "media",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "An image (or video) above the title, edge to edge with no padding; the panel's rounded top corners clip it. Give an `img` `className=\"block w-full\"` and a fixed `aspect-*` if it loads late."
+        },
+        {
           "name": "open",
           "type": "boolean",
           "required": false
@@ -8672,7 +9103,7 @@
       "type": "PopoverPanelProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'title' | 'children'>",
-        "Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton'>"
+        "Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton' | 'media'>"
       ],
       "props": [
         {
@@ -9255,6 +9686,12 @@
           "required": false,
           "default": "percent",
           "description": "How the value reads on the right and to screen readers. Defaults to a whole percentage."
+        },
+        {
+          "name": "tone",
+          "type": "'amber' | 'red'",
+          "required": false,
+          "description": "Fills the bar in a status tone's fg instead of action/primary: amber for \"nearly there\", red for \"at or over a limit\"."
         }
       ]
     }
@@ -11412,6 +11849,91 @@
       ]
     }
   },
+  "sortable-list": {
+    "SortableList": {
+      "type": "SortableListProps",
+      "extends": [
+        "Omit<React.ComponentProps<'ol'>, 'children'>"
+      ],
+      "props": [
+        {
+          "name": "items",
+          "type": "T[]",
+          "required": true
+        },
+        {
+          "name": "onReorder",
+          "type": "(items: T[], details: SortableListReorderDetails) => void",
+          "required": false,
+          "description": "Called once per drop or menu move with the new order. Leave `items` as they are to refuse it."
+        },
+        {
+          "name": "renderItem",
+          "type": "(item: T, state: SortableListRenderState) => React.ReactNode",
+          "required": false,
+          "description": "The row's content after its handle. Without it the row shows `getItemLabel(item)`."
+        },
+        {
+          "name": "getItemLabel",
+          "type": "(item: T) => string",
+          "required": false,
+          "default": "defaultLabel",
+          "description": "The row's name, for the handle and the announcements. Defaults to `item.label`, else `item.id`."
+        },
+        {
+          "name": "handle",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Only the handle starts a pointer drag (default). `false`: the whole row does too."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Nothing moves: the handles are disabled."
+        }
+      ]
+    },
+    "SortableListItem": {
+      "description": "A rich row's content, after the handle, in Item's type: `media`, `title` (13px medium) over `description` (13px muted, cut with an ellipsis), `meta` and `actions` on the right. The title wraps rather than cuts, so a phone keeps the names whole, and where the row is too narrow for the title (at least 128px) and `meta` side by side, `meta` goes under the title. Return it from `renderItem`. Other props, `ref` included, go to its `div`.",
+      "type": "SortableListItemProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "required": false
+        },
+        {
+          "name": "media",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Before the title, shown as is: a Dot, an Avatar, an icon."
+        },
+        {
+          "name": "meta",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "On the right in muted 13px: a count, a time, a Badge. Under the title where the row is too narrow for both."
+        },
+        {
+          "name": "actions",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "At the far right: a Switch, a Button, a DropdownMenu `⋯`."
+        }
+      ]
+    }
+  },
   "spinner": {
     "Spinner": {
       "type": "SpinnerProps",
@@ -11464,6 +11986,92 @@
           "type": "string",
           "required": false,
           "description": "Class names for the group around both halves."
+        }
+      ]
+    }
+  },
+  "spotlight-tour": {
+    "SpotlightTour": {
+      "type": "SpotlightTourProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'title' | 'children'>"
+      ],
+      "props": [
+        {
+          "name": "steps",
+          "type": "SpotlightTourStep[]",
+          "required": true
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "default": "false"
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "required": false
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false,
+          "description": "The step showing, from 0."
+        },
+        {
+          "name": "defaultStep",
+          "type": "number",
+          "required": false,
+          "default": "0"
+        },
+        {
+          "name": "onStepChange",
+          "type": "(step: number) => void",
+          "required": false
+        },
+        {
+          "name": "onFinish",
+          "type": "() => void",
+          "required": false,
+          "description": "Done on the last step."
+        },
+        {
+          "name": "onSkip",
+          "type": "() => void",
+          "required": false,
+          "description": "Skip, or Escape."
+        },
+        {
+          "name": "container",
+          "type": "HTMLElement | null",
+          "required": false,
+          "description": "A positioned element to keep the dim inside. @default document.body"
+        },
+        {
+          "name": "padding",
+          "type": "number",
+          "required": false,
+          "default": "8",
+          "description": "Room between the target and the edge of the hole, in px. @default 8"
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "required": false,
+          "description": "The hole's corner radius in px. By default the target's own radius plus `padding`."
+        },
+        {
+          "name": "skipMissing",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Skip a step whose target isn't on the page or isn't rendered; the counter counts only the steps that show. Off, such a step gets a centred coachmark. @default true"
         }
       ]
     }
@@ -13132,6 +13740,125 @@
         "TreeViewSingleProps | TreeViewMultipleProps"
       ],
       "props": []
+    }
+  },
+  "usage-meter": {
+    "UsageMeter": {
+      "type": "UsageMeterProps",
+      "extends": [
+        "Omit<React.ComponentProps<'div'>, 'children' | 'onClick'>"
+      ],
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The metric's name: \"Seats\", \"AI credits\". Names the bar."
+        },
+        {
+          "name": "used",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "limit",
+          "type": "number | null",
+          "required": true,
+          "description": "The plan's limit; `null` is unlimited (no bar)."
+        },
+        {
+          "name": "unit",
+          "type": "string | ((count: number) => string)",
+          "required": false,
+          "description": "The word after the limit and the over amount: \"seats\", or a function of the count (\"seat\" / \"seats\")."
+        },
+        {
+          "name": "format",
+          "type": "(value: number) => string",
+          "required": false,
+          "description": "Writes an amount with its unit (\"12.4 GB\"), in place of the number and `unit`."
+        },
+        {
+          "name": "resetsAt",
+          "type": "Date",
+          "required": false,
+          "description": "When the count starts over: \"Resets Jan 1\"."
+        },
+        {
+          "name": "now",
+          "type": "Date",
+          "required": false,
+          "description": "Today, for the reset date's year. Pass it rather than reading the clock in render."
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A muted line under the label (row only)."
+        },
+        {
+          "name": "action",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "A call to action (\"Add seats\", \"Upgrade\"), shown from nearing on (row only)."
+        },
+        {
+          "name": "variant",
+          "type": "'row' | 'compact'",
+          "required": false,
+          "default": "'row'",
+          "description": "`row` for a billing page, `compact` for a sidebar footer."
+        },
+        {
+          "name": "thresholds",
+          "type": "UsageMeterThresholds",
+          "required": false
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "description": "Compact: the meter is a link to the billing page."
+        },
+        {
+          "name": "onClick",
+          "type": "React.MouseEventHandler<HTMLElement>",
+          "required": false,
+          "description": "Compact: the meter is a button. A row takes no click of its own: put a link or a button in `action`."
+        }
+      ]
+    },
+    "UsageMeterGroup": {
+      "type": "UsageMeterGroupProps",
+      "extends": [
+        "Omit<CardProps, 'title' | 'description' | 'onClose' | 'closeLabel'>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "\"Usage this period\" by default."
+        },
+        {
+          "name": "period",
+          "type": "{ start: Date; end: Date }",
+          "required": false,
+          "description": "The billing period, under the title: \"Nov 14 – Dec 13\"."
+        },
+        {
+          "name": "footer",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Under the meters: a link to the plans, \"Upgrade\"."
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": true,
+          "description": "`UsageMeter`s, row variant."
+        }
+      ]
     }
   }
 }

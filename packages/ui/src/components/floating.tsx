@@ -11,7 +11,7 @@ import { arrow, autoUpdate, flip, offset, shift, useFloating } from '@floating-u
  *
  * - it renders in a portal on `body`, so a card's `overflow: hidden` never cuts it off;
  * - it flips to the other side when there's no room and slides along the edge to stay
- *   8px inside the viewport;
+ *   8px inside the viewport (or inside `collisionBoundary`, where that is on screen);
  * - its pointer follows the anchor when it slides;
  * - it follows the anchor on scroll and resize.
  */
@@ -38,8 +38,13 @@ export interface FloatingProps {
   side?: FloatingSide
   /** Gap between the anchor and the layer, pointer included. */
   sideOffset?: number
-  /** How close to the viewport edge it may go. */
+  /** How close to the viewport edge (or the boundary's) it may go. */
   collisionPadding?: number
+  /**
+   * An element to stay inside as well as the viewport, such as the box a demo runs in. It flips
+   * and slides to fit the part of it that's on screen. @default the anchor's clipping ancestors
+   */
+  collisionBoundary?: Element | null
   className?: string
   /**
    * Gets a function that measures the anchor again and moves the layer within the same frame.
@@ -54,11 +59,21 @@ export interface FloatingProps {
   }) => React.ReactNode
 }
 
-export function Floating({ anchor, side = 'top', sideOffset = 8, collisionPadding = 8, className, updateRef, children }: FloatingProps) {
+export function Floating({
+  anchor,
+  side = 'top',
+  sideOffset = 8,
+  collisionPadding = 8,
+  collisionBoundary,
+  className,
+  updateRef,
+  children,
+}: FloatingProps) {
   const arrowRef = React.useRef<HTMLElement | null>(null)
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 
+  const boundary = collisionBoundary ?? 'clippingAncestors'
   const { refs, floatingStyles, placement, middlewareData, isPositioned, update } = useFloating({
     strategy: 'fixed',
     placement: side,
@@ -66,8 +81,8 @@ export function Floating({ anchor, side = 'top', sideOffset = 8, collisionPaddin
     whileElementsMounted: autoUpdate,
     middleware: [
       offset(sideOffset),
-      flip({ padding: collisionPadding }),
-      shift({ padding: collisionPadding }),
+      flip({ padding: collisionPadding, boundary }),
+      shift({ padding: collisionPadding, boundary }),
       arrow({ element: arrowRef, padding: 8 }),
     ],
   })

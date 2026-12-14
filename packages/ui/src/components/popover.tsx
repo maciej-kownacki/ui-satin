@@ -29,6 +29,11 @@ export interface PopoverProps
   children?: React.ReactNode
   /** Figma's body slot: actions or a small form. Keep it to one task. */
   body?: React.ReactNode
+  /**
+   * An image (or video) above the title, edge to edge with no padding; the panel's rounded top
+   * corners clip it. Give an `img` `className="block w-full"` and a fixed `aspect-*` if it loads late.
+   */
+  media?: React.ReactNode
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
@@ -70,9 +75,10 @@ const closeIcon = (
 )
 
 /** Title, description and body: what both the floating Popover and PopoverPanel show. */
-function PanelBody({ titleId, title, description, body, closeButton }: { titleId: string } & Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton'>) {
+function PanelBody({ titleId, title, description, body, closeButton, media }: { titleId: string } & Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton' | 'media'>) {
   return (
     <>
+      {media ? <div data-slot="popover-media">{media}</div> : null}
       <div data-slot="popover-header" className="flex flex-col gap-0.5 px-2.5 pt-2.5 text-sm">
         <p id={titleId} className={cn('leading-[18px] font-medium text-text-default', closeButton && 'pe-6')}>{title}</p>
         {description ? <p className="text-text-muted">{description}</p> : null}
@@ -91,6 +97,7 @@ export function Popover({
   description,
   children,
   body,
+  media,
   open,
   defaultOpen,
   onOpenChange,
@@ -128,7 +135,7 @@ export function Popover({
           )}
         >
           {/* Radix Popover has no Title part; the content is labelled by the heading. */}
-          <PanelBody titleId={titleId} title={title} description={description} body={body} closeButton={closeButton} />
+          <PanelBody titleId={titleId} title={title} description={description} body={body} closeButton={closeButton} media={media} />
           {closeButton && (
             <PopoverPrimitive.Close aria-label={labels.close} className={closeClass}>
               {closeIcon}
@@ -142,7 +149,7 @@ export function Popover({
 
 export interface PopoverPanelProps
   extends Omit<React.ComponentProps<'div'>, 'title' | 'children'>,
-    Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton'> {
+    Pick<PopoverProps, 'title' | 'description' | 'body' | 'closeButton' | 'media'> {
   /** Called when the close button is pressed. */
   onClose?: () => void
 }
@@ -157,6 +164,7 @@ export function PopoverPanel({
   title,
   description,
   body,
+  media,
   closeButton = true,
   onClose,
   className,
@@ -166,7 +174,7 @@ export function PopoverPanel({
   const titleId = React.useId()
   return (
     <div {...props} role="dialog" aria-labelledby={titleId} data-slot="popover" className={cn(panelClass, className)}>
-      <PanelBody titleId={titleId} title={title} description={description} body={body} closeButton={closeButton} />
+      <PanelBody titleId={titleId} title={title} description={description} body={body} closeButton={closeButton} media={media} />
       {closeButton && (
         <button type="button" aria-label={labels.close} onClick={onClose} className={closeClass}>
           {closeIcon}

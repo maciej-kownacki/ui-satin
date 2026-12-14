@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import ColorPickerDemo, { options } from '../../demos/color-picker'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="color-picker">
+  <DocSection item={page('color-picker')} api={api['color-picker']}>
+    <ColorPickerDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

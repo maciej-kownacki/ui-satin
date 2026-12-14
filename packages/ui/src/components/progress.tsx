@@ -13,6 +13,8 @@ import { cn } from '../lib/utils'
  * The bar moves to a new value over 300 ms on ease-out. It slides rather than resizes (a clip
  * the track's width, moved back by what is left to do), so nothing is laid out on the way.
  *
+ * `tone` fills the bar in a status colour (amber, red) for quotas and limits; the colour change fades with the slide.
+ *
  * A `progressbar` with aria-valuenow (and the label as its name) when there is a value.
  */
 export interface ProgressProps extends Omit<React.ComponentProps<'div'>, 'children'> {
@@ -25,6 +27,8 @@ export interface ProgressProps extends Omit<React.ComponentProps<'div'>, 'childr
   size?: 'sm' | 'md'
   /** How the value reads on the right and to screen readers. Defaults to a whole percentage. */
   formatValue?: (value: number, max: number) => string
+  /** Fills the bar in a status tone's fg instead of action/primary: amber for "nearly there", red for "at or over a limit". */
+  tone?: 'amber' | 'red'
 }
 
 const percent = (value: number, max: number) => `${Math.round((value / max) * 100)}%`
@@ -36,6 +40,7 @@ export function Progress({
   showValue = true,
   size = 'sm',
   formatValue = percent,
+  tone,
   className,
   'aria-label': ariaLabel,
   ...props
@@ -46,7 +51,7 @@ export function Progress({
   const text = known ? formatValue(v, max) : undefined
 
   return (
-    <div data-slot="progress" data-size={size} className={cn('flex w-full flex-col gap-2', className)} {...props}>
+    <div data-slot="progress" data-size={size} data-tone={tone} className={cn('flex w-full flex-col gap-2', className)} {...props}>
       {(label || (showValue && known)) && (
         <div className="flex items-center justify-between gap-3 text-sm leading-5">
           {label ? (
@@ -83,7 +88,10 @@ export function Progress({
             style={{ transform: `translateX(-${100 - (v / max) * 100}%)` }}
           >
             <div
-              className="h-full w-full rounded-l-full bg-action-primary-bg transition-[transform] duration-300 ease-(--ease-out)"
+              className={cn(
+                'h-full w-full rounded-l-full transition-[transform,background-color] duration-300 ease-(--ease-out)',
+                tone ? 'bg-tone-fg' : 'bg-action-primary-bg',
+              )}
               style={{ transform: `translateX(${100 - (v / max) * 100}%)` }}
             />
           </div>

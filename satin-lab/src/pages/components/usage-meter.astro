@@ -1,0 +1,16 @@
+---
+import Docs from '../../layouts/Docs.astro'
+import DocSection from '../../components/DocSection.astro'
+import UsageMeterDemo, { options } from '../../demos/usage-meter'
+import { api } from '../../api'
+import { page } from '../../nav'
+import { highlight } from '../../lib/highlight'
+
+const codeHtml = await highlight(options)
+---
+
+<Docs current="usage-meter">
+  <DocSection item={page('usage-meter')} api={api['usage-meter']}>
+    <UsageMeterDemo client:load codeHtml={codeHtml} />
+  </DocSection>
+</Docs>

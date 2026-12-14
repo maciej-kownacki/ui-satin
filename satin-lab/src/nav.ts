@@ -163,8 +163,22 @@ export const allNav: NavGroup[] = [
           { id: 'banner', title: 'Banner', href: '/components/banner', description: 'Promotes a next step, a guide or a new feature with a line of copy and one action, on a mesh or plain background.' },
         ],
       },
+      {
+        id: 'api-keys',
+        title: 'API keys',
+        href: '/components/api-keys',
+        description: 'Keys for scripts and integrations: create one with scopes and an expiry, copy it once, revoke it safely.',
+        edition: 'pro',
+      },
       { id: 'avatar', title: 'Avatar', href: '/components/avatar', description: 'Shows a person or workspace with initials on a tone colour.' },
       { id: 'badge', title: 'Badge', href: '/components/badge', description: 'A short label for a status or a category.' },
+      {
+        id: 'billing-panel',
+        title: 'Billing panel',
+        href: '/components/billing-panel',
+        description: 'Saved cards with expiry warnings, the default and a confirmed remove, over invoices to download or retry.',
+        edition: 'pro',
+      },
       { id: 'breadcrumb', title: 'Breadcrumb', href: '/components/breadcrumb', description: 'Shows where the page sits and leads back up the path.' },
       {
         id: 'bulk-action-bar',
@@ -218,6 +232,13 @@ export const allNav: NavGroup[] = [
             description: 'How many make it through each stage, with the conversion and the drop-off between stages in words.',
             edition: 'pro',
           },
+          {
+            id: 'heatmap',
+            title: 'Heatmap',
+            href: '/components/heatmap',
+            description: 'When a workspace is busy: a year of days as tinted cells, or the hours of the week.',
+            edition: 'pro',
+          },
         ],
       },
       {
@@ -230,6 +251,13 @@ export const allNav: NavGroup[] = [
       { id: 'checkbox', title: 'Checkbox', href: '/components/checkbox', description: 'Turns an option on or off as part of a form.' },
       { id: 'chip', title: 'Chip', href: '/components/chip', description: 'A compact, removable tag for filters, suggestions and people.' },
       { id: 'code-block', title: 'Code block', href: '/components/code-block', description: 'Shows code or a diff with a filename, line numbers and a copy button.' },
+      {
+        id: 'color-picker',
+        title: 'Color picker',
+        href: '/components/color-picker',
+        description: 'Picks a colour for a tag or an accent: a field, hue, opacity and a hex, then popular swatches and recent colours.',
+        edition: 'pro',
+      },
       { id: 'combobox', title: 'Combobox', href: '/components/combobox', description: 'Picks one or more values from a long list by typing to filter it, then Apply.' },
       {
         id: 'people-picker',
@@ -276,6 +304,13 @@ export const allNav: NavGroup[] = [
         edition: 'pro',
       },
       { id: 'dialog', title: 'Dialog', href: '/components/dialog', description: 'Asks for a decision or a short input before the user moves on.' },
+      {
+        id: 'diff-viewer',
+        title: 'Diff viewer',
+        href: '/components/diff-viewer',
+        description: 'What changed in a file, unified or side by side, with changed words marked, for reviewing an edit before accepting it.',
+        edition: 'pro',
+      },
       { id: 'dot', title: 'Dot', href: '/components/dot', description: 'A small status dot that marks state or category next to a label.' },
       {
         id: 'menu-group',
@@ -463,7 +498,21 @@ export const allNav: NavGroup[] = [
       { id: 'sidebar', title: 'Sidebar', href: '/components/sidebar', description: 'App navigation: pages with icons and counters, collapsible groups and an icon-only rail.' },
       { id: 'skeleton', title: 'Skeleton', href: '/components/skeleton', description: 'Holds the place of content that is still loading.' },
       { id: 'slider', title: 'Slider', href: '/components/slider', description: 'Picks a number or a range by dragging, with the value to read or type.' },
+      {
+        id: 'sortable-list',
+        title: 'Sortable list',
+        href: '/components/sortable-list',
+        description: 'Rows people put in order by dragging a handle, from its menu or from the keyboard, with the others making room.',
+        edition: 'pro',
+      },
       { id: 'spinner', title: 'Spinner', href: '/components/spinner', description: 'Says something is loading when there is no telling how long it takes.' },
+      {
+        id: 'spotlight-tour',
+        title: 'Spotlight tour',
+        href: '/components/spotlight-tour',
+        description: 'Walks a new user through a few parts of a screen, one lit-up target and a short note at a time.',
+        edition: 'pro',
+      },
       { id: 'stepper', title: 'Stepper', href: '/components/stepper', description: 'Shows where a multi-step flow is: the steps done, the current one and the ones ahead.' },
       { id: 'switch', title: 'Switch', href: '/components/switch', description: 'Turns a setting on or off, with immediate effect.' },
       {
@@ -523,6 +572,13 @@ export const allNav: NavGroup[] = [
         description: 'Nested folders and files to open, fold and pick from, one row or several with checkboxes.',
         edition: 'pro',
       },
+      {
+        id: 'usage-meter',
+        title: 'Usage meter',
+        href: '/components/usage-meter',
+        description: 'How much of a plan\'s limits a workspace has used: seats, credits, storage, with nearing and over states and a compact sidebar version.',
+        edition: 'pro',
+      },
     ],
   },
 ]
@@ -533,7 +589,12 @@ export const allNav: NavGroup[] = [
  * preview builds show them. The one list to edit when a page is done.
  */
 export const unreleased = new Set<string>([
+  'api-keys',
+  'color-picker',
   'scheduler',
+  'sortable-list',
+  'spotlight-tour',
+  'usage-meter',
 ])
 
 /**

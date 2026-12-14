@@ -1,0 +1,13 @@
+/*
+ * Spotlight tour (components/spotlight-tour.tsx). The dim and the hairline fade in with the tour
+ * and each step's coachmark fades in where it lands (satin-fade-in utilities in the component).
+ * Between steps the dim's cutout (a clip-path path, same commands every time, so it interpolates)
+ * glides to the next target on --ease-in-out: something already on screen moving to a new place.
+ * The hairline around the hole is a second layer clipped to a 1px band and moves with it, on the
+ * same timing. The script sets data-glide for a step change only, so following a scroll or a
+ * resize stays instant. Satin's reduced-motion rule (motion.css) makes all of it instant.
+ */
+[data-slot='spotlight-tour'][data-glide],
+[data-slot='spotlight-tour-ring'][data-glide] {
+  transition: clip-path var(--duration-slow) var(--ease-in-out);
+}
