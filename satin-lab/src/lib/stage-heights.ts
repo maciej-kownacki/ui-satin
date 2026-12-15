@@ -46,7 +46,7 @@ export const stageHeights: Record<string, [number, number]> = {
   'Checkbox': [280, 280],
   'Chip': [280, 280],
   'Code block': [464, 464],
-  'Color picker': [404, 397],
+  'Color picker': [412, 405],
   'Tool call': [557, 557],
   'Combobox': [448, 448],
   'People picker': [464, 464],

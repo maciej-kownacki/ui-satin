@@ -232,7 +232,7 @@ const paint = (rgba: RgbaColor): React.CSSProperties => ({
 
 const focusRing = 'satin-focus:outline-2 satin-focus:outline-solid satin-focus:outline-offset-2 satin-focus:outline-action-focus-ring'
 const swatchClass = /* @__PURE__ */ cn(
-  'relative grid aspect-square w-full cursor-pointer place-items-center rounded-full outline-none',
+  'relative grid aspect-square w-full cursor-pointer place-items-center rounded-lg outline-none',
   focusRing,
 )
 // Slider's thumb, verbatim (slider.tsx).
@@ -403,7 +403,8 @@ export function ColorPickerPanel({
         <HexField hex={hex} label={labels.colorPickerHex} invalidText={labels.colorPickerInvalid} onLive={(v) => pick(v, false)} onEnter={(v) => pick(v)} />
       </div>
       {swatches.length > 0 && (
-        <div className="flex flex-col gap-1">
+        // 16px under the hex field, twice the panel's 8.
+        <div className="mt-2 flex flex-col gap-1">
           {/* The group is named by the same word; the header is for the eye. */}
           <span aria-hidden className="text-sm leading-[18px] text-text-muted">
             {labels.colorPickerSwatches}
