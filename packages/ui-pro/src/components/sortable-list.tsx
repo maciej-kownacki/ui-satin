@@ -10,8 +10,9 @@ import { cn } from '@uisatin/ui/lib/utils'
  * Sortable list (Satin Pro): rows the person puts in order, such as a hiring pipeline's stages,
  * a backlog or a sidebar's items.
  *
- * - Every row starts with a handle, a six-dot grip (muted; shown on hover, keyboard focus and
- *   always on touch). Drag it and the row lifts (the popover surface, a soft shadow, 2px up)
+ * - Every row starts with a handle, a six-dot grip, always shown and muted. Its dots line up
+ *   with the list's start edge and the row's last control with its end edge: the row reaches
+ *   9px past the list on both sides, room for its lifted surface. Drag it and the row lifts (the popover surface, a soft shadow, 2px up)
  *   while the rows it passes slide out of its way; the gap they open is where it lands. Let go
  *   and it settles into the gap on `--ease-out` over `--duration-base`, with no overshoot, and
  *   focus goes to its handle (unless it was elsewhere on the page). On touch the handle is hit
@@ -655,8 +656,6 @@ export function SortableList<T extends SortableListItemBase>({
                 'cursor-grab touch-none select-none [-webkit-touch-callout:none]',
                 // On touch the 24px grip is hit 8px around it too: a 40px target, the row's height.
                 'relative [@media(hover:none)]:overflow-visible [@media(hover:none)]:before:absolute [@media(hover:none)]:before:-inset-2',
-                'opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-out)',
-                'group-hover/sortable:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100',
               )}
             >
               <Grip />
@@ -674,7 +673,9 @@ export function SortableList<T extends SortableListItemBase>({
               onPointerDown={handle ? undefined : (e) => onRowPointerDown(e, item.id)}
               style={motionOf(item.id, i)}
               className={cn(
-                'group/sortable relative flex min-h-10 items-center gap-1 rounded-lg border border-strong border-transparent py-1.5 ps-1 pe-2',
+                // The row bleeds 9px past the list on both sides (its 1px border and 8px of room), so the
+                // grip's dots start on the list's start edge and the last control ends on its end edge.
+                'group/sortable relative -mx-[9px] flex min-h-10 items-center gap-1 rounded-lg border border-strong border-transparent py-1.5 ps-0 pe-2',
                 'transition-[background-color,border-color,box-shadow,transform,rotate] duration-(--duration-fast) ease-(--ease-out)',
                 // Making room for a carried row, and landing one, take the calmer base duration.
                 moving && 'duration-(--duration-base)',
