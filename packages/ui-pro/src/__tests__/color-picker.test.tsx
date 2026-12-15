@@ -192,6 +192,8 @@ describe('ColorPicker', () => {
     const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" onCommit={onCommit} />)
     await user.click(screen.getByRole('button', { name: 'Tag colour: Blue' }))
     expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
+    expect(screen.getByRole('dialog', { name: 'Tag colour' }).className).toContain('rounded-2xl')
+    expect(screen.getByRole('dialog', { name: 'Tag colour' }).className).not.toContain('rounded-xl')
     expect(screen.queryByRole('group', { name: 'Recent' })).toBeNull()
     expect(screen.getByText('Recent', { selector: 'span' }).getAttribute('aria-hidden')).toBe('true')
     await user.click(screen.getByRole('radio', { name: 'Teal' }))

@@ -50,7 +50,7 @@ function Preview() {
   return (
     // mt-4 -mb-6: the stage pads 24 above and 64 below (room for an options switcher this demo
     // doesn't have), so this evens it to 40 all round, like the sides.
-    <div className="mt-4 -mb-6 w-[320px] max-w-full rounded-xl border border-border-subtle bg-bg-popover p-2">
+    <div className="mt-4 -mb-6 w-[320px] max-w-full rounded-2xl border border-border-subtle bg-bg-popover p-2">
       <ColorPickerPanel
         alpha
         value={color}

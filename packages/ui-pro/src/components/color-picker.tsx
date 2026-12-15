@@ -814,6 +814,8 @@ export function ColorPicker({
   return (
     <Popover
       title={label}
+      // A 16px corner on the picker's surface, not Popover's 12.
+      className="rounded-2xl"
       open={open}
       onOpenChange={setOpen}
       side={side}
