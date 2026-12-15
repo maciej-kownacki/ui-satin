@@ -591,7 +591,6 @@ export const allNav: NavGroup[] = [
 export const unreleased = new Set<string>([
   'api-keys',
   'scheduler',
-  'sortable-list',
   'usage-meter',
 ])
 
