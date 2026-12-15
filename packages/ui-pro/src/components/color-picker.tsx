@@ -526,7 +526,7 @@ function ColorArea({
       ref={areaRef}
       dir="ltr"
       data-slot="color-picker-area"
-      className="relative h-40 w-full shrink-0 touch-none rounded-lg select-none"
+      className="relative h-40 w-full shrink-0 touch-none rounded-xl select-none"
       style={{
         cursor: 'crosshair',
         backgroundImage: `linear-gradient(to top, #000000, transparent), linear-gradient(to right, #FFFFFF, ${cssColor(pure)})`,

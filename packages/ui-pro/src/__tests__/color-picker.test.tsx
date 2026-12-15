@@ -185,6 +185,7 @@ describe('ColorPicker', () => {
     renderWithSatin(<ColorPickerPanel defaultValue="#FFFFFF" swatches={[{ value: '#FFFFFF', name: 'White' }]} />)
     expect(screen.getByRole('radio', { name: 'White' }).style.boxShadow).toContain('var(--border-strong)')
     expect(area().className).toContain('border-border-strong')
+    expect(area().closest('[data-slot="color-picker-area"]')!.className).toContain('rounded-xl')
   })
 
   it('shows one row of swatches, headed Recent, under the hex field', async () => {
