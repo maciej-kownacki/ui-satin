@@ -1,5 +1,0 @@
----
-'@uisatin/pro': minor
----
-
-Diff viewer (`@uisatin/pro/diff-viewer`): `DiffViewer` shows what changed in one file, for reviewing an edit before accepting it. It diffs `oldValue` and `newValue` line by line itself (Myers, no dependency; past 5,000 lines or 1,000 changes it shows the file replaced and says so), or takes a unified diff's `hunks`. Rows match CodeBlock's diff (status green and red tints, signs read as "added" / "removed"), with old and new line numbers; `wordDiff` marks the changed words of paired lines in a stronger tint of the same colour. Unchanged runs past `context` (3) collapse into "Show 12 unchanged lines", which opens in place and moves focus to the first line. Unified or split (`view` / `defaultView`), split falling back to unified under 640px wide with the reason in a Tooltip; split code scrolls both sides together. `wrap` is for prose. The header has the filename, "+8 −3" badges read as "8 additions, 3 deletions", the view switch, Copy (the new version) and an optional `meta` line. `diffLines` and `diffWords` are exported; its words join `SatinLabels`.

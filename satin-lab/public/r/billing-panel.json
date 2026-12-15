@@ -33,7 +33,7 @@
   ],
   "docs": "Billing panel docs: https://uisatin.dev/components/billing-panel",
   "meta": {
-    "version": "0.7.1",
+    "version": "1.0.0",
     "edition": "pro",
     "props": {
       "PaymentMethods": {

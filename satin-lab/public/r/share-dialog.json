@@ -30,7 +30,7 @@
   ],
   "docs": "Share dialog docs: https://uisatin.dev/components/share-dialog",
   "meta": {
-    "version": "0.7.1",
+    "version": "1.0.0",
     "edition": "pro",
     "props": {
       "ShareDialog": {
