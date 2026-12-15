@@ -255,7 +255,7 @@ export const allNav: NavGroup[] = [
         id: 'color-picker',
         title: 'Color picker',
         href: '/components/color-picker',
-        description: 'Picks a colour for a tag or an accent: a field, hue, opacity and a hex, then recent swatches.',
+        description: 'Picks a colour for a tag or an accent: a field, hue, opacity and a value in Hex, RGB, CSS, HSL or HSB, then recent swatches.',
         edition: 'pro',
       },
       { id: 'combobox', title: 'Combobox', href: '/components/combobox', description: 'Picks one or more values from a long list by typing to filter it, then Apply.' },

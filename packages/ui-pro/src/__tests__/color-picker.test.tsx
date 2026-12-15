@@ -1,12 +1,21 @@
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
-import { ColorPicker, ColorPickerPanel, formatHex, hsvToRgb, parseColor, rgbToHsv } from '../components/color-picker'
+import { ColorPicker, ColorPickerPanel, formatHex, hslToRgb, hsvToRgb, parseColor, rgbToHsl, rgbToHsv } from '../components/color-picker'
 
 const area = () => screen.getByRole('slider', { name: 'Saturation and brightness' })
 const hue = () => screen.getByRole('slider', { name: 'Hue' })
 const hexField = () => screen.getByRole('textbox', { name: 'Hex colour' })
+const field = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement
+const formatSelect = () => screen.getByRole('combobox', { name: 'Colour format' })
+/** Picks a format in the Select with the keyboard, as its own tests do. */
+async function chooseFormat(user: ReturnType<typeof renderWithSatin>['user'], name: string) {
+  formatSelect().focus()
+  await user.keyboard('{Enter}')
+  await user.click(screen.getByRole('option', { name }))
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+}
 
 describe('colour maths', () => {
   it('reads pasted hex and rgb()', () => {
@@ -20,10 +29,15 @@ describe('colour maths', () => {
     for (const bad of ['', '#ab', 'abcde', '#ggg', 'rgb(1,2)', 'rgb(300,0,0)', 'blue']) expect(parseColor(bad)).toBeNull()
   })
 
-  it('round-trips rgb through hsv', () => {
+  it('round-trips rgb through hsv and hsl', () => {
     for (const hex of ['#1F6FEB', '#EF4444', '#000000', '#FFFFFF', '#64748B', '#0EA5E9']) {
       expect(formatHex(hsvToRgb(rgbToHsv(parseColor(hex)!)))).toBe(hex)
+      expect(formatHex(hslToRgb(rgbToHsl(parseColor(hex)!)))).toBe(hex)
     }
+    const hsl = rgbToHsl(parseColor('#1F6FEB')!)
+    expect([Math.round(hsl.h), Math.round(hsl.s), Math.round(hsl.l)]).toEqual([216, 84, 52])
+    expect(formatHex(hslToRgb({ h: 0, s: 100, l: 50, a: 1 }))).toBe('#FF0000')
+    expect(rgbToHsl(parseColor('#808080')!).s).toBe(0)
   })
 })
 
@@ -34,8 +48,10 @@ describe('ColorPickerPanel', () => {
     const group = screen.getByRole('radiogroup', { name: 'Recent' })
     const red = within(group).getByRole('radio', { name: 'Red' })
     expect(red.getAttribute('aria-checked')).toBe('true')
-    // Under the hex field: from the field, Tab lands on the checked swatch.
+    // Under the value row: from the hex field, Tab goes to Copy, then the checked swatch.
     await user.click(screen.getByRole('textbox'))
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy color' }))
     await user.tab()
     expect(document.activeElement).toBe(red)
     await user.keyboard('{ArrowRight}')
@@ -48,9 +64,9 @@ describe('ColorPickerPanel', () => {
     expect(onChange).toHaveBeenLastCalledWith('#3B82F6')
     await user.keyboard('{End}')
     expect(onChange).toHaveBeenLastCalledWith('#64748B')
-    // One tab stop: Shift+Tab leaves the group for the hex field above it.
+    // One tab stop: Shift+Tab leaves the group for Copy, at the end of the hex field above it.
     await user.tab({ shift: true })
-    expect(document.activeElement).toBe(screen.getByRole('textbox'))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Copy color' }))
   })
 
   it('checks no swatch for a custom colour', () => {
@@ -71,7 +87,7 @@ describe('ColorPickerPanel', () => {
     expect(area().getAttribute('aria-valuetext')).toBe('Saturation 99%, brightness 90%')
     expect(onChange).toHaveBeenCalledTimes(2)
     expect(onCommit).toHaveBeenCalledTimes(2)
-    expect(hexField()).toHaveProperty('value', onChange.mock.lastCall![0])
+    expect(hexField()).toHaveProperty('value', onChange.mock.lastCall![0].slice(1))
   })
 
   it('keeps the hue through grey', async () => {
@@ -100,7 +116,7 @@ describe('ColorPickerPanel', () => {
     renderWithSatin(<Controlled />)
     const before = hue().getAttribute('aria-valuenow')
     fireEvent.click(screen.getByRole('button', { name: 'Grey' }))
-    expect(hexField()).toHaveProperty('value', '#808080')
+    expect(hexField()).toHaveProperty('value', '808080')
     expect(hue().getAttribute('aria-valuenow')).toBe(before)
   })
 
@@ -117,12 +133,26 @@ describe('ColorPickerPanel', () => {
     expect(onChange).toHaveBeenLastCalledWith('#22C55E')
     await user.keyboard('{Enter}')
     expect(onChange).toHaveBeenLastCalledWith('#AABBCC')
-    expect(hexField()).toHaveProperty('value', '#AABBCC')
+    expect(hexField()).toHaveProperty('value', 'AABBCC')
 
     await user.clear(hexField())
     await user.type(hexField(), 'rgb(31, 111, 235)')
     await user.keyboard('{Enter}')
     expect(onChange).toHaveBeenLastCalledWith('#1F6FEB')
+  })
+
+  it('shows the hex without #, and keeps the opacity when six digits are typed', async () => {
+    const onChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEB80" onChange={onChange} />)
+    expect(hexField()).toHaveProperty('value', '1F6FEB')
+    expect(field('Opacity percent').value).toBe('50')
+    await user.clear(hexField())
+    await user.type(hexField(), '22C55E')
+    expect(onChange).toHaveBeenLastCalledWith('#22C55E80')
+    await user.clear(hexField())
+    await user.type(hexField(), '#22C55E40')
+    expect(onChange).toHaveBeenLastCalledWith('#22C55E40')
+    expect(field('Opacity percent').value).toBe('25')
   })
 
   it('marks an unreadable hex invalid, keeps the colour, and Escape puts it back', async () => {
@@ -131,10 +161,11 @@ describe('ColorPickerPanel', () => {
     await user.clear(hexField())
     await user.type(hexField(), 'zzz{Enter}')
     expect(hexField().getAttribute('aria-invalid')).toBe('true')
-    expect(screen.getByText('Enter a hex like #1F6FEB or rgb(31, 111, 235)')).toBeTruthy()
+    const message = screen.getByText('Enter a hex like #1F6FEB or rgb(31, 111, 235)')
+    expect(hexField().getAttribute('aria-describedby')).toContain(message.id)
     expect(onChange).not.toHaveBeenCalled()
     await user.keyboard('{Escape}')
-    expect(hexField()).toHaveProperty('value', '#1F6FEB')
+    expect(hexField()).toHaveProperty('value', '1F6FEB')
     expect(hexField().getAttribute('aria-invalid')).toBeNull()
   })
 
@@ -149,6 +180,228 @@ describe('ColorPickerPanel', () => {
     expect(opacity.getAttribute('aria-valuetext')).toBe('99%')
   })
 
+  it('switches the fields with the format, Hex by default', async () => {
+    const onFormatChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" onFormatChange={onFormatChange} />)
+    expect(formatSelect().textContent).toContain('Hex')
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.getByRole('group').querySelectorAll('input')).toHaveLength(1)
+
+    await chooseFormat(user, 'RGB')
+    expect(onFormatChange).toHaveBeenLastCalledWith('rgb')
+    expect([field('Red'), field('Green'), field('Blue')].map((f) => f.value)).toEqual(['31', '111', '235'])
+    expect(field('Red').inputMode).toBe('numeric')
+    expect(screen.queryByRole('textbox', { name: 'Hex colour' })).toBeNull()
+
+    await chooseFormat(user, 'HSL')
+    expect([field('Hue degrees'), field('Saturation'), field('Lightness')].map((f) => f.value)).toEqual(['216', '84', '52'])
+
+    await chooseFormat(user, 'HSB')
+    expect([field('Hue degrees'), field('Saturation'), field('Brightness')].map((f) => f.value)).toEqual(['216', '87', '92'])
+
+    await chooseFormat(user, 'CSS')
+    expect(field('CSS colour').value).toBe('rgb(31, 111, 235)')
+    expect(onFormatChange.mock.calls.map(([f]) => f)).toEqual(['rgb', 'hsl', 'hsb', 'css'])
+  })
+
+  it('applies RGB channels as typed, takes digits only, clamps on Enter and commits once', async () => {
+    const onChange = vi.fn()
+    const onCommit = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#000000" defaultFormat="rgb" onChange={onChange} onCommit={onCommit} />)
+    await user.clear(field('Red'))
+    await user.type(field('Red'), '2x5')
+    expect(field('Red').value).toBe('25')
+    expect(onChange).toHaveBeenLastCalledWith('#190000')
+    expect(onCommit).not.toHaveBeenCalled()
+    await user.type(field('Red'), '5{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('#FF0000')
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(onCommit).toHaveBeenLastCalledWith('#FF0000')
+
+    // Past 255: "30" applied as typed, "300" not, then clamped on Enter.
+    await user.clear(field('Green'))
+    await user.type(field('Green'), '300')
+    expect(onChange).toHaveBeenLastCalledWith('#FF1E00')
+    await user.keyboard('{Enter}')
+    expect(field('Green').value).toBe('255')
+    expect(onChange).toHaveBeenLastCalledWith('#FFFF00')
+    expect(onCommit).toHaveBeenCalledTimes(2)
+
+    // Empty goes back on blur, nothing applied.
+    await user.clear(field('Blue'))
+    await user.tab()
+    expect(field('Blue').value).toBe('0')
+    expect(onCommit).toHaveBeenCalledTimes(2)
+  })
+
+  it('steps a number with the arrows, ten with Shift, clamped, and commits', async () => {
+    const onCommit = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#FA0000" defaultFormat="rgb" onCommit={onCommit} />)
+    field('Red').focus()
+    await user.keyboard('{ArrowUp}')
+    expect(field('Red').value).toBe('251')
+    expect(onCommit).toHaveBeenLastCalledWith('#FB0000')
+    await user.keyboard('{Shift>}{ArrowUp}{/Shift}')
+    expect(field('Red').value).toBe('255')
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}')
+    expect(field('Red').value).toBe('245')
+    expect(onCommit).toHaveBeenLastCalledWith('#F50000')
+    expect(onCommit).toHaveBeenCalledTimes(3)
+    // At the end: no change, no commit.
+    field('Green').focus()
+    await user.keyboard('{ArrowDown}')
+    expect(field('Green').value).toBe('0')
+    expect(onCommit).toHaveBeenCalledTimes(3)
+  })
+
+  it('sets HSL and keeps the hue through grey', async () => {
+    const onChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" defaultFormat="hsl" onChange={onChange} />)
+    await user.clear(field('Lightness'))
+    await user.type(field('Lightness'), '50{Enter}')
+    expect(Math.round(rgbToHsl(parseColor(onChange.mock.lastCall![0])!).l)).toBe(50)
+    await user.clear(field('Saturation'))
+    await user.type(field('Saturation'), '0{Enter}')
+    expect(field('Hue degrees').value).toBe('216')
+    expect(hue().getAttribute('aria-valuenow')).toBe('216')
+    await user.clear(field('Saturation'))
+    await user.type(field('Saturation'), '100{Enter}')
+    expect(Math.round(rgbToHsv(parseColor(onChange.mock.lastCall![0])!).h)).toBe(216)
+  })
+
+  it('sets HSB as the panel\'s own hue, saturation and brightness', async () => {
+    const onChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" defaultFormat="hsb" onChange={onChange} />)
+    await user.clear(field('Hue degrees'))
+    await user.type(field('Hue degrees'), '120')
+    expect(onChange).toHaveBeenLastCalledWith('#00FF00')
+    expect(hue().getAttribute('aria-valuenow')).toBe('120')
+    await user.clear(field('Brightness'))
+    await user.type(field('Brightness'), '0{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('#000000')
+    // Black keeps the hue and the saturation.
+    expect(field('Hue degrees').value).toBe('120')
+    expect(field('Saturation').value).toBe('100')
+    await user.clear(field('Brightness'))
+    await user.type(field('Brightness'), '100{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('#00FF00')
+  })
+
+  it('reads a CSS colour, its alpha too, and marks one it can\'t read', async () => {
+    const onChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEB" defaultFormat="css" onChange={onChange} />)
+    expect(field('CSS colour').value).toBe('rgb(31, 111, 235)')
+    await user.clear(field('CSS colour'))
+    await user.type(field('CSS colour'), '#f00{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('#FF0000')
+    expect(field('CSS colour').value).toBe('rgb(255, 0, 0)')
+    await user.clear(field('CSS colour'))
+    await user.type(field('CSS colour'), 'rgba(0, 0, 255, 0.5){Enter}')
+    expect(onChange).toHaveBeenLastCalledWith('#0000FF80')
+    expect(field('Opacity percent').value).toBe('50')
+    await user.clear(field('CSS colour'))
+    await user.type(field('CSS colour'), 'blue{Enter}')
+    expect(field('CSS colour').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Enter a colour like rgb(31, 111, 235) or #1F6FEB')).toBeTruthy()
+    expect(onChange).toHaveBeenLastCalledWith('#0000FF80')
+  })
+
+  it('keeps the % field and the opacity slider in step', async () => {
+    const onChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEB" onChange={onChange} />)
+    const opacity = screen.getByRole('slider', { name: 'Opacity' })
+    const percent = field('Opacity percent')
+    expect(percent.value).toBe('100')
+    expect(percent.closest('[data-slot="input-field"]')!.textContent).toContain('%')
+    await user.clear(percent)
+    await user.type(percent, '50')
+    expect(onChange).toHaveBeenLastCalledWith('#1F6FEB80')
+    expect(opacity.getAttribute('aria-valuenow')).toBe('50')
+    opacity.focus()
+    await user.keyboard('{ArrowLeft}')
+    expect(field('Opacity percent').value).toBe('49')
+  })
+
+  it('has no % field without alpha', () => {
+    renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" defaultFormat="rgb" />)
+    expect(screen.queryByRole('textbox', { name: 'Opacity percent' })).toBeNull()
+    expect(screen.getAllByRole('textbox')).toHaveLength(3)
+  })
+
+  describe('Copy', () => {
+    // After render: user-event puts its own clipboard on navigator when it is set up.
+    const mockClipboard = (writeText: (text: string) => Promise<void>) => {
+      const spy = vi.fn(writeText)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: spy }, configurable: true })
+      return spy
+    }
+    const copyButton = () => screen.getByRole('button', { name: 'Copy color' })
+    const live = () => copyButton().parentElement!.querySelector('[aria-live="polite"]')!
+
+    it.each([
+      ['hex', '#1F6FEB', '#1F6FEB80'],
+      ['rgb', 'rgb(31, 111, 235)', 'rgba(31, 111, 235, 0.5)'],
+      ['css', 'rgb(31, 111, 235)', 'rgba(31, 111, 235, 0.5)'],
+      ['hsl', 'hsl(216, 84%, 52%)', 'hsla(216, 84%, 52%, 0.5)'],
+      ['hsb', 'hsb(216, 87%, 92%)', 'hsba(216, 87%, 92%, 0.5)'],
+    ] as const)('copies %s as it shows it, the opacity only below 100%%', async (format, opaque, seeThrough) => {
+      const { user, unmount } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" defaultFormat={format} />)
+      let writeText = mockClipboard(async () => {})
+      await user.click(copyButton())
+      expect(writeText).toHaveBeenLastCalledWith(opaque)
+      unmount()
+      const second = renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEB80" defaultFormat={format} />)
+      writeText = mockClipboard(async () => {})
+      await second.user.click(copyButton())
+      expect(writeText).toHaveBeenLastCalledWith(seeThrough)
+    })
+
+    it('puts Copy inside the hex field, and in its own segment before the % for channels', () => {
+      const { unmount } = renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEB" />)
+      expect(copyButton().closest('[data-slot="input-field"]')!.contains(hexField())).toBe(true)
+      unmount()
+      renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEB" defaultFormat="rgb" />)
+      const segment = copyButton().closest('[data-slot="color-picker-copy-segment"]')!
+      expect(segment).toBeTruthy()
+      expect(segment.previousElementSibling!.contains(field('Blue'))).toBe(true)
+      expect(segment.nextElementSibling!.contains(field('Opacity percent'))).toBe(true)
+    })
+
+    it('shows a check and says Copied for 1.5s, the timer starting over on another copy', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      try {
+        const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" />)
+        const writeText = mockClipboard(async () => {})
+        expect(copyButton().getAttribute('data-state')).toBe('idle')
+        expect(live().textContent).toBe('')
+        await user.click(copyButton())
+        expect(copyButton().getAttribute('data-state')).toBe('copied')
+        expect(live().textContent).toBe('Copied')
+        expect(writeText).toHaveBeenCalledWith('#1F6FEB')
+        await React.act(async () => vi.advanceTimersByTime(1000))
+        await user.click(copyButton())
+        await React.act(async () => vi.advanceTimersByTime(1000))
+        // 2s after the first copy, 1s after the second: still copied.
+        expect(copyButton().getAttribute('data-state')).toBe('copied')
+        await React.act(async () => vi.advanceTimersByTime(600))
+        expect(copyButton().getAttribute('data-state')).toBe('idle')
+        expect(live().textContent).toBe('')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('says so when the clipboard refuses', async () => {
+      const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" />)
+      mockClipboard(async () => {
+        throw new Error('denied')
+      })
+      await user.click(copyButton())
+      expect(copyButton().getAttribute('data-state')).toBe('failed')
+      expect(live().textContent).toBe('Couldn’t copy the colour')
+    })
+  })
+
   it('says its words through the labels', () => {
     renderWithSatin(<ColorPickerPanel defaultValue="#EF4444" />, {
       labels: {
@@ -156,8 +409,11 @@ describe('ColorPickerPanel', () => {
         colorPickerSwatchName: (id) => (id === 'red' ? 'Czerwony' : id),
         colorPickerArea: 'Nasycenie i jasność',
         colorPickerHue: 'Odcień',
+        colorPickerFormat: 'Format koloru',
+        colorPickerRed: 'Czerwień',
       },
     })
+    expect(screen.getByRole('combobox', { name: 'Format koloru' })).toBeTruthy()
     expect(screen.getByRole('radiogroup', { name: 'Próbki' })).toBeTruthy()
     expect(screen.getByRole('radio', { name: 'Czerwony' })).toBeTruthy()
     expect(screen.getByRole('slider', { name: 'Nasycenie i jasność' })).toBeTruthy()
@@ -188,7 +444,7 @@ describe('ColorPicker', () => {
     expect(area().closest('[data-slot="color-picker-area"]')!.className).toContain('rounded-xl')
   })
 
-  it('shows one row of swatches, headed Recent, under the hex field', async () => {
+  it('shows one row of swatches, headed Recent, under the value row', async () => {
     const onCommit = vi.fn()
     const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" onCommit={onCommit} />)
     await user.click(screen.getByRole('button', { name: 'Tag colour: Blue' }))
@@ -212,7 +468,7 @@ describe('ColorPicker', () => {
     await user.type(hexField(), '12')
     await user.keyboard('{Escape}')
     expect(screen.getByRole('dialog', { name: 'Accent' })).toBeTruthy()
-    expect(hexField()).toHaveProperty('value', '#3B82F6')
+    expect(hexField()).toHaveProperty('value', '3B82F6')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
@@ -251,6 +507,46 @@ describe('ColorPicker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Toggle' }))
     fireEvent.click(screen.getByRole('button', { name: 'Toggle' }))
     expect(onCommit).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the format across closing and opening', async () => {
+    const { user } = renderWithSatin(<ColorPicker label="Accent" defaultValue="#3B82F6" />)
+    await user.click(screen.getByRole('button', { name: 'Accent: Blue' }))
+    await chooseFormat(user, 'RGB')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Accent: Blue' }))
+    expect(field('Red').value).toBe('59')
+  })
+
+  it('keeps the popover open on Escape while a number field is mid-edit', async () => {
+    const { user } = renderWithSatin(<ColorPicker label="Accent" defaultValue="#3B82F6" defaultFormat="rgb" />)
+    await user.click(screen.getByRole('button', { name: 'Accent: Blue' }))
+    await user.clear(field('Red'))
+    await user.type(field('Red'), '300')
+    // "30" applied as typed; "300" is out of range, and Escape puts the field back to the colour.
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Accent' })).toBeTruthy()
+    expect(field('Red').value).toBe('30')
+    expect(field('Red').hasAttribute('data-dirty')).toBe(false)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('applies a number draft once when a press outside closes the popover', async () => {
+    const onCommit = vi.fn()
+    const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" defaultFormat="rgb" onCommit={onCommit} />)
+    await user.click(screen.getByRole('button', { name: 'Tag colour: Blue' }))
+    await user.clear(field('Red'))
+    await user.type(field('Red'), '999')
+    expect(onCommit).not.toHaveBeenCalled()
+    const red = field('Red')
+    fireEvent.pointerDown(document.body)
+    fireEvent.click(document.body)
+    fireEvent.blur(red)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onCommit).toHaveBeenCalledTimes(1)
+    expect(onCommit).toHaveBeenLastCalledWith('#FF82F6')
   })
 
   it('applies a pasted short hex once when a press outside closes the popover', async () => {

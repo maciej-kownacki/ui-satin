@@ -542,7 +542,7 @@
     "limit": "3.5 kB"
   },
   {
-    "name": "Color picker (Satin Pro, with Radix Slider for hue and opacity, which an app shares with Free; Button, Input and Popover come from @uisatin/ui, the peer, left out)",
+    "name": "Color picker (Satin Pro, with Radix Slider for hue and opacity, which an app shares with Free; Button, Input, InputGroup, Select and Popover come from @uisatin/ui, the peer, left out)",
     "path": "packages/ui-pro/dist/components/color-picker.js",
     "import": "{ ColorPicker }",
     "ignore": [
@@ -551,7 +551,7 @@
       "@uisatin/ui"
     ],
     "gzip": true,
-    "limit": "15 kB"
+    "limit": "16.7 kB"
   },
   {
     "name": "Tag picker (Satin Pro; @uisatin/ui left out, it is the peer)",

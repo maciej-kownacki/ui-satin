@@ -6,12 +6,17 @@ import {
   ColorPickerPanel,
   colorPickerLabels,
   formatHex,
+  hslToRgb,
   hsvToRgb,
   parseColor,
+  rgbToHsl,
   rgbToHsv,
+  type ColorPickerFormat,
+  type ColorPickerPanelProps,
   type ColorPickerProps,
   type ColorPickerSwatchId,
   type ColorSwatch,
+  type HslaColor,
   type HsvaColor,
   type RgbaColor,
 } from '../components/color-picker'
@@ -58,8 +63,30 @@ export function Controlled() {
 }
 
 export function Inline() {
-  return <ColorPickerPanel ref={panelRef} defaultValue="#22C55E" alpha onChange={(hex) => hex} aria-label="Accent" />
+  return <ColorPickerPanel ref={panelRef} defaultValue="#22C55E" alpha defaultFormat="hsl" onChange={(hex) => hex} aria-label="Accent" />
 }
+
+export function Formats() {
+  const [format, setFormat] = React.useState<ColorPickerFormat>('rgb')
+  return (
+    <>
+      <ColorPicker label="Accent" format={format} onFormatChange={setFormat} />
+      <ColorPicker label="Accent" defaultFormat="css" onFormatChange={(f: ColorPickerFormat) => f} />
+      <ColorPickerPanel format={format} onFormatChange={setFormat} />
+    </>
+  )
+}
+
+const formats: ColorPickerFormat[] = ['hex', 'rgb', 'css', 'hsl', 'hsb']
+export const formatName: string = colorPickerLabels.colorPickerFormatName(formats[0]) + colorPickerLabels.colorPickerAlphaField + colorPickerLabels.colorPickerCopy
+const hsla: HslaColor = rgbToHsl({ r: 1, g: 2, b: 3, a: 1 })
+export const fromHsl: RgbaColor = hslToRgb(hsla)
+
+// @ts-expect-error no such format
+export const badFormat = <ColorPicker label="x" defaultFormat="cmyk" />
+
+// @ts-expect-error onFormatChange gets a format
+export const badFormatChange: ColorPickerPanelProps['onFormatChange'] = (n: number) => n
 
 export function Translated() {
   return (

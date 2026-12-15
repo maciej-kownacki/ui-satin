@@ -17,6 +17,7 @@ export function WorkspaceAccent() {
       alpha // values are #RRGGBBAA below 100%
       value={accent}
       onChange={setAccent}
+      defaultFormat="hex" // or rgb, css, hsl, hsb; kept across opening and closing
       swatches={[
         { value: '#1F6FEB', name: 'Acme blue' },
         { value: '#E5533D', name: 'Ember' },

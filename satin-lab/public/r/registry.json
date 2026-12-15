@@ -2874,7 +2874,7 @@
       "name": "color-picker",
       "type": "registry:ui",
       "title": "Color picker",
-      "description": "Picks a colour for a tag or an accent: a field, hue, opacity and a hex, then recent swatches.",
+      "description": "Picks a colour for a tag or an accent: a field, hue, opacity and a value in Hex, RGB, CSS, HSL or HSB, then recent swatches.",
       "dependencies": [
         "iconoir-react@^7.12.2",
         "radix-ui@^1.8.1"
@@ -2885,8 +2885,10 @@
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/button.json",
         "https://uisatin.dev/r/input.json",
+        "https://uisatin.dev/r/input-group.json",
         "https://uisatin.dev/r/labels.json",
-        "https://uisatin.dev/r/popover.json"
+        "https://uisatin.dev/r/popover.json",
+        "https://uisatin.dev/r/select.json"
       ],
       "docs": "Color picker docs: https://uisatin.dev/components/color-picker",
       "meta": {

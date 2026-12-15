@@ -2752,7 +2752,7 @@
   },
   "color-picker": {
     "ColorPickerPanel": {
-      "description": "The picker itself: the saturation and brightness area, hue (and opacity), the hex field and the swatches. ColorPicker's popover body; use it on its own for an inline picker. Other props, `ref` included, go to its root `div`.",
+      "description": "The picker itself: the saturation and brightness area, hue (and opacity), the value row and the swatches. ColorPicker's popover body; use it on its own for an inline picker. Other props, `ref` included, go to its root `div`.",
       "type": "ColorPickerPanelProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'onChange' | 'defaultValue' | 'children'>"
@@ -2779,7 +2779,7 @@
           "name": "onCommit",
           "type": "(value: string) => void",
           "required": false,
-          "description": "Once a change settles: pointer up, a key, a swatch, an entered hex."
+          "description": "Once a change settles: pointer up, a key, a swatch, an entered value."
         },
         {
           "name": "swatches",
@@ -2792,7 +2792,25 @@
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Adds the opacity slider; values gain two digits when below 100%."
+          "description": "Adds the opacity slider and `%` field; values gain two digits when below 100%."
+        },
+        {
+          "name": "format",
+          "type": "ColorPickerFormat",
+          "required": false,
+          "description": "The value row's format."
+        },
+        {
+          "name": "defaultFormat",
+          "type": "ColorPickerFormat",
+          "required": false,
+          "default": "'hex'",
+          "description": "Default `'hex'`."
+        },
+        {
+          "name": "onFormatChange",
+          "type": "(format: ColorPickerFormat) => void",
+          "required": false
         }
       ]
     },
@@ -2829,7 +2847,7 @@
           "name": "onCommit",
           "type": "(value: string) => void",
           "required": false,
-          "description": "Once a change settles (pointer up, a key, a swatch, an entered hex), and on close if it hadn't."
+          "description": "Once a change settles (pointer up, a key, a swatch, an entered value), and on close if it hadn't."
         },
         {
           "name": "swatches",
@@ -2842,7 +2860,25 @@
           "type": "boolean",
           "required": false,
           "default": "false",
-          "description": "Adds the opacity slider; values gain two digits when below 100%."
+          "description": "Adds the opacity slider and `%` field; values gain two digits when below 100%."
+        },
+        {
+          "name": "format",
+          "type": "ColorPickerFormat",
+          "required": false,
+          "description": "The value row's format; ColorPicker keeps it across closing and opening."
+        },
+        {
+          "name": "defaultFormat",
+          "type": "ColorPickerFormat",
+          "required": false,
+          "default": "'hex'",
+          "description": "Default `'hex'`."
+        },
+        {
+          "name": "onFormatChange",
+          "type": "(format: ColorPickerFormat) => void",
+          "required": false
         },
         {
           "name": "open",

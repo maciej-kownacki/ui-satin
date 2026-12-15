@@ -2,12 +2,14 @@
 
 import * as React from 'react'
 import { Slider as SliderPrimitive } from 'radix-ui'
-import { Check, NavArrowDown } from 'iconoir-react'
+import { Check, Copy, NavArrowDown, WarningCircle } from 'iconoir-react'
 import { Button } from '@uisatin/ui/button'
 import { Input } from '@uisatin/ui/input'
+import { InputGroup, InputGroupAddon } from '@uisatin/ui/input-group'
 import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Popover } from '@uisatin/ui/popover'
+import { Select } from '@uisatin/ui/select'
 
 /**
  * Color picker: a colour for a tag, a folder or a workspace accent. Most people pick one of the
@@ -25,15 +27,21 @@ import { Popover } from '@uisatin/ui/popover'
  *   brightness 80%".
  * - Hue, and with `alpha` an opacity track over a checker: Radix sliders with Slider's own thumb.
  *   The area and the tracks run left to right in every direction, as colour spaces do.
- * - A hex field. Six or eight digits apply as they are typed; `#abc`, `abc`, `rgb(…)` and
- *   `rgba(…)` apply on Enter, on blur or when the popover closes. Something it can't read marks the
- *   field invalid on Enter and keeps the last good colour; Escape or leaving the field puts the hex
- *   back.
+ * - The value row: a format Select (Hex, RGB, CSS, HSL, HSB; `format`, kept by ColorPicker
+ *   across closing and opening) and one joined InputGroup of fields for it, with an opacity `%`
+ *   field last when `alpha` is on. Hex shows six digits without `#`: six or eight apply as they
+ *   are typed; `#abc`, `abc`, `rgb(…)` and `rgba(…)` apply on Enter, on blur or when the popover
+ *   closes. CSS shows `rgb(31, 111, 235)` and takes anything `parseColor` reads. Something they
+ *   can't read marks the field invalid on Enter and keeps the last good colour. RGB, HSL and HSB
+ *   are three number fields: digits only, a number in range applies as typed, one past it is
+ *   clamped on Enter or blur, ↑/↓ step by 1 (10 with Shift). Escape or leaving a field puts its
+ *   value back. A Copy icon button (in the Hex or CSS field, else after the channels) copies the
+ *   shown format as CSS-like text, the opacity only below 100%.
  *
  * The picker holds hue, saturation and brightness itself, so dragging to grey or black and back
  * keeps the hue. Values are hex: `#RRGGBB`, or `#RRGGBBAA` with `alpha` when it is below 100%.
  * `onChange` follows every move; `onCommit` comes once a change settles (pointer up, a key, a
- * swatch, an entered hex) and on close if the last change hadn't. Swatch colours are the app's
+ * swatch, an entered value) and on close if the last change hadn't. Swatch colours are the app's
  * data; everything around them is tokens. Every word is in SatinLabels.
  *
  * Other props, `ref` included, go to the trigger Button. `ColorPickerPanel` is the popover's body
@@ -78,11 +86,23 @@ const swatchNames: Record<ColorPickerSwatchId, string> = {
   slate: 'Slate',
 }
 
+/** How the value row shows the colour: one hex field, three channels or one CSS `rgb()`. */
+export type ColorPickerFormat = 'hex' | 'rgb' | 'css' | 'hsl' | 'hsb'
+
+const formatNames: Record<ColorPickerFormat, string> = {
+  hex: 'Hex',
+  rgb: 'RGB',
+  css: 'CSS',
+  hsl: 'HSL',
+  hsb: 'HSB',
+}
+const FORMATS = Object.keys(formatNames) as ColorPickerFormat[]
+
 /** The words Color picker says on its own. They join SatinLabels, so the app translates them there. */
 export const colorPickerLabels = {
   /** The trigger's name: "Tag colour: Blue", "Tag colour: #1F6FEB". */
   colorPickerTrigger: (label: string, color: string): string => `${label}: ${color}`,
-  /** The swatches' header and radio group: the named colours, under the hex field. */
+  /** The swatches' header and radio group: the named colours, under the value row. */
   colorPickerSwatches: 'Recent',
   /** The default swatches' names. */
   colorPickerSwatchName: (id: ColorPickerSwatchId): string => swatchNames[id],
@@ -96,10 +116,33 @@ export const colorPickerLabels = {
   colorPickerAlpha: 'Opacity',
   /** The opacity slider's spoken value. */
   colorPickerAlphaValue: (percent: number): string => `${percent}%`,
+  /** The format Select's name. */
+  colorPickerFormat: 'Colour format',
+  /** The formats' names in the Select. */
+  colorPickerFormatName: (format: ColorPickerFormat): string => formatNames[format],
   /** The hex field's name. */
   colorPickerHex: 'Hex colour',
-  /** Under the hex field when Enter finds no colour in it. */
+  /** The CSS field's name. */
+  colorPickerCss: 'CSS colour',
+  /** The RGB fields' names. */
+  colorPickerRed: 'Red',
+  colorPickerGreen: 'Green',
+  colorPickerBlue: 'Blue',
+  /** The HSL and HSB hue field's name (the slider is `colorPickerHue`). */
+  colorPickerHueField: 'Hue degrees',
+  colorPickerSaturation: 'Saturation',
+  colorPickerLightness: 'Lightness',
+  colorPickerBrightness: 'Brightness',
+  /** The copy button in the value row: copies the colour in the shown format. */
+  colorPickerCopy: 'Copy color',
+  /** Said (politely) when the clipboard refuses; a copy that works says Free's `copied`. */
+  colorPickerCopyFailed: 'Couldn’t copy the colour',
+  /** The opacity field's name, after the colour's fields (the slider is `colorPickerAlpha`). */
+  colorPickerAlphaField: 'Opacity percent',
+  /** Under the value row when Enter finds no colour in the hex field. */
   colorPickerInvalid: 'Enter a hex like #1F6FEB or rgb(31, 111, 235)',
+  /** Under the value row when Enter finds no colour in the CSS field. */
+  colorPickerInvalidCss: 'Enter a colour like rgb(31, 111, 235) or #1F6FEB',
 }
 
 type ColorPickerLabels = typeof colorPickerLabels
@@ -128,6 +171,14 @@ export interface HsvaColor {
   h: number
   s: number
   v: number
+  a: number
+}
+
+/** Hue 0–360, saturation and lightness 0–100, alpha 0–1. */
+export interface HslaColor {
+  h: number
+  s: number
+  l: number
   a: number
 }
 
@@ -192,6 +243,26 @@ export function hsvToRgb({ h, s, v, a }: HsvaColor): RgbaColor {
     return Math.round((vv - vv * ss * Math.max(0, Math.min(k, 4 - k, 1))) * 255)
   }
   return { r: f(5), g: f(3), b: f(1), a }
+}
+
+// HSV and HSL share the hue; these convert the rest exactly, so a typed HSL value keeps it.
+const hsvToHsl = ({ h, s, v, a }: HsvaColor): HslaColor => {
+  const vv = v / 100
+  const l = vv * (1 - s / 200)
+  return { h, s: l === 0 || l === 1 ? 0 : ((vv - l) / Math.min(l, 1 - l)) * 100, l: l * 100, a }
+}
+const hslToHsv = ({ h, s, l, a }: HslaColor): HsvaColor => {
+  const ll = l / 100
+  const v = ll + (s / 100) * Math.min(ll, 1 - ll)
+  return { h, s: v ? 2 * (1 - ll / v) * 100 : 0, v: v * 100, a }
+}
+
+export function rgbToHsl(rgba: RgbaColor): HslaColor {
+  return hsvToHsl(rgbToHsv(rgba))
+}
+
+export function hslToRgb(hsla: HslaColor): RgbaColor {
+  return hsvToRgb(hslToHsv(hsla))
 }
 
 /** Relative luminance (WCAG), 0–1: picks the check's colour on a swatch. */
@@ -281,7 +352,7 @@ const COLUMNS = 8
 const gridStyle: React.CSSProperties = { gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }
 
 /**
- * ColorPicker's hold on the hex field's pending edit: closing the popover applies it first, so the
+ * ColorPicker's hold on the value row's pending edit: closing the popover applies it first, so the
  * close commits and records the typed colour once (the field's blur comes after the close).
  */
 const FlushContext = React.createContext<React.RefObject<(() => void) | null> | null>(null)
@@ -297,16 +368,21 @@ export interface ColorPickerPanelProps extends Omit<React.ComponentProps<'div'>,
   defaultValue?: string
   /** Every change, live: `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%. */
   onChange?: (value: string) => void
-  /** Once a change settles: pointer up, a key, a swatch, an entered hex. */
+  /** Once a change settles: pointer up, a key, a swatch, an entered value. */
   onCommit?: (value: string) => void
   /** Named colours. Default: 16 from Red to Slate. */
   swatches?: ColorSwatch[]
-  /** Adds the opacity slider; values gain two digits when below 100%. */
+  /** Adds the opacity slider and `%` field; values gain two digits when below 100%. */
   alpha?: boolean
+  /** The value row's format. */
+  format?: ColorPickerFormat
+  /** Default `'hex'`. */
+  defaultFormat?: ColorPickerFormat
+  onFormatChange?: (format: ColorPickerFormat) => void
 }
 
 /**
- * The picker itself: the saturation and brightness area, hue (and opacity), the hex field and
+ * The picker itself: the saturation and brightness area, hue (and opacity), the value row and
  * the swatches. ColorPicker's popover body; use it on its own for an inline
  * picker. Other props, `ref` included, go to its root `div`.
  */
@@ -317,12 +393,17 @@ export function ColorPickerPanel({
   onCommit,
   swatches: swatchesProp,
   alpha = false,
+  format: formatProp,
+  defaultFormat = 'hex',
+  onFormatChange,
   className,
   ...props
 }: ColorPickerPanelProps) {
   const labels = useLabels()
   const defaults = useDefaultSwatches(labels)
   const swatches = swatchesProp ?? defaults
+  const [innerFormat, setInnerFormat] = React.useState(defaultFormat)
+  const format = formatProp ?? innerFormat
 
   const [hsva, setHsva] = React.useState<HsvaColor>(() => {
     const rgba = parseColor(value ?? defaultValue ?? swatches[0]?.value ?? '#000000') ?? { r: 0, g: 0, b: 0, a: 1 }
@@ -357,16 +438,106 @@ export function ColorPickerPanel({
   }
   const commit = () => latest.current.onCommit?.(latest.current.hex)
 
-  /** A colour from outside the HSV controls: a swatch or the hex field. */
-  const pick = (input: string, settle = true) => {
-    const parsed = parseColor(input)
-    if (!parsed) return false
-    const next = rgbToHsv(latest.current.alpha ? parsed : { ...parsed, a: 1 })
+  /** A colour from outside the HSV controls. Keep the hue (and the saturation at black) it can't carry. */
+  const fromRgba = (rgba: RgbaColor, settle: boolean) => {
+    const next = rgbToHsv(latest.current.alpha ? rgba : { ...rgba, a: 1 })
     if (next.s === 0 || next.v === 0) next.h = latest.current.hsva.h
     if (next.v === 0) next.s = latest.current.hsva.s
     change(next, settle)
+  }
+  /** A swatch: its colour whole. */
+  const pick = (input: string) => {
+    const parsed = parseColor(input)
+    if (parsed) fromRgba(parsed, true)
+  }
+  /** Typed into the hex or CSS field: an alpha below 1 applies, else the opacity stays. Settled by the row. */
+  const pickTyped = (input: string) => {
+    const parsed = parseColor(input)
+    if (!parsed) return false
+    fromRgba({ ...parsed, a: parsed.a < 1 ? parsed.a : latest.current.hsva.a }, false)
     return true
   }
+  const fromHsl = (key: 'h' | 's' | 'l', n: number, settle: boolean) => {
+    const cur = latest.current.hsva
+    const next = hslToHsv({ ...hsvToHsl(cur), [key]: n })
+    if (next.v === 0) next.s = cur.s
+    change(next, settle)
+  }
+  const channel = (key: 'r' | 'g' | 'b', n: number, settle: boolean) => fromRgba({ ...hsvToRgb(latest.current.hsva), [key]: n }, settle)
+  const hsb = (key: 'h' | 's' | 'v' | 'a', n: number, settle: boolean) => change({ ...latest.current.hsva, [key]: key === 'a' ? n / 100 : n }, settle)
+
+  const hsl = hsvToHsl(hsva)
+  const num = (key: string, label: string, value: number, max: number, apply: (n: number, settle: boolean) => void): Segment => ({
+    kind: 'number',
+    key,
+    label,
+    value: Math.round(value),
+    max,
+    apply,
+  })
+  const segments: Segment[] =
+    format === 'rgb'
+      ? [
+          num('r', labels.colorPickerRed, rgba.r, 255, (n, x) => channel('r', n, x)),
+          num('g', labels.colorPickerGreen, rgba.g, 255, (n, x) => channel('g', n, x)),
+          num('b', labels.colorPickerBlue, rgba.b, 255, (n, x) => channel('b', n, x)),
+        ]
+      : format === 'hsl'
+        ? [
+            num('hsl-h', labels.colorPickerHueField, hsva.h, 360, (n, x) => fromHsl('h', n, x)),
+            num('hsl-s', labels.colorPickerSaturation, hsl.s, 100, (n, x) => fromHsl('s', n, x)),
+            num('hsl-l', labels.colorPickerLightness, hsl.l, 100, (n, x) => fromHsl('l', n, x)),
+          ]
+        : format === 'hsb'
+          ? [
+              num('hsb-h', labels.colorPickerHueField, hsva.h, 360, (n, x) => hsb('h', n, x)),
+              num('hsb-s', labels.colorPickerSaturation, hsva.s, 100, (n, x) => hsb('s', n, x)),
+              num('hsb-v', labels.colorPickerBrightness, hsva.v, 100, (n, x) => hsb('v', n, x)),
+            ]
+          : format === 'css'
+            ? [
+                {
+                  kind: 'text',
+                  key: 'css',
+                  label: labels.colorPickerCss,
+                  value: `rgb(${rgba.r}, ${rgba.g}, ${rgba.b})`,
+                  invalidText: labels.colorPickerInvalidCss,
+                  // A whole rgb() or six or eight digits apply as typed; the rest on Enter.
+                  live: (text) => (/^\s*rgba?\(.*\)\s*$/i.test(text) || fullHex(text)) && pickTyped(text),
+                  apply: pickTyped,
+                },
+              ]
+            : [
+                {
+                  kind: 'text',
+                  key: 'hex',
+                  label: labels.colorPickerHex,
+                  value: hex.slice(1, 7),
+                  invalidText: labels.colorPickerInvalid,
+                  // Six or eight digits are a whole colour: apply it as it is typed.
+                  live: (text) => fullHex(text) && pickTyped(text),
+                  apply: pickTyped,
+                },
+              ]
+  // What Copy puts on the clipboard: the shown format as something that pastes as a colour, with
+  // the opacity only when it is below 100%.
+  const a = alpha && hsva.a < 1 ? Math.round(hsva.a * 100) / 100 : null
+  const r = Math.round
+  const copyText =
+    format === 'hex'
+      ? hex
+      : format === 'hsl'
+        ? a == null
+          ? `hsl(${r(hsva.h)}, ${r(hsl.s)}%, ${r(hsl.l)}%)`
+          : `hsla(${r(hsva.h)}, ${r(hsl.s)}%, ${r(hsl.l)}%, ${a})`
+        : format === 'hsb'
+          ? a == null
+            ? `hsb(${r(hsva.h)}, ${r(hsva.s)}%, ${r(hsva.v)}%)`
+            : `hsba(${r(hsva.h)}, ${r(hsva.s)}%, ${r(hsva.v)}%, ${a})`
+          : a == null
+            ? `rgb(${rgba.r}, ${rgba.g}, ${rgba.b})`
+            : `rgba(${rgba.r}, ${rgba.g}, ${rgba.b}, ${a})`
+  if (alpha) segments.push(num('a', labels.colorPickerAlphaField, hsva.a * 100, 100, (n, x) => hsb('a', n, x)))
 
   const checkedIndex = swatches.findIndex((s) => normalize(s.value, alpha) === hex)
 
@@ -398,12 +569,20 @@ export function ColorPickerPanel({
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2">
-        <span aria-hidden data-slot="color-picker-preview" className="size-7 shrink-0 rounded-lg" style={paint(rgba)} />
-        <HexField hex={hex} label={labels.colorPickerHex} invalidText={labels.colorPickerInvalid} onLive={(v) => pick(v, false)} onEnter={(v) => pick(v)} />
-      </div>
+      <ValueRow
+        format={format}
+        labels={labels}
+        segments={segments}
+        copyText={copyText}
+        getHex={() => latest.current.hex}
+        onCommit={commit}
+        onFormatChange={(next) => {
+          if (formatProp === undefined) setInnerFormat(next)
+          onFormatChange?.(next)
+        }}
+      />
       {swatches.length > 0 && (
-        // 16px under the hex field, twice the panel's 8.
+        // 16px under the value row, twice the panel's 8.
         <div className="mt-2 flex flex-col gap-1">
           {/* The group is named by the same word; the header is for the eye. */}
           <span aria-hidden className="text-sm leading-[18px] text-text-muted">
@@ -628,44 +807,79 @@ function Track({
   )
 }
 
-/* ---------- hex field ---------- */
+/* ---------- value row ---------- */
 
-function HexField({
-  hex,
-  label,
-  invalidText,
-  onLive,
-  onEnter,
+/** One field of the value row: a 0–max number, or text (hex, CSS) that `parseColor` reads. */
+type Segment =
+  | { kind: 'number'; key: string; label: string; value: number; max: number; apply: (n: number, settle: boolean) => void }
+  | { kind: 'text'; key: string; label: string; value: string; invalidText: string; live: (text: string) => boolean; apply: (text: string) => boolean }
+
+const fullHex = (text: string) => /^#?([0-9a-f]{6}|[0-9a-f]{8})$/i.test(text.trim())
+
+/**
+ * The format Select and the joined fields for it. One edit at a time: the field being typed in
+ * holds a draft until Enter, blur, Escape or the popover closing (FlushContext); the edit commits
+ * once, when it leaves the colour other than it found it.
+ */
+function ValueRow({
+  format,
+  labels,
+  segments,
+  copyText,
+  getHex,
+  onCommit,
+  onFormatChange,
 }: {
-  hex: string
-  label: string
-  invalidText: string
-  onLive: (value: string) => boolean
-  onEnter: (value: string) => boolean
+  format: ColorPickerFormat
+  labels: ReturnType<typeof useLabels>
+  segments: Segment[]
+  copyText: string
+  getHex: () => string
+  onCommit: () => void
+  onFormatChange: (format: ColorPickerFormat) => void
 }) {
-  // null while the field shows the colour; a string while someone types in it. The ref is read by
-  // a flush that runs before this render's state lands (the popover closing, then the blur).
-  const [draft, setDraftState] = React.useState<string | null>(null)
-  const draftRef = React.useRef<string | null>(null)
-  const setDraft = (next: string | null) => {
+  const errorId = React.useId()
+  // The field being typed in and its text. The ref is read by a flush that runs before this
+  // render's state lands (the popover closing, then the blur).
+  const [draft, setDraftState] = React.useState<{ key: string; text: string } | null>(null)
+  const draftRef = React.useRef(draft)
+  const setDraft = (next: { key: string; text: string } | null) => {
     draftRef.current = next
     setDraftState(next)
   }
-  const [invalid, setInvalid] = React.useState(false)
-  const revert = () => {
-    setDraft(null)
-    setInvalid(false)
+  const [invalid, setInvalid] = React.useState<string | null>(null)
+  // The colour when the edit began: the edit commits if it leaves another.
+  const startHex = React.useRef<string | null>(null)
+  const latest = React.useRef({ segments, getHex, onCommit })
+  latest.current = { segments, getHex, onCommit }
+
+  const begin = () => {
+    if (startHex.current == null) startHex.current = latest.current.getHex()
   }
-  const latestHex = React.useRef(hex)
-  latestHex.current = hex
-  const onEnterRef = React.useRef(onEnter)
-  onEnterRef.current = onEnter
-  /** A colour it can read applies; anything else puts the hex back. Once per edit. */
+  const finish = () => {
+    const start = startHex.current
+    startHex.current = null
+    setDraft(null)
+    setInvalid(null)
+    if (start != null && latest.current.getHex() !== start) latest.current.onCommit()
+  }
+  const readNumber = (text: string, max: number) => (/^\d+$/.test(text) ? clamp(Number(text), 0, max) : null)
+  /** Applies a draft without settling; false when there is nothing it can read. */
+  const apply = ({ key, text }: { key: string; text: string }) => {
+    const seg = latest.current.segments.find((s) => s.key === key)
+    if (!seg) return false
+    if (seg.kind === 'text') return seg.apply(text)
+    const n = readNumber(text, seg.max)
+    if (n == null) return false
+    seg.apply(n, false)
+    return true
+  }
+  /** Blur or close: what it can read applies, anything else goes back. Once per edit. */
   const flush = () => {
     const pending = draftRef.current
     if (pending == null) return
-    if (pending !== latestHex.current) onEnterRef.current(pending)
-    revert()
+    apply(pending)
+    finish()
   }
   // Registered with ColorPicker, which flushes the edit when its popover closes.
   const flushRef = React.useContext(FlushContext)
@@ -682,38 +896,150 @@ function HexField({
       run()
     }
   }, [flushRef])
-  const full = (text: string) => /^#?([0-9a-f]{6}|[0-9a-f]{8})$/i.test(text.trim())
-  const enter = (text: string) => {
-    if (onEnter(text)) revert()
-    else setInvalid(true)
+
+  const type = (key: string, text: string) => {
+    begin()
+    setDraft({ key, text })
+    setInvalid(null)
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>, seg: Segment) => {
+    const pending = draftRef.current?.key === seg.key ? draftRef.current : null
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (!pending) return
+      if (apply(pending) || seg.kind === 'number') finish()
+      else setInvalid(seg.key)
+    } else if (event.key === 'Escape') {
+      // ColorPicker keeps its popover open while the field is `data-dirty`.
+      if (pending) finish()
+    } else if (seg.kind === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      event.preventDefault()
+      const from = (pending && readNumber(pending.text, seg.max)) ?? seg.value
+      begin()
+      seg.apply(clamp(from + (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? 10 : 1), 0, seg.max), false)
+      finish()
+    }
+  }
+
+  const message = segments.find((s) => s.key === invalid)
+  // Hex and CSS: Copy sits inside the one field, at its end. Three channels: its own segment
+  // before the opacity %, so the numbers keep their room.
+  const single = segments[0].kind === 'text'
+  const copy = <CopyButton text={copyText} labels={labels} />
+  return (
+    <div data-slot="color-picker-values" data-format={format} className="satin-color-picker-values flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          size="sm"
+          aria-label={labels.colorPickerFormat}
+          options={FORMATS.map((f) => ({ value: f, label: labels.colorPickerFormatName(f) }))}
+          value={format}
+          onValueChange={(v) => onFormatChange(v as ColorPickerFormat)}
+          wrapperClassName="w-18 shrink-0"
+        />
+        <InputGroup size="sm" className="min-w-0 flex-1 tabular-nums">
+          {segments.map((seg, i) => {
+            const shown = seg.kind === 'number' ? String(seg.value) : seg.value
+            const text = draft?.key === seg.key ? draft.text : shown
+            const field = (
+              <Input
+                key={seg.key}
+                aria-label={seg.label}
+                value={text}
+                error={invalid === seg.key}
+                aria-describedby={invalid === seg.key ? errorId : undefined}
+                spellCheck={false}
+                autoComplete="off"
+                inputMode={seg.kind === 'number' ? 'numeric' : undefined}
+                maxLength={seg.kind === 'number' ? 3 : undefined}
+                trailingText={seg.key === 'a' ? '%' : undefined}
+                trailingIcon={single && seg === segments[0] ? copy : undefined}
+                data-dirty={draft?.key === seg.key && draft.text !== shown ? '' : undefined}
+                wrapperClassName={seg.key === 'a' ? 'satin-color-picker-alpha' : undefined}
+                onChange={(event) => {
+                  if (seg.kind === 'text') {
+                    type(seg.key, event.target.value)
+                    seg.live(event.target.value)
+                    return
+                  }
+                  const digits = event.target.value.replace(/\D/g, '').slice(0, 3)
+                  type(seg.key, digits)
+                  // A number in range applies as typed; one past it waits for Enter or blur.
+                  if (digits && Number(digits) <= seg.max) seg.apply(Number(digits), false)
+                }}
+                onKeyDown={(event) => onKeyDown(event, seg)}
+                onBlur={flush}
+              />
+            )
+            // The channels' Copy segment comes after the last of them, before the opacity %.
+            return !single && i === 2 ? (
+              <React.Fragment key={seg.key}>
+                {field}
+                <InputGroupAddon data-slot="color-picker-copy-segment">{copy}</InputGroupAddon>
+              </React.Fragment>
+            ) : (
+              field
+            )
+          })}
+        </InputGroup>
+      </div>
+      {message?.kind === 'text' && (
+        <p id={errorId} className="text-sm text-text-destructive">
+          {message.invalidText}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/* ---------- copy ---------- */
+
+type CopyState = 'idle' | 'copied' | 'failed'
+
+/**
+ * Copy, CodeBlock's and ShareDialog's way: the icon turns to a check for 1.5s (a warning for 4s
+ * when the clipboard refuses), fading in with a 2px rise (none under reduced motion), and a
+ * hidden polite region says "Copied" or the failure.
+ */
+function CopyButton({ text, labels }: { text: string; labels: ReturnType<typeof useLabels> }) {
+  const [state, setState] = React.useState<CopyState>('idle')
+  // The swap animates only after a first copy, not when the button first shows.
+  const [swapped, setSwapped] = React.useState(false)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  React.useEffect(() => () => clearTimeout(timer.current), [])
+  const run = async () => {
+    clearTimeout(timer.current)
+    setSwapped(true)
+    try {
+      await navigator.clipboard.writeText(text)
+      setState('copied')
+      timer.current = setTimeout(() => setState('idle'), 1500)
+    } catch {
+      setState('failed')
+      timer.current = setTimeout(() => setState('idle'), 4000)
+    }
   }
   return (
-    <Input
-      size="sm"
-      aria-label={label}
-      value={draft ?? hex}
-      error={invalid ? invalidText : undefined}
-      spellCheck={false}
-      autoComplete="off"
-      data-dirty={draft != null && draft !== hex ? '' : undefined}
-      wrapperClassName="min-w-0 flex-1"
-      onChange={(event) => {
-        const text = event.target.value
-        setDraft(text)
-        setInvalid(false)
-        // Six or eight digits are a whole colour: apply it as it is typed.
-        if (full(text)) onLive(text)
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          if (draft != null) enter(draft)
-        } else if (event.key === 'Escape' && draft != null && draft !== hex) {
-          revert()
-        }
-      }}
-      onBlur={flush}
-    />
+    <>
+      <Button
+        variant="tertiary"
+        size="xs"
+        iconOnly
+        aria-label={labels.colorPickerCopy}
+        data-slot="color-picker-copy"
+        data-state={state}
+        className="text-text-muted"
+        onClick={run}
+      >
+        <span key={state} className={swapped ? 'satin-color-picker-copy-icon grid place-items-center' : 'grid place-items-center'}>
+          {state === 'copied' ? <Check /> : state === 'failed' ? <WarningCircle className="text-text-destructive" /> : <Copy />}
+        </span>
+      </Button>
+      <span aria-live="polite" className="sr-only">
+        {state === 'copied' ? labels.copied : state === 'failed' ? labels.colorPickerCopyFailed : ''}
+      </span>
+    </>
   )
 }
 
@@ -727,12 +1053,17 @@ export interface ColorPickerProps extends Omit<React.ComponentProps<'button'>, '
   defaultValue?: string
   /** Every change, live: `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%. */
   onChange?: (value: string) => void
-  /** Once a change settles (pointer up, a key, a swatch, an entered hex), and on close if it hadn't. */
+  /** Once a change settles (pointer up, a key, a swatch, an entered value), and on close if it hadn't. */
   onCommit?: (value: string) => void
   /** Named colours. Default: 16 from Red to Slate. */
   swatches?: ColorSwatch[]
-  /** Adds the opacity slider; values gain two digits when below 100%. */
+  /** Adds the opacity slider and `%` field; values gain two digits when below 100%. */
   alpha?: boolean
+  /** The value row's format; ColorPicker keeps it across closing and opening. */
+  format?: ColorPickerFormat
+  /** Default `'hex'`. */
+  defaultFormat?: ColorPickerFormat
+  onFormatChange?: (format: ColorPickerFormat) => void
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
@@ -756,6 +1087,9 @@ export function ColorPicker({
   onCommit,
   swatches: swatchesProp,
   alpha = false,
+  format: formatProp,
+  defaultFormat = 'hex',
+  onFormatChange,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -773,6 +1107,8 @@ export function ColorPicker({
 
   const [innerValue, setInnerValue] = React.useState(() => normalize(defaultValue ?? swatches[0]?.value, alpha) ?? '#000000')
   const value = (valueProp !== undefined ? normalize(valueProp, alpha) : null) ?? innerValue
+  const [innerFormat, setInnerFormat] = React.useState(defaultFormat)
+  const format = formatProp ?? innerFormat
   const [innerOpen, setInnerOpen] = React.useState(defaultOpen)
   const open = openProp ?? innerOpen
 
@@ -824,7 +1160,7 @@ export function ColorPicker({
       collisionPadding={collisionPadding}
       container={container}
       // Focus opens on the picked swatch; a colour no swatch matches opens on the area's thumb,
-      // the control that holds it (not the hex field, which would raise a phone's keyboard).
+      // the control that holds it (not a value field, which would raise a phone's keyboard).
       onOpenAutoFocus={(event) => {
         const panel = panelRef.current
         const target =
@@ -834,7 +1170,7 @@ export function ColorPicker({
         event.preventDefault()
         target.focus({ preventScroll: true })
       }}
-      // Escape in a hex field mid-edit puts the hex back; it doesn't close the popover.
+      // Escape in a value field mid-edit puts the value back; it doesn't close the popover.
       onEscapeKeyDown={(event) => {
         if ((document.activeElement as HTMLElement | null)?.hasAttribute('data-dirty')) event.preventDefault()
       }}
@@ -845,6 +1181,11 @@ export function ColorPicker({
             value={value}
             swatches={swatches}
             alpha={alpha}
+            format={format}
+            onFormatChange={(next) => {
+              if (formatProp === undefined) setInnerFormat(next)
+              onFormatChange?.(next)
+            }}
             onChange={(next) => {
               latest.current = next
               if (valueProp === undefined) setInnerValue(next)

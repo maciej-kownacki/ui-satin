@@ -1,0 +1,42 @@
+/*
+ * Color picker's value row (color-picker.tsx): the format Select and the joined fields sit 8px in
+ * from their edges, not a field's 12, so four sm segments (RGB and the opacity %) keep room for
+ * "255" and "100 %" in a 320px popover. The opacity field is as wide as "100 %", not a share of
+ * the row; the colour's fields share the rest. Matched by data-slot, as InputGroup's own rules are.
+ */
+/* The row is a container: under 300px (a picker in a phone-wide popover), three channels and the
+   opacity % don't fit beside the Select, so the fields take their own line, full width. */
+.satin-color-picker-values {
+  container-type: inline-size;
+}
+@container (max-width: 299px) {
+  .satin-color-picker-values:is([data-format="rgb"], [data-format="hsl"], [data-format="hsb"]) [data-slot="input-group"] {
+    flex-basis: 100%;
+  }
+}
+.satin-color-picker-values [data-slot="input-field"],
+.satin-color-picker-values [data-slot="select-trigger"] {
+  padding-inline: 8px;
+}
+[data-slot="input-group"] > .satin-color-picker-alpha {
+  flex: none;
+  width: 56px;
+}
+
+/* The channels' Copy segment: a square of the row's height on the fields' surface, the button
+   centred in it. */
+[data-slot="input-group"] > [data-slot="color-picker-copy-segment"] {
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+  background: var(--bg-field);
+}
+
+/* Copy's icon swap: the new icon fades in with a 2px rise. Opacity and transform only; reduced
+   motion cuts it with the rest of Satin's motion. */
+@keyframes satin-color-picker-copy-in {
+  from { opacity: 0; transform: translateY(2px); }
+}
+.satin-color-picker-copy-icon {
+  animation: satin-color-picker-copy-in var(--duration-base) var(--ease-out);
+}
