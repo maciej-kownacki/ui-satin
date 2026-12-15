@@ -65,12 +65,20 @@ describe('SpotlightTour', () => {
     expect(screen.getByRole('dialog', { name: 'Projects, Step 1 of 3' })).toBeTruthy()
     expect(dialog().getAttribute('aria-describedby')).toBeTruthy()
     expect(screen.getByText('Every project you can open.')).toBeTruthy()
-    expect(screen.getByText('1 of 3')).toBeTruthy()
+    const marks = [...dialog().querySelectorAll('[data-slot="spotlight-tour-steps"] > span')].map((m) => m.getAttribute('data-state'))
+    expect(marks).toEqual(['current', 'upcoming', 'upcoming'])
+    expect(dialog().querySelector('[data-slot="spotlight-tour-steps"]')!.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.queryByText('1 of 3')).toBeNull()
     // No Previous on the first step.
     expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(onStepChange).toHaveBeenLastCalledWith(1)
     expect(screen.getByRole('dialog', { name: 'Filters, Step 2 of 3' })).toBeTruthy()
+    expect([...dialog().querySelectorAll('[data-slot="spotlight-tour-steps"] > span')].map((m) => m.getAttribute('data-state'))).toEqual([
+      'done',
+      'current',
+      'upcoming',
+    ])
     await user.click(screen.getByRole('button', { name: 'Previous' }))
     expect(onStepChange).toHaveBeenLastCalledWith(0)
     expect(screen.getByRole('dialog', { name: 'Projects, Step 1 of 3' })).toBeTruthy()
@@ -311,7 +319,7 @@ describe('SpotlightTour', () => {
     const { user } = renderWithSatin(<Page />)
     await act(async () => {})
     expect(screen.getByRole('dialog', { name: 'Projects, Step 1 of 3' })).toBeTruthy()
-    expect(screen.getByText('1 of 3')).toBeTruthy()
+    expect(dialog().querySelectorAll('[data-slot="spotlight-tour-steps"] > span')).toHaveLength(3)
     await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('dialog', { name: 'Filters, Step 2 of 3' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -409,12 +417,10 @@ describe('SpotlightTour', () => {
         previous: 'Wstecz',
         skip: 'Pomiń',
         stepOf: (step: number, count: number) => `Krok ${step} z ${count}`,
-        spotlightTourCount: (step: number, count: number) => `${step}/${count}`,
       },
     })
     await act(async () => {})
     expect(screen.getByRole('dialog', { name: 'Filters, Krok 2 z 3' })).toBeTruthy()
-    expect(screen.getByText('2/3')).toBeTruthy()
     for (const name of ['Dalej', 'Wstecz', 'Pomiń']) expect(screen.getByRole('button', { name })).toBeTruthy()
   })
 

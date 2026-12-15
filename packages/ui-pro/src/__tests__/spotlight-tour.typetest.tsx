@@ -3,7 +3,6 @@ import * as React from 'react'
 import { SatinLabels } from '@uisatin/ui/labels'
 import {
   SpotlightTour,
-  spotlightTourLabels,
   type SpotlightTourProps,
   type SpotlightTourStep,
   type SpotlightTourTarget,
@@ -42,13 +41,12 @@ export function Controlled() {
 
 export function Translated() {
   return (
-    <SatinLabels labels={{ spotlightTourCount: (step: number, count: number) => `${step}/${count}`, skip: 'Pomiń' }}>
+    <SatinLabels labels={{ stepOf: (step: number, count: number) => `Krok ${step} z ${count}`, skip: 'Pomiń' }}>
       <SpotlightTour steps={steps} />
     </SatinLabels>
   )
 }
 
-export const count: string = spotlightTourLabels.spotlightTourCount(2, 4)
 export const target: SpotlightTourTarget = '#nav'
 
 // @ts-expect-error steps are required

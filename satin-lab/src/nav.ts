@@ -593,7 +593,6 @@ export const unreleased = new Set<string>([
   'color-picker',
   'scheduler',
   'sortable-list',
-  'spotlight-tour',
   'usage-meter',
 ])
 

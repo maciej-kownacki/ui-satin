@@ -11,8 +11,8 @@ import { PopoverPanel } from '@uisatin/ui/popover'
 /**
  * Spotlight tour: a new user walked through three or four parts of a screen, once. The screen
  * dims (Dialog's black-a40 scrim) except for a rounded hole around the current step's target,
- * and a coachmark next to it (Popover's panel) says what it is: the title with "2 of 4" beside
- * it, one sentence, and Skip, Previous and Next (Done on the last step).
+ * and a coachmark next to it (Popover's panel) says what it is: the title, one sentence, and a
+ * footer with Skip, a dot per step in its middle, and Previous and Next (Done on the last step).
  *
  * - The dim is one layer with a `clip-path: path(evenodd, …)` cutout. It takes every click
  *   outside the hole (without taking focus from the coachmark); a transparent blocker covers the
@@ -29,7 +29,7 @@ import { PopoverPanel } from '@uisatin/ui/popover'
  *   `placement` side (bottom by default), flipped and shifted to stay 8px inside the viewport and
  *   `container`, and never wider than the container less 16px.
  * - A step whose target isn't on the page, or isn't rendered (`display: none` on a narrow
- *   screen), is skipped, and the counter counts only the steps that show (`skipMissing`). With
+ *   screen), is skipped, and the dots and `stepOf` count only the steps that show (`skipMissing`). With
  *   `skipMissing={false}`, or when no step has a target, it gets a coachmark centred in the
  *   container (or the viewport) over a full dim, and a warning in the console.
  * - It's modal in effect: Tab stays in the coachmark (and the target, when `interactive`), Escape
@@ -44,21 +44,7 @@ import { PopoverPanel } from '@uisatin/ui/popover'
  * included, go to the coachmark's panel (the `div` with `role="dialog"`).
  */
 
-/** The words Spotlight tour says on its own, beside Free's skip, previous, next, done and stepOf. */
-export const spotlightTourLabels = {
-  /** The counter beside a step's title, shown: "2 of 4". Screen readers hear `stepOf` instead. */
-  spotlightTourCount: (step: number, count: number): string => `${step} of ${count}`,
-}
-
-type SpotlightTourLabels = typeof spotlightTourLabels
-declare module '@uisatin/ui/labels' {
-  interface SatinLabelSet extends SpotlightTourLabels {}
-}
-
-const useLabels = () => {
-  const labels = useSatinLabels()
-  return React.useMemo(() => ({ ...spotlightTourLabels, ...labels }), [labels])
-}
+const useLabels = useSatinLabels
 
 /** What a step points at: a CSS selector, a ref, or a function that finds the element. */
 export type SpotlightTourTarget = string | React.RefObject<Element | null> | (() => Element | null)
@@ -102,8 +88,8 @@ export interface SpotlightTourProps extends Omit<React.ComponentProps<'div'>, 't
   /** The hole's corner radius in px. By default the target's own radius plus `padding`. */
   radius?: number
   /**
-   * Skip a step whose target isn't on the page or isn't rendered; the counter counts only the
-   * steps that show. Off, such a step gets a centred coachmark. @default true
+   * Skip a step whose target isn't on the page or isn't rendered; the dots and `stepOf` count
+   * only the steps that show. Off, such a step gets a centred coachmark. @default true
    */
   skipMissing?: boolean
 }
@@ -525,17 +511,13 @@ export function SpotlightTour({
         aria-describedby={bodyId}
         data-step={current.id}
         closeButton={false}
-        className={cn('focus-visible:outline-none', props.className)}
+        // 352px, not Popover's 320: Skip, four dots exactly in the middle, and Previous and Next fit.
+        className={cn('w-[352px] focus-visible:outline-none', props.className)}
         title={
-          <span className="flex items-baseline gap-2">
-            <span className="min-w-0 flex-1">
-              {current.title}
-              <span className="sr-only">, {labels.stepOf(place, total)}</span>
-            </span>
-            <span aria-hidden className="shrink-0 font-normal text-text-muted tabular-nums">
-              {labels.spotlightTourCount(place, total)}
-            </span>
-          </span>
+          <>
+            {current.title}
+            <span className="sr-only">, {labels.stepOf(place, total)}</span>
+          </>
         }
         description={<span id={bodyId}>{current.body}</span>}
         media={
@@ -549,12 +531,14 @@ export function SpotlightTour({
           ) : undefined
         }
         body={
-          // Too narrow for all three, Previous and Next wrap under Skip, still on the right.
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="tertiary" onClick={skip}>
+          // Skip, the step dots and the buttons. The dots sit in the footer's middle; when Previous
+          // and Next need more than half of what is left, they push the dots that far to the start.
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <Button variant="tertiary" onClick={skip} className="justify-self-start">
               {labels.skip}
             </Button>
-            <div className="ms-auto flex items-center gap-2">
+            <StepDots place={place} total={total} />
+            <div className="flex items-center gap-2 justify-self-end">
               {prevIndex !== undefined && (
                 <Button variant="secondary" onClick={back}>
                   {labels.previous}
@@ -619,5 +603,27 @@ export function SpotlightTour({
         </Floating>
       )}
     </>
+  )
+}
+
+/**
+ * One mark per step, for the eye only (the title reads `stepOf`): the current step a 16 × 6 pill
+ * in the primary colour, the steps done 6px dots in the muted text colour, the ones to come
+ * 6px dots in the strong border colour.
+ */
+function StepDots({ place, total }: { place: number; total: number }) {
+  return (
+    <span aria-hidden data-slot="spotlight-tour-steps" className="flex items-center gap-1">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          data-state={i + 1 === place ? 'current' : i + 1 < place ? 'done' : 'upcoming'}
+          className={cn(
+            'h-1.5 shrink-0 rounded-full',
+            i + 1 === place ? 'w-4 bg-action-primary-bg' : i + 1 < place ? 'w-1.5 bg-text-muted' : 'w-1.5 bg-border-strong',
+          )}
+        />
+      ))}
+    </span>
   )
 }

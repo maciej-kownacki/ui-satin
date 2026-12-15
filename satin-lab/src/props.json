@@ -12071,7 +12071,7 @@
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Skip a step whose target isn't on the page or isn't rendered; the counter counts only the steps that show. Off, such a step gets a centred coachmark. @default true"
+          "description": "Skip a step whose target isn't on the page or isn't rendered; the dots and `stepOf` count only the steps that show. Off, such a step gets a centred coachmark. @default true"
         }
       ]
     }
