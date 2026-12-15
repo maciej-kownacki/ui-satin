@@ -10,6 +10,7 @@ import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { Popover } from '@uisatin/ui/popover'
 import { Select } from '@uisatin/ui/select'
+import { GlassLens, LENS, ZOOM } from './glass-lens'
 
 /**
  * Color picker: a colour for a tag, a folder or a workspace accent. Most people pick one of the
@@ -34,8 +35,9 @@ import { Select } from '@uisatin/ui/select'
  *   closes. CSS shows `rgb(31, 111, 235)` and takes anything `parseColor` reads. Something they
  *   can't read marks the field invalid on Enter and keeps the last good colour. RGB, HSL and HSB
  *   are three number fields: digits only, a number in range applies as typed, one past it is
- *   clamped on Enter or blur, ↑/↓ step by 1 (10 with Shift). Escape or leaving a field puts its
- *   value back. A Copy icon button (in the Hex or CSS field, else after the channels) copies the
+ *   clamped on Enter or blur, ↑/↓ step by 1 (10 with Shift). Leaving a field puts back what it
+ *   can't read. Escape mid-edit puts back the colour from when the edit began, without a commit,
+ *   and keeps the popover open; a second Escape closes it. A Copy icon button (in the Hex or CSS field, else after the channels) copies the
  *   shown format as CSS-like text, the opacity only below 100%.
  *
  * The picker holds hue, saturation and brightness itself, so dragging to grey or black and back
@@ -315,6 +317,11 @@ const thumbClass = /* @__PURE__ */ cn(
   'data-[disabled]:cursor-not-allowed data-[disabled]:hover:border-border-strong',
 )
 
+// The lens's centre mark: the thumb's ring and shadow, smaller and hollow, with a shade inside
+// too, so it holds on white and on black.
+const lensMarkerClass =
+  'pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-strong border-border-strong [box-shadow:0_1px_3px_0_var(--effect-shadow-sm),inset_0_1px_3px_0_var(--effect-shadow-sm)]'
+
 const defaultSwatchHex: Record<ColorPickerSwatchId, string> = {
   red: '#EF4444',
   orange: '#F97316',
@@ -457,16 +464,26 @@ export function ColorPickerPanel({
     fromRgba({ ...parsed, a: parsed.a < 1 ? parsed.a : latest.current.hsva.a }, false)
     return true
   }
+  // HSL's saturation, kept from the last HSL edit for the colour it made: at lightness 0 or 100
+  // the colour can't carry one, so lightness back to 50 would otherwise come back grey.
+  const hslSat = React.useRef<{ s: number; hex: string } | null>(null)
+  const hslOf = (cur: HsvaColor, curHex: string) => {
+    const hsl = hsvToHsl(cur)
+    if ((hsl.l <= 0 || hsl.l >= 100) && hslSat.current?.hex === curHex) hsl.s = hslSat.current.s
+    return hsl
+  }
   const fromHsl = (key: 'h' | 's' | 'l', n: number, settle: boolean) => {
     const cur = latest.current.hsva
-    const next = hslToHsv({ ...hsvToHsl(cur), [key]: n })
+    const want = { ...hslOf(cur, latest.current.hex), [key]: n }
+    const next = hslToHsv(want)
     if (next.v === 0) next.s = cur.s
     change(next, settle)
+    hslSat.current = { s: want.s, hex: latest.current.hex }
   }
   const channel = (key: 'r' | 'g' | 'b', n: number, settle: boolean) => fromRgba({ ...hsvToRgb(latest.current.hsva), [key]: n }, settle)
   const hsb = (key: 'h' | 's' | 'v' | 'a', n: number, settle: boolean) => change({ ...latest.current.hsva, [key]: key === 'a' ? n / 100 : n }, settle)
 
-  const hsl = hsvToHsl(hsva)
+  const hsl = hslOf(hsva, hex)
   const num = (key: string, label: string, value: number, max: number, apply: (n: number, settle: boolean) => void): Segment => ({
     kind: 'number',
     key,
@@ -521,7 +538,9 @@ export function ColorPickerPanel({
               ]
   // What Copy puts on the clipboard: the shown format as something that pastes as a colour, with
   // the opacity only when it is below 100%.
-  const a = alpha && hsva.a < 1 ? Math.round(hsva.a * 100) / 100 : null
+  // Two decimals; an opacity that rounds to 1 (0.995 and up) is left out, as at 100%.
+  const a2 = Math.round(hsva.a * 100) / 100
+  const a = alpha && a2 < 1 ? a2 : null
   const r = Math.round
   const copyText =
     format === 'hex'
@@ -575,6 +594,8 @@ export function ColorPickerPanel({
         segments={segments}
         copyText={copyText}
         getHex={() => latest.current.hex}
+        getHsva={() => latest.current.hsva}
+        restore={(start) => change(start)}
         onCommit={commit}
         onFormatChange={(next) => {
           if (formatProp === undefined) setInnerFormat(next)
@@ -688,6 +709,31 @@ function ColorArea({
   const dragging = React.useRef(false)
   const latest = React.useRef(hsva)
   latest.current = hsva
+  const [lens, setLens] = React.useState<Lens | null>(null)
+
+  /** The lens on the pointer (hover), or on the thumb (a drag, the arrow keys). */
+  const lensOnPointer = (event: React.PointerEvent) => {
+    const rect = areaRef.current?.getBoundingClientRect()
+    if (!rect || !rect.width || !rect.height) return
+    setLens({ rect, at: { x: clamp(event.clientX - rect.left, 0, rect.width), y: clamp(event.clientY - rect.top, 0, rect.height) } })
+  }
+  const lensOnThumb = () => {
+    const rect = areaRef.current?.getBoundingClientRect()
+    if (rect && rect.width && rect.height) setLens({ rect, at: null })
+  }
+
+  // The lens is placed from the area's box when it shows, so a scroll that moves the area hides it.
+  const lensShown = !!lens
+  React.useEffect(() => {
+    if (!lensShown) return
+    const onScroll = (e: Event) => {
+      const target = e.target as Node
+      if (target !== document && !target.contains?.(areaRef.current)) return
+      setLens(null)
+    }
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', onScroll, { capture: true })
+  }, [lensShown])
 
   const fromPointer = (event: React.PointerEvent) => {
     const rect = areaRef.current?.getBoundingClientRect()
@@ -700,6 +746,7 @@ function ColorArea({
   const s = Math.round(hsva.s)
   const v = Math.round(hsva.v)
   const pure = hsvToRgb({ h: hsva.h, s: 100, v: 100, a: 1 })
+  const background = `linear-gradient(to top, #000000, transparent), linear-gradient(to right, #FFFFFF, ${cssColor(pure)})`
 
   return (
     <div
@@ -709,7 +756,7 @@ function ColorArea({
       className="relative h-40 w-full shrink-0 touch-none rounded-xl select-none"
       style={{
         cursor: 'crosshair',
-        backgroundImage: `linear-gradient(to top, #000000, transparent), linear-gradient(to right, #FFFFFF, ${cssColor(pure)})`,
+        backgroundImage: background,
         boxShadow: surfaceRing,
       }}
       onPointerDown={(event) => {
@@ -719,17 +766,31 @@ function ColorArea({
         event.currentTarget.setPointerCapture(event.pointerId)
         thumbRef.current?.focus({ preventScroll: true })
         fromPointer(event)
+        lensOnThumb()
+      }}
+      onPointerOver={(event) => {
+        if (!dragging.current) lensOnPointer(event)
       }}
       onPointerMove={(event) => {
         if (dragging.current) fromPointer(event)
+        else lensOnPointer(event)
+      }}
+      onPointerLeave={() => {
+        if (!dragging.current) setLens(null)
       }}
       onPointerUp={(event) => {
         if (!dragging.current) return
         dragging.current = false
         event.currentTarget.releasePointerCapture(event.pointerId)
         onCommit()
+        // Let go over the area, the lens goes back to the pointer; outside it, it goes.
+        const rect = event.currentTarget.getBoundingClientRect()
+        const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
+        if (inside) lensOnPointer(event)
+        else setLens(null)
       }}
       onPointerCancel={() => {
+        setLens(null)
         if (!dragging.current) return
         dragging.current = false
         onCommit()
@@ -750,6 +811,10 @@ function ColorArea({
           className={thumbClass}
           style={{ backgroundColor: cssColor(hsvToRgb({ ...hsva, a: 1 })) }}
           onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setLens(null)
+              return
+            }
             const by = event.shiftKey ? 10 : 1
             const d: Record<string, [number, number]> = { ArrowRight: [by, 0], ArrowLeft: [-by, 0], ArrowUp: [0, by], ArrowDown: [0, -by] }
             const delta = d[event.key]
@@ -758,10 +823,44 @@ function ColorArea({
             const cur = latest.current
             onChange({ ...cur, s: clamp(Math.round(cur.s) + delta[0], 0, 100), v: clamp(Math.round(cur.v) + delta[1], 0, 100) })
             onCommit()
+            // Only from the keyboard's focus: a key pressed after a click on the area doesn't show it.
+            if (event.currentTarget.matches(':focus-visible')) lensOnThumb()
+          }}
+          onBlur={() => {
+            if (!dragging.current) setLens(null)
           }}
         />
       </span>
+      {lens && <AreaLens lens={lens} hsva={hsva} background={background} />}
     </div>
+  )
+}
+
+/** Where the lens is: the area's box when it showed, and the pointer in it, or null for the thumb. */
+interface Lens {
+  rect: DOMRect
+  at: { x: number; y: number } | null
+}
+
+/**
+ * The area's lens: a copy of its gradient at the area's size, centred on the pointer or the
+ * thumb, with a ring at the centre in the thumb's own look (border/strong, its shadow), hollow
+ * so the magnified colour shows through it.
+ */
+function AreaLens({ lens, hsva, background }: { lens: Lens; hsva: HsvaColor; background: string }) {
+  const { rect } = lens
+  const at = lens.at ?? { x: (hsva.s / 100) * rect.width, y: ((100 - hsva.v) / 100) * rect.height }
+  return (
+    <GlassLens
+      slot="color-picker-lens"
+      x={rect.left + at.x - LENS / 2}
+      y={rect.top + at.y - LENS / 2}
+      tx={LENS / 2 - ZOOM * at.x}
+      ty={LENS / 2 - ZOOM * at.y}
+      overlay={<span className={lensMarkerClass} />}
+    >
+      <div className="rounded-xl" style={{ width: rect.width, height: rect.height, backgroundImage: background, boxShadow: surfaceRing }} />
+    </GlassLens>
   )
 }
 
@@ -827,6 +926,8 @@ function ValueRow({
   segments,
   copyText,
   getHex,
+  getHsva,
+  restore,
   onCommit,
   onFormatChange,
 }: {
@@ -835,6 +936,9 @@ function ValueRow({
   segments: Segment[]
   copyText: string
   getHex: () => string
+  getHsva: () => HsvaColor
+  /** Puts the colour back to one the edit began from, without a commit. */
+  restore: (hsva: HsvaColor) => void
   onCommit: () => void
   onFormatChange: (format: ColorPickerFormat) => void
 }) {
@@ -848,13 +952,16 @@ function ValueRow({
     setDraftState(next)
   }
   const [invalid, setInvalid] = React.useState<string | null>(null)
-  // The colour when the edit began: the edit commits if it leaves another.
+  // The colour when the edit began: the edit commits if it leaves another, and Escape goes back to it.
   const startHex = React.useRef<string | null>(null)
-  const latest = React.useRef({ segments, getHex, onCommit })
-  latest.current = { segments, getHex, onCommit }
+  const startHsva = React.useRef<HsvaColor | null>(null)
+  const latest = React.useRef({ segments, getHex, getHsva, restore, onCommit })
+  latest.current = { segments, getHex, getHsva, restore, onCommit }
 
   const begin = () => {
-    if (startHex.current == null) startHex.current = latest.current.getHex()
+    if (startHex.current != null) return
+    startHex.current = latest.current.getHex()
+    startHsva.current = latest.current.getHsva()
   }
   const finish = () => {
     const start = startHex.current
@@ -911,8 +1018,11 @@ function ValueRow({
       if (apply(pending) || seg.kind === 'number') finish()
       else setInvalid(seg.key)
     } else if (event.key === 'Escape') {
-      // ColorPicker keeps its popover open while the field is `data-dirty`.
-      if (pending) finish()
+      // ColorPicker keeps its popover open while the field is `data-dirty`: the colour goes back
+      // to the one the edit began from, so the edit has nothing to commit.
+      if (!pending) return
+      if (startHsva.current) latest.current.restore(startHsva.current)
+      finish()
     } else if (seg.kind === 'number' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault()
       const from = (pending && readNumber(pending.text, seg.max)) ?? seg.value
@@ -955,7 +1065,7 @@ function ValueRow({
                 maxLength={seg.kind === 'number' ? 3 : undefined}
                 trailingText={seg.key === 'a' ? '%' : undefined}
                 trailingIcon={single && seg === segments[0] ? copy : undefined}
-                data-dirty={draft?.key === seg.key && draft.text !== shown ? '' : undefined}
+                data-dirty={draft?.key === seg.key ? '' : undefined}
                 wrapperClassName={seg.key === 'a' ? 'satin-color-picker-alpha' : undefined}
                 onChange={(event) => {
                   if (seg.kind === 'text') {
@@ -1006,18 +1116,51 @@ function CopyButton({ text, labels }: { text: string; labels: ReturnType<typeof 
   const [state, setState] = React.useState<CopyState>('idle')
   // The swap animates only after a first copy, not when the button first shows.
   const [swapped, setSwapped] = React.useState(false)
+  // What the live region says. A second copy while it still says "Copied" clears it and says it
+  // again a beat later, so a screen reader hears it again.
+  const [said, setSaid] = React.useState('')
+  const saidRef = React.useRef('')
   const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  React.useEffect(() => () => clearTimeout(timer.current), [])
+  const sayTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The clipboard answers after an await: nothing is set or timed once the button is gone.
+  const alive = React.useRef(true)
+  React.useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      clearTimeout(timer.current)
+      clearTimeout(sayTimer.current)
+    }
+  }, [])
+  const say = (words: string) => {
+    clearTimeout(sayTimer.current)
+    const set = (next: string) => {
+      saidRef.current = next
+      setSaid(next)
+    }
+    if (words && saidRef.current === words) {
+      set('')
+      sayTimer.current = setTimeout(() => set(words), 100)
+    } else set(words)
+  }
+  const settle = (next: CopyState, words: string, ms: number) => {
+    if (!alive.current) return
+    clearTimeout(timer.current)
+    setState(next)
+    say(words)
+    timer.current = setTimeout(() => {
+      setState('idle')
+      say('')
+    }, ms)
+  }
   const run = async () => {
     clearTimeout(timer.current)
     setSwapped(true)
     try {
       await navigator.clipboard.writeText(text)
-      setState('copied')
-      timer.current = setTimeout(() => setState('idle'), 1500)
+      settle('copied', labels.copied, 1500)
     } catch {
-      setState('failed')
-      timer.current = setTimeout(() => setState('idle'), 4000)
+      settle('failed', labels.colorPickerCopyFailed, 4000)
     }
   }
   return (
@@ -1037,7 +1180,7 @@ function CopyButton({ text, labels }: { text: string; labels: ReturnType<typeof 
         </span>
       </Button>
       <span aria-live="polite" className="sr-only">
-        {state === 'copied' ? labels.copied : state === 'failed' ? labels.colorPickerCopyFailed : ''}
+        {said}
       </span>
     </>
   )

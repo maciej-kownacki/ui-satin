@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { expectNoAxeViolations, renderWithSatin } from 'satin-test'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expectNoAxeViolations, renderWithSatin, setReducedMotion } from 'satin-test'
 import { ColorPicker, ColorPickerPanel, formatHex, hslToRgb, hsvToRgb, parseColor, rgbToHsl, rgbToHsv } from '../components/color-picker'
 
 const area = () => screen.getByRole('slider', { name: 'Saturation and brightness' })
@@ -269,6 +269,21 @@ describe('ColorPickerPanel', () => {
     expect(Math.round(rgbToHsv(parseColor(onChange.mock.lastCall![0])!).h)).toBe(216)
   })
 
+  it('keeps the HSL saturation through lightness 100 and back', async () => {
+    const onChange = vi.fn()
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" defaultFormat="hsl" onChange={onChange} />)
+    field('Lightness').focus()
+    for (let i = 0; i < 5; i++) await user.keyboard('{Shift>}{ArrowUp}{/Shift}')
+    expect(field('Lightness').value).toBe('100')
+    expect(onChange).toHaveBeenLastCalledWith('#FFFFFF')
+    expect(field('Saturation').value).toBe('84')
+    await user.clear(field('Lightness'))
+    await user.type(field('Lightness'), '50{Enter}')
+    const back = rgbToHsl(parseColor(onChange.mock.lastCall![0])!)
+    expect(Math.round(back.s)).toBe(84)
+    expect(Math.round(back.h)).toBe(216)
+  })
+
   it('sets HSB as the panel\'s own hue, saturation and brightness', async () => {
     const onChange = vi.fn()
     const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" defaultFormat="hsb" onChange={onChange} />)
@@ -389,6 +404,47 @@ describe('ColorPickerPanel', () => {
       } finally {
         vi.useRealTimers()
       }
+    })
+
+    it('says Copied again on a second copy within 1.5s', async () => {
+      const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" />)
+      mockClipboard(async () => {})
+      await user.click(copyButton())
+      expect(live().textContent).toBe('Copied')
+      const said: string[] = []
+      const observer = new MutationObserver(() => said.push(live().textContent ?? ''))
+      observer.observe(live(), { childList: true, characterData: true, subtree: true })
+      await user.click(copyButton())
+      await waitFor(() => expect(live().textContent).toBe('Copied'))
+      observer.disconnect()
+      // Cleared, then said again: a change a screen reader announces.
+      expect(said).toEqual(['', 'Copied'])
+    })
+
+    it('sets nothing once unmounted before the clipboard answers', async () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const timeout = vi.spyOn(globalThis, 'setTimeout')
+      try {
+        const { user, unmount } = renderWithSatin(<ColorPickerPanel defaultValue="#1F6FEB" />)
+        let answer!: () => void
+        mockClipboard(() => new Promise<void>((resolve) => (answer = resolve)))
+        await user.click(copyButton())
+        const before = timeout.mock.calls.length
+        unmount()
+        await act(async () => answer())
+        expect(timeout.mock.calls.length).toBe(before)
+        expect(error).not.toHaveBeenCalled()
+      } finally {
+        error.mockRestore()
+        timeout.mockRestore()
+      }
+    })
+
+    it('leaves out an opacity that rounds to 100%', async () => {
+      const { user } = renderWithSatin(<ColorPickerPanel alpha defaultValue="#1F6FEBFE" defaultFormat="rgb" />)
+      const writeText = mockClipboard(async () => {})
+      await user.click(copyButton())
+      expect(writeText).toHaveBeenLastCalledWith('rgb(31, 111, 235)')
     })
 
     it('says so when the clipboard refuses', async () => {
@@ -524,13 +580,39 @@ describe('ColorPicker', () => {
     await user.click(screen.getByRole('button', { name: 'Accent: Blue' }))
     await user.clear(field('Red'))
     await user.type(field('Red'), '300')
-    // "30" applied as typed; "300" is out of range, and Escape puts the field back to the colour.
+    // "30" applied as typed; Escape puts back the colour the edit began from.
     await user.keyboard('{Escape}')
     expect(screen.getByRole('dialog', { name: 'Accent' })).toBeTruthy()
-    expect(field('Red').value).toBe('30')
+    expect(field('Red').value).toBe('59')
     expect(field('Red').hasAttribute('data-dirty')).toBe(false)
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it.each([
+    ['rgb', 'Red', '12'],
+    ['hex', 'Hex colour', '1F6FEB'],
+  ] as const)('puts the colour back on Escape mid-edit in %s, with no commit, then closes on a second', async (format, name, typed) => {
+    const onChange = vi.fn()
+    const onCommit = vi.fn()
+    const { user } = renderWithSatin(
+      <ColorPicker label="Accent" defaultValue="#3B82F6" defaultFormat={format} onChange={onChange} onCommit={onCommit} />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Accent: Blue' }))
+    await user.clear(field(name))
+    await user.type(field(name), typed)
+    // In range, so it applied as typed, and the field still holds the edit.
+    expect(onChange).toHaveBeenLastCalledWith(format === 'rgb' ? '#0C82F6' : '#1F6FEB')
+    expect(field(name).hasAttribute('data-dirty')).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Accent' })).toBeTruthy()
+    expect(onChange).toHaveBeenLastCalledWith('#3B82F6')
+    expect(field(name).value).toBe(format === 'rgb' ? '59' : '3B82F6')
+    expect(field(name).hasAttribute('data-dirty')).toBe(false)
+    expect(onCommit).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onCommit).not.toHaveBeenCalled()
   })
 
   it('applies a number draft once when a press outside closes the popover', async () => {
@@ -576,5 +658,146 @@ describe('ColorPicker', () => {
   it.each(['light', 'dark'] as const)('has no axe violations in %s', async (theme) => {
     renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" alpha defaultOpen />, { theme })
     await expectNoAxeViolations()
+  })
+})
+
+describe('ColorPickerPanel, lens', () => {
+  const lensEl = () => document.querySelector<HTMLElement>('[data-slot="color-picker-lens"]')
+  const areaBox = () => area().closest<HTMLElement>('[data-slot="color-picker-area"]')!
+  /** jsdom lays nothing out: a 200×160 area at (100, 50). */
+  const place = () => {
+    areaBox().getBoundingClientRect = () => new DOMRect(100, 50, 200, 160)
+  }
+  const lensAt = () => lensEl()!.style.transform
+
+  it('shows over the area on hover, follows the pointer, and goes on leave', () => {
+    renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+    place()
+    expect(lensEl()).toBeNull()
+    fireEvent.pointerOver(areaBox(), { clientX: 150, clientY: 90 })
+    const lens = lensEl()!
+    expect(lens).toBeTruthy()
+    expect(lens.getAttribute('aria-hidden')).toBe('true')
+    expect(lens.style.pointerEvents).toBe('none')
+    expect(lens.parentElement).toBe(document.body)
+    // Centred on the point: 72px, so 36px up and left of it.
+    expect(lensAt()).toBe('translate(114px, 54px)')
+    // The area's gradient at its size, magnified 2x so the point sits at the centre.
+    expect(lens.innerHTML).toContain('scale(2)')
+    expect(lens.innerHTML).toContain('translate(-64px, -44px)')
+    const copy = lens.querySelector<HTMLElement>('.rounded-xl')!
+    expect(copy.style.backgroundImage).toBe(areaBox().style.backgroundImage)
+    expect([copy.style.width, copy.style.height]).toEqual(['200px', '160px'])
+    expect(lens.querySelectorAll('[role], [tabindex], [aria-label]')).toHaveLength(0)
+    // Glides: the magnet's 120ms on transform.
+    expect(lens.style.transitionProperty).toBe('transform')
+    expect(lens.style.transitionDuration).toBe('120ms')
+    fireEvent.pointerMove(areaBox(), { clientX: 250, clientY: 150 })
+    expect(lensEl()).toBe(lens)
+    expect(lensAt()).toBe('translate(214px, 114px)')
+    fireEvent.pointerLeave(areaBox())
+    expect(lensEl()).toBeNull()
+  })
+
+  it('follows the thumb through a drag, and stays when the drag leaves the area', () => {
+    renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+    place()
+    fireEvent.pointerDown(areaBox(), { button: 0, clientX: 200, clientY: 130 })
+    // Saturation 50%, brightness 50%: the thumb at (200, 130).
+    expect(area().getAttribute('aria-valuetext')).toBe('Saturation 50%, brightness 50%')
+    expect(lensAt()).toBe('translate(164px, 94px)')
+    fireEvent.pointerLeave(areaBox())
+    expect(lensEl()).toBeTruthy()
+    // Past the edge, the thumb (and the lens) stops at it.
+    fireEvent.pointerMove(areaBox(), { clientX: 400, clientY: 130 })
+    expect(lensAt()).toBe('translate(264px, 94px)')
+    fireEvent.pointerUp(areaBox(), { clientX: 400, clientY: 130 })
+    expect(lensEl()).toBeNull()
+  })
+
+  it('goes back to the pointer when a drag ends over the area', () => {
+    renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+    place()
+    fireEvent.pointerDown(areaBox(), { button: 0, clientX: 200, clientY: 130 })
+    fireEvent.pointerUp(areaBox(), { clientX: 210, clientY: 120 })
+    expect(lensAt()).toBe('translate(174px, 84px)')
+  })
+
+  it('shows on the arrow keys from keyboard focus, and goes on Escape, blur and scroll', async () => {
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+    place()
+    area().focus()
+    expect(lensEl()).toBeNull()
+    await user.keyboard('{ArrowLeft}')
+    // Saturation 99%, brightness 100%: the thumb at (298, 50).
+    expect(lensAt()).toBe('translate(262px, 14px)')
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}')
+    expect(lensAt()).toBe('translate(262px, 30px)')
+    await user.keyboard('{Escape}')
+    expect(lensEl()).toBeNull()
+    await user.keyboard('{ArrowLeft}')
+    expect(lensEl()).toBeTruthy()
+    act(() => {
+      document.dispatchEvent(new Event('scroll'))
+    })
+    expect(lensEl()).toBeNull()
+    await user.keyboard('{ArrowLeft}')
+    expect(lensEl()).toBeTruthy()
+    await user.tab()
+    expect(lensEl()).toBeNull()
+  })
+
+  it('doesn\'t show on a key pressed after a click focused the thumb', async () => {
+    const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+    place()
+    fireEvent.pointerDown(areaBox(), { button: 0, clientX: 200, clientY: 130 })
+    fireEvent.pointerUp(areaBox(), { clientX: 400, clientY: 400 })
+    expect(document.activeElement).toBe(area())
+    expect(lensEl()).toBeNull()
+    // As a browser has it after a click: focused, but not :focus-visible.
+    const matches = Element.prototype.matches
+    vi.spyOn(area(), 'matches').mockImplementation(function (this: Element, selector: string) {
+      return selector !== ':focus-visible' && matches.call(this, selector)
+    } as Element['matches'])
+    await user.keyboard('{ArrowLeft}')
+    expect(lensEl()).toBeNull()
+  })
+
+  it('appears at once under reduced motion, its glide cut by the data-slot rule', () => {
+    setReducedMotion(true)
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    try {
+      renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+      place()
+      fireEvent.pointerOver(areaBox(), { clientX: 150, clientY: 90 })
+      expect(lensEl()).toBeTruthy()
+      // No fade-up; the transform transition is left to motion.css's rule on [data-slot].
+      expect(animate).not.toHaveBeenCalled()
+    } finally {
+      animate.mockRestore()
+    }
+  })
+
+  it('fades up when it appears with full motion', () => {
+    const animate = vi.spyOn(Element.prototype, 'animate')
+    try {
+      renderWithSatin(<ColorPickerPanel defaultValue="#FF0000" />)
+      place()
+      fireEvent.pointerOver(areaBox(), { clientX: 150, clientY: 90 })
+      expect(animate).toHaveBeenCalledTimes(1)
+    } finally {
+      animate.mockRestore()
+    }
+  })
+
+  it('goes with the popover', async () => {
+    const { user } = renderWithSatin(<ColorPicker label="Accent" defaultValue="#123456" />)
+    await user.click(screen.getByRole('button', { name: 'Accent: #123456' }))
+    place()
+    fireEvent.pointerOver(areaBox(), { clientX: 150, clientY: 90 })
+    expect(lensEl()).toBeTruthy()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(lensEl()).toBeNull()
   })
 })

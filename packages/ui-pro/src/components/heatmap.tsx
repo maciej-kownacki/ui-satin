@@ -6,6 +6,7 @@ import { useSatinLabels } from '@uisatin/ui/labels'
 import { cn } from '@uisatin/ui/lib/utils'
 import { dateTimeFormat } from '@uisatin/ui/relative-time'
 import { TooltipBubble } from '@uisatin/ui/tooltip'
+import { GlassLens, LENS, ZOOM } from './glass-lens'
 
 /**
  * Heatmap: how busy something was, as a grid of tinted cells, for a team lead reading when the
@@ -31,7 +32,7 @@ import { TooltipBubble } from '@uisatin/ui/tooltip'
  * (4, 6, 8, 10 and 12px; 6, 10, 14, 16 and 20px in the matrix) on the same ramp, so a busier day
  * is both bigger and deeper. The slot stays the hover and focus target, and the legend's marks
  * follow the shape. `lens` adds a 72px glass circle over the hovered or focused cell that shows
- * the grid under it at 2.5×, centred on that cell; it is hidden from screen readers, ignores the
+ * the grid under it at 2×, centred on that cell; it is hidden from screen readers, ignores the
  * pointer, glides from cell to cell and goes when the grid scrolls. The tooltip then sits above
  * the lens.
  *
@@ -102,7 +103,7 @@ interface HeatmapCommonProps extends Omit<React.ComponentProps<'div'>, 'children
   weekStart?: HeatmapWeekday
   /** Square cells, or dots that grow with the step. Default "square". */
   shape?: 'square' | 'dot'
-  /** Magnifies the grid 2.5× in a glass circle over the hovered or focused cell. Default false. */
+  /** Magnifies the grid 2× in a glass circle over the hovered or focused cell. Default false. */
   lens?: boolean
 }
 
@@ -424,10 +425,7 @@ const MatrixCells = React.memo(function MatrixCells({
   )
 })
 
-/* ---------- lens ---------- */
-
-const LENS = 72
-const ZOOM = 2
+/* ---------- lens (the glass itself is glass-lens.tsx, shared with Color picker) ---------- */
 
 /** Where a cell's slot starts in the lens's copy: on the grid's pitch, mirrored in right-to-left. */
 const slotAt = (model: Model, pos: string, slot: number, rtl: boolean) => {
@@ -468,60 +466,6 @@ const LensCells = React.memo(function LensCells({ model, dot, slot, rtl }: { mod
 
 // --ease-out, for the one animation run from script (WAAPI takes no variables).
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
-const GLIDE: React.CSSProperties = { transitionProperty: 'transform', transitionDuration: '120ms', transitionTimingFunction: 'var(--ease-out)' }
-
-/**
- * The glass circle, in a fixed layer on body so the scroll box doesn't clip it. It and its
- * content glide on the same transform transition, so the magnified cell stays on its centre
- * through a move. It fades up 4px when it appears; under reduced motion it doesn't (and the
- * glide is cut by the reduced-motion rule on data-slot).
- */
-function Lens({ x, y, tx, ty, children }: { x: number; y: number; tx: number; ty: number; children: React.ReactNode }) {
-  const glass = React.useRef<HTMLDivElement>(null)
-  React.useLayoutEffect(() => {
-    const el = glass.current
-    if (!el?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: EASE_OUT })
-  }, [])
-  return createPortal(
-    <div
-      aria-hidden
-      data-slot="heatmap-lens"
-      style={{ ...GLIDE, position: 'fixed', left: 0, top: 0, zIndex: 59, pointerEvents: 'none', transform: `translate(${x}px, ${y}px)` }}
-    >
-      <div
-        ref={glass}
-        style={{
-          position: 'relative',
-          width: LENS,
-          height: LENS,
-          borderRadius: '50%',
-          overflow: 'hidden',
-          background: 'color-mix(in oklab, var(--bg-popover) 70%, transparent)',
-          backdropFilter: 'blur(6px) saturate(1.4)',
-          // --shadow-lg's two drops, spelled out: the build only prefixes Satin's own variables.
-          boxShadow: '0 1px 3px 0 var(--effect-shadow-ambient), 0 16px 40px -12px var(--effect-shadow-lg)',
-        }}
-      >
-        <div style={{ ...GLIDE, position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${ZOOM})` }}>
-          {children}
-        </div>
-        {/* The glass: a 1px edge, a light rim at the top, a soft shade at the bottom and a sheen. */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: '50%',
-            boxShadow:
-              'inset 0 0 0 1px var(--border-default), inset 0 1px 0 1px color-mix(in oklab, var(--text-on-solid) 45%, transparent), inset 0 -10px 14px -10px var(--effect-shadow-md)',
-            background: 'radial-gradient(circle at 30% 22%, color-mix(in oklab, var(--text-on-solid) 22%, transparent), transparent 55%)',
-          }}
-        />
-      </div>
-    </div>,
-    document.body,
-  )
-}
 
 /**
  * The tooltip follows the cell, or the lens over it, like a magnet: it sits 8px above the box
@@ -803,9 +747,9 @@ export function Heatmap(props: HeatmapProps) {
   if (lensAt && lensBox && model) {
     const at = slotAt(model, lensAt.el.dataset.pos ?? '', slot, lensAt.rtl)
     lensLayer = (
-      <Lens x={lensBox.x} y={lensBox.y} tx={LENS / 2 - ZOOM * (at.x + slot / 2)} ty={LENS / 2 - ZOOM * (at.y + slot / 2)}>
+      <GlassLens slot="heatmap-lens" x={lensBox.x} y={lensBox.y} tx={LENS / 2 - ZOOM * (at.x + slot / 2)} ty={LENS / 2 - ZOOM * (at.y + slot / 2)}>
         <LensCells model={model} dot={shape === 'dot'} slot={slot} rtl={lensAt.rtl} />
-      </Lens>
+      </GlassLens>
     )
   }
 

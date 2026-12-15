@@ -7225,6 +7225,56 @@
       ]
     }
   },
+  "glass-lens": {
+    "GlassLens": {
+      "type": "GlassLensProps",
+      "extends": [],
+      "props": [
+        {
+          "name": "slot",
+          "type": "string",
+          "required": true,
+          "description": "Its data-slot: \"heatmap-lens\", \"color-picker-lens\"."
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "required": true,
+          "description": "The circle's left edge in the window, px."
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "required": true,
+          "description": "The circle's top edge in the window, px."
+        },
+        {
+          "name": "tx",
+          "type": "number",
+          "required": true,
+          "description": "How far the magnified content is moved right, px, after scaling."
+        },
+        {
+          "name": "ty",
+          "type": "number",
+          "required": true,
+          "description": "How far the magnified content is moved down, px, after scaling."
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "required": true,
+          "description": "The content to magnify, at its own size; laid out from the lens's top left."
+        },
+        {
+          "name": "overlay",
+          "type": "React.ReactNode",
+          "required": false,
+          "description": "Drawn over the content at the lens's own size, unscaled: a marker at the centre."
+        }
+      ]
+    }
+  },
   "heatmap": {
     "Heatmap": {
       "type": "HeatmapProps",

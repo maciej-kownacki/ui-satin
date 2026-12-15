@@ -1,0 +1,74 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "glass-lens",
+  "type": "registry:ui",
+  "title": "Glass lens",
+  "description": "The Satin Pro Glass lens component.",
+  "dependencies": [],
+  "registryDependencies": [
+    "https://uisatin.dev/r/satin-styles.json",
+    "https://uisatin.dev/r/satin-pro-styles.json",
+    "https://uisatin.dev/r/utils.json"
+  ],
+  "files": [
+    {
+      "path": "registry/satin/ui/glass-lens.tsx",
+      "type": "registry:ui",
+      "content": "'use client'\n\nimport * as React from 'react'\nimport { createPortal } from 'react-dom'\n\n/**\n * GlassLens: the magnifying glass circle the Satin Pro Heatmap (`lens`) and Color picker (the\n * saturation and brightness area) show over the point being read. A 72px circle in a fixed layer\n * on body, so no scroll box or popover clips it, showing its children scaled 2× and shifted by\n * `tx`/`ty`, so the owner can centre any point by arithmetic: `tx = LENS / 2 - ZOOM * x` for a\n * point `x` px from the content's left edge.\n *\n * It is decoration: hidden from screen readers and it ignores the pointer, so a drag carries on\n * through it. It and its content glide on one 120ms transform transition, so it follows a move\n * like a magnet and the magnified point stays on its centre. It fades up 4px when it appears;\n * under reduced motion it doesn't, and the glide is cut by the reduced-motion rule on data-slot.\n * Its edge is a border/strong ring inside and a faint shadow ring outside, so it reads on the\n * light surfaces too.\n */\nexport interface GlassLensProps {\n  /** Its data-slot: \"heatmap-lens\", \"color-picker-lens\". */\n  slot: string\n  /** The circle's left edge in the window, px. */\n  x: number\n  /** The circle's top edge in the window, px. */\n  y: number\n  /** How far the magnified content is moved right, px, after scaling. */\n  tx: number\n  /** How far the magnified content is moved down, px, after scaling. */\n  ty: number\n  /** The content to magnify, at its own size; laid out from the lens's top left. */\n  children: React.ReactNode\n  /** Drawn over the content at the lens's own size, unscaled: a marker at the centre. */\n  overlay?: React.ReactNode\n}\n\n/** The lens's diameter, px. */\nexport const LENS = 72\n/** How much the lens magnifies. */\nexport const ZOOM = 2\n\n// --sa-ease-out, for the one animation run from script (WAAPI takes no variables).\nconst EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'\nconst GLIDE: React.CSSProperties = { transitionProperty: 'transform', transitionDuration: '120ms', transitionTimingFunction: 'var(--sa-ease-out)' }\n\nexport function GlassLens({ slot, x, y, tx, ty, children, overlay }: GlassLensProps) {\n  const glass = React.useRef<HTMLDivElement>(null)\n  React.useLayoutEffect(() => {\n    const el = glass.current\n    if (!el?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return\n    el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: EASE_OUT })\n  }, [])\n  return createPortal(\n    <div\n      aria-hidden\n      data-slot={slot}\n      style={{ ...GLIDE, position: 'fixed', left: 0, top: 0, zIndex: 59, pointerEvents: 'none', transform: `translate(${x}px, ${y}px)` }}\n    >\n      <div\n        ref={glass}\n        style={{\n          position: 'relative',\n          width: LENS,\n          height: LENS,\n          borderRadius: '50%',\n          overflow: 'hidden',\n          background: 'color-mix(in oklab, var(--sa-bg-popover) 70%, transparent)',\n          backdropFilter: 'blur(6px) saturate(1.4)',\n          // A faint 1px ring outside, so the edge holds on a light surface, then --shadow-lg's two\n          // drops, spelled out: the build only prefixes Satin's own variables.\n          boxShadow: '0 0 0 1px var(--sa-effect-shadow-md), 0 1px 3px 0 var(--sa-effect-shadow-ambient), 0 16px 40px -12px var(--sa-effect-shadow-lg)',\n        }}\n      >\n        <div style={{ ...GLIDE, position: 'absolute', left: 0, top: 0, transformOrigin: '0 0', transform: `translate(${tx}px, ${ty}px) scale(${ZOOM})` }}>\n          {children}\n        </div>\n        {overlay}\n        {/* The glass: a border/strong edge, a light rim at the top, a soft shade at the bottom and a sheen. */}\n        <div\n          style={{\n            position: 'absolute',\n            inset: 0,\n            borderRadius: '50%',\n            boxShadow:\n              'inset 0 0 0 1px var(--sa-border-strong), inset 0 1px 0 1px color-mix(in oklab, var(--sa-text-on-solid) 45%, transparent), inset 0 -10px 14px -10px var(--sa-effect-shadow-md)',\n            background: 'radial-gradient(circle at 30% 22%, color-mix(in oklab, var(--sa-text-on-solid) 22%, transparent), transparent 55%)',\n          }}\n        />\n      </div>\n    </div>,\n    document.body,\n  )\n}\n"
+    }
+  ],
+  "meta": {
+    "version": "0.7.1",
+    "edition": "pro",
+    "props": {
+      "GlassLens": {
+        "type": "GlassLensProps",
+        "extends": [],
+        "props": [
+          {
+            "name": "slot",
+            "type": "string",
+            "required": true,
+            "description": "Its data-slot: \"heatmap-lens\", \"color-picker-lens\"."
+          },
+          {
+            "name": "x",
+            "type": "number",
+            "required": true,
+            "description": "The circle's left edge in the window, px."
+          },
+          {
+            "name": "y",
+            "type": "number",
+            "required": true,
+            "description": "The circle's top edge in the window, px."
+          },
+          {
+            "name": "tx",
+            "type": "number",
+            "required": true,
+            "description": "How far the magnified content is moved right, px, after scaling."
+          },
+          {
+            "name": "ty",
+            "type": "number",
+            "required": true,
+            "description": "How far the magnified content is moved down, px, after scaling."
+          },
+          {
+            "name": "children",
+            "type": "React.ReactNode",
+            "required": true,
+            "description": "The content to magnify, at its own size; laid out from the lens's top left."
+          },
+          {
+            "name": "overlay",
+            "type": "React.ReactNode",
+            "required": false,
+            "description": "Drawn over the content at the lens's own size, unscaled: a marker at the centre."
+          }
+        ]
+      }
+    }
+  }
+}

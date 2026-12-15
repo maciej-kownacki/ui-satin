@@ -2884,6 +2884,7 @@
         "https://uisatin.dev/r/satin-pro-styles.json",
         "https://uisatin.dev/r/utils.json",
         "https://uisatin.dev/r/button.json",
+        "https://uisatin.dev/r/glass-lens.json",
         "https://uisatin.dev/r/input.json",
         "https://uisatin.dev/r/input-group.json",
         "https://uisatin.dev/r/labels.json",
@@ -3311,6 +3312,28 @@
       ]
     },
     {
+      "name": "glass-lens",
+      "type": "registry:ui",
+      "title": "Glass lens",
+      "description": "The Satin Pro Glass lens component.",
+      "dependencies": [],
+      "registryDependencies": [
+        "https://uisatin.dev/r/satin-styles.json",
+        "https://uisatin.dev/r/satin-pro-styles.json",
+        "https://uisatin.dev/r/utils.json"
+      ],
+      "meta": {
+        "version": "0.7.1",
+        "edition": "pro"
+      },
+      "files": [
+        {
+          "path": "registry/satin/ui/glass-lens.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "heatmap",
       "type": "registry:ui",
       "title": "Heatmap",
@@ -3320,6 +3343,7 @@
         "https://uisatin.dev/r/satin-styles.json",
         "https://uisatin.dev/r/satin-pro-styles.json",
         "https://uisatin.dev/r/utils.json",
+        "https://uisatin.dev/r/glass-lens.json",
         "https://uisatin.dev/r/labels.json",
         "https://uisatin.dev/r/relative-time.json",
         "https://uisatin.dev/r/tooltip.json"
