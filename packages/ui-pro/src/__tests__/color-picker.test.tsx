@@ -31,7 +31,7 @@ describe('ColorPickerPanel', () => {
   it('picks swatches with the arrow keys, one tab stop, the checked one carrying it', async () => {
     const onChange = vi.fn()
     const { user } = renderWithSatin(<ColorPickerPanel defaultValue="#EF4444" onChange={onChange} />)
-    const group = screen.getByRole('radiogroup', { name: 'Popular' })
+    const group = screen.getByRole('radiogroup', { name: 'Recent' })
     const red = within(group).getByRole('radio', { name: 'Red' })
     expect(red.getAttribute('aria-checked')).toBe('true')
     // Under the hex field: from the field, Tab lands on the checked swatch.
@@ -177,7 +177,7 @@ describe('ColorPicker', () => {
   it('opens on the area when no swatch matches the colour', async () => {
     const { user } = renderWithSatin(<ColorPicker label="Accent" defaultValue="#123456" />)
     await user.click(screen.getByRole('button', { name: 'Accent: #123456' }))
-    expect(screen.getByRole('radiogroup', { name: 'Popular' }).querySelector('[aria-checked="true"]')).toBeNull()
+    expect(screen.getByRole('radiogroup', { name: 'Recent' }).querySelector('[aria-checked="true"]')).toBeNull()
     expect(document.activeElement).toBe(area())
   })
 
@@ -187,29 +187,18 @@ describe('ColorPicker', () => {
     expect(area().className).toContain('border-border-strong')
   })
 
-  it('records a recent colour once, when the popover closes on a new one', async () => {
-    const onRecentChange = vi.fn()
+  it('shows one row of swatches, headed Recent, under the hex field', async () => {
     const onCommit = vi.fn()
-    const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" onRecentChange={onRecentChange} onCommit={onCommit} />)
+    const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" onCommit={onCommit} />)
     await user.click(screen.getByRole('button', { name: 'Tag colour: Blue' }))
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
     expect(screen.queryByRole('group', { name: 'Recent' })).toBeNull()
-    await user.click(screen.getByRole('radio', { name: 'Red' }))
+    expect(screen.getByText('Recent', { selector: 'span' }).getAttribute('aria-hidden')).toBe('true')
     await user.click(screen.getByRole('radio', { name: 'Teal' }))
-    expect(onRecentChange).not.toHaveBeenCalled()
     expect(onCommit).toHaveBeenLastCalledWith('#14B8A6')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(onRecentChange).toHaveBeenCalledTimes(1)
-    expect(onRecentChange).toHaveBeenLastCalledWith(['#14B8A6'])
-    const trigger = screen.getByRole('button', { name: 'Tag colour: Teal' })
-    expect(document.activeElement).toBe(trigger)
-
-    // Opening and closing without a change records nothing.
-    await user.click(trigger)
-    const recent = screen.getByRole('group', { name: 'Recent' })
-    expect(within(recent).getByRole('button', { name: 'Teal, #14B8A6' })).toBeTruthy()
-    await user.keyboard('{Escape}')
-    expect(onRecentChange).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tag colour: Teal' }))
   })
 
   it('keeps the popover open on Escape while the hex field is mid-edit', async () => {
@@ -229,8 +218,7 @@ describe('ColorPicker', () => {
     expect(screen.getByRole('button', { name: 'Accent: #123456' })).toBeTruthy()
   })
 
-  it('records recents and commits on close when the app controls open', async () => {
-    const onRecentChange = vi.fn()
+  it('commits on close when the app controls open', async () => {
     const onCommit = vi.fn()
     function Controlled() {
       const [open, setOpen] = React.useState(false)
@@ -239,7 +227,7 @@ describe('ColorPicker', () => {
           <button type="button" onClick={() => setOpen((o) => !o)}>
             Toggle
           </button>
-          <ColorPicker label="Tag colour" defaultValue="#3B82F6" open={open} onRecentChange={onRecentChange} onCommit={onCommit} />
+          <ColorPicker label="Tag colour" defaultValue="#3B82F6" open={open} onCommit={onCommit} />
         </>
       )
     }
@@ -254,20 +242,16 @@ describe('ColorPicker', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onCommit).toHaveBeenLastCalledWith('#22C55E')
-    expect(onRecentChange).toHaveBeenCalledTimes(1)
-    expect(onRecentChange).toHaveBeenLastCalledWith(['#22C55E'])
 
     // Reopened and closed by the app without a change: nothing more.
     fireEvent.click(screen.getByRole('button', { name: 'Toggle' }))
     fireEvent.click(screen.getByRole('button', { name: 'Toggle' }))
     expect(onCommit).toHaveBeenCalledTimes(1)
-    expect(onRecentChange).toHaveBeenCalledTimes(1)
   })
 
   it('applies a pasted short hex once when a press outside closes the popover', async () => {
-    const onRecentChange = vi.fn()
     const onCommit = vi.fn()
-    const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" onRecentChange={onRecentChange} onCommit={onCommit} />)
+    const { user } = renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" onCommit={onCommit} />)
     await user.click(screen.getByRole('button', { name: 'Tag colour: Blue' }))
     await user.click(hexField())
     await user.clear(hexField())
@@ -281,18 +265,16 @@ describe('ColorPicker', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(onCommit).toHaveBeenCalledTimes(1)
     expect(onCommit).toHaveBeenLastCalledWith('#FF0000')
-    expect(onRecentChange).toHaveBeenCalledTimes(1)
-    expect(onRecentChange).toHaveBeenLastCalledWith(['#FF0000'])
     expect(screen.getByRole('button', { name: 'Tag colour: #FF0000' })).toBeTruthy()
   })
 
   it('lays the swatches out eight to a row', () => {
     renderWithSatin(<ColorPickerPanel defaultValue="#3B82F6" />)
-    expect(screen.getByRole('radiogroup', { name: 'Popular' }).style.gridTemplateColumns).toMatch(/^repeat\(8, minmax\(0(px)?, 1fr\)\)$/)
+    expect(screen.getByRole('radiogroup', { name: 'Recent' }).style.gridTemplateColumns).toMatch(/^repeat\(8, minmax\(0(px)?, 1fr\)\)$/)
   })
 
   it.each(['light', 'dark'] as const)('has no axe violations in %s', async (theme) => {
-    renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" alpha defaultOpen defaultRecentColors={['#EF4444', '#123456']} />, { theme })
+    renderWithSatin(<ColorPicker label="Tag colour" defaultValue="#3B82F6" alpha defaultOpen />, { theme })
     await expectNoAxeViolations()
   })
 })

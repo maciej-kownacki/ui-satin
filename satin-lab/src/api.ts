@@ -473,7 +473,7 @@ export const api: Record<string, Api> = {
   },
   'color-picker': {
     description:
-      'Color picker (Satin Pro, `@uisatin/pro/color-picker`): `ColorPicker` is a secondary Button with the colour (over a checker when see-through) and its swatch name or hex, named "Tag colour: Blue"; it opens a Popover titled by `label` whose body is `ColorPickerPanel`. The panel, top to bottom: the saturation and brightness area, one thumb dragged with pointer capture or moved with the arrows (Shift for 10%); a hue slider and, with `alpha`, an opacity slider over a checker, both on the Radix Slider with Slider\'s thumb, left to right in every direction; the hex field, which applies six or eight digits as they are typed and `#abc`, `abc`, `rgb(…)` or `rgba(…)` on Enter, on blur or when the popover closes, marks anything else invalid on Enter and keeps the last good colour, and puts the hex back on Escape or blur; under a "Popular" header (`colorPickerSwatches`), the `swatches` (`{ value, name }[]`, 16 named ones from Red to Slate by default), a radio group 8 to a row where the arrow keys move and pick and the picked one carries a check, black or white by its luminance (a colour no swatch matches checks none); and, under "Recent", the recent colours. Values are hex, `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%; the picker keeps hue, saturation and brightness itself, so a hue survives grey and black. `onChange` is live; `onCommit` comes once a change settles (pointer up, a key, a swatch, an entered hex) and on close if the last change hadn\'t. Recent colours are recorded once, when the popover closes (a controlled `open` too) on a colour other than the one it opened with: newest first, 8 at most, uncontrolled (`defaultRecentColors`) or `recentColors` / `onRecentChange`; `recent={false}` hides them. Swatch colours are the app\'s data; the area\'s and tracks\' edges, the swatches\' inner ring and the checker are tokens. `parseColor`, `formatHex`, `rgbToHsv` and `hsvToRgb` are exported. Every word is in SatinLabels, the default swatches\' names too (`colorPickerSwatchName`). Other props, `ref` included, go to the trigger Button; `ColorPickerPanel`\'s go to its root `div`.',
+      'Color picker (Satin Pro, `@uisatin/pro/color-picker`): `ColorPicker` is a secondary Button with the colour (over a checker when see-through) and its swatch name or hex, named "Tag colour: Blue"; it opens a Popover titled by `label` whose body is `ColorPickerPanel`. The panel, top to bottom: the saturation and brightness area, one thumb dragged with pointer capture or moved with the arrows (Shift for 10%); a hue slider and, with `alpha`, an opacity slider over a checker, both on the Radix Slider with Slider\'s thumb, left to right in every direction; the hex field, which applies six or eight digits as they are typed and `#abc`, `abc`, `rgb(…)` or `rgba(…)` on Enter, on blur or when the popover closes, marks anything else invalid on Enter and keeps the last good colour, and puts the hex back on Escape or blur; under a "Recent" header (`colorPickerSwatches`), the `swatches` (`{ value, name }[]`, 16 named ones from Red to Slate by default), a radio group 8 to a row where the arrow keys move and pick and the picked one carries a check, black or white by its luminance (a colour no swatch matches checks none). The sections sit 8px apart, the area and its sliders 6px, the header 4px over its swatches. Values are hex, `#RRGGBB`, or `#RRGGBBAA` with `alpha` below 100%; the picker keeps hue, saturation and brightness itself, so a hue survives grey and black. `onChange` is live; `onCommit` comes once a change settles (pointer up, a key, a swatch, an entered hex) and on close if the last change hadn\'t. Swatch colours are the app\'s data; the area\'s and tracks\' edges, the swatches\' inner ring and the checker are tokens. `parseColor`, `formatHex`, `rgbToHsv` and `hsvToRgb` are exported. Every word is in SatinLabels, the default swatches\' names too (`colorPickerSwatchName`). Other props, `ref` included, go to the trigger Button; `ColorPickerPanel`\'s go to its root `div`.',
     props: [
       { name: 'label', type: ['string'] },
       { name: 'value', type: ['string'] },
@@ -482,10 +482,6 @@ export const api: Record<string, Api> = {
       { name: 'onCommit', type: ['(value: string) => void'] },
       { name: 'swatches', type: ['ColorSwatch[]'], default: '16 named colours' },
       { name: 'alpha', type: ['boolean'], default: 'false' },
-      { name: 'recent', type: ['boolean'], default: 'true' },
-      { name: 'recentColors', type: ['string[]'] },
-      { name: 'defaultRecentColors', type: ['string[]'], default: '[]' },
-      { name: 'onRecentChange', type: ['(colors: string[]) => void'] },
       { name: 'open', type: ['boolean'] },
       { name: 'defaultOpen', type: ['boolean'], default: 'false' },
       { name: 'onOpenChange', type: ['(open: boolean) => void'] },
@@ -494,7 +490,6 @@ export const api: Record<string, Api> = {
       { name: 'collisionPadding', type: ['number', 'Partial<Record<Side, number>>'], default: '8' },
       { name: 'container', type: ['HTMLElement', 'null'] },
       { name: 'size', type: ['"xs"', '"md"', '"lg"', '"xl"'], default: '"md"' },
-      { name: 'ColorPickerPanel.recentColors', type: ['string[]'] },
     ],
   },
   combobox: {

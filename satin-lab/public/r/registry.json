@@ -2874,7 +2874,7 @@
       "name": "color-picker",
       "type": "registry:ui",
       "title": "Color picker",
-      "description": "Picks a colour for a tag or an accent: a field, hue, opacity and a hex, then popular swatches and recent colours.",
+      "description": "Picks a colour for a tag or an accent: a field, hue, opacity and a hex, then recent swatches.",
       "dependencies": [
         "iconoir-react@^7.12.2",
         "radix-ui@^1.8.1"

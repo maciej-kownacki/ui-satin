@@ -29,9 +29,6 @@ import { Popover } from '@uisatin/ui/popover'
  *   `rgba(…)` apply on Enter, on blur or when the popover closes. Something it can't read marks the
  *   field invalid on Enter and keeps the last good colour; Escape or leaving the field puts the hex
  *   back.
- * - Recent colours, once there are any: recorded when the popover closes on a colour other than
- *   the one it opened with, newest first, 8 at most. Uncontrolled, or `recentColors` /
- *   `onRecentChange`.
  *
  * The picker holds hue, saturation and brightness itself, so dragging to grey or black and back
  * keeps the hue. Values are hex: `#RRGGBB`, or `#RRGGBBAA` with `alpha` when it is below 100%.
@@ -86,7 +83,7 @@ export const colorPickerLabels = {
   /** The trigger's name: "Tag colour: Blue", "Tag colour: #1F6FEB". */
   colorPickerTrigger: (label: string, color: string): string => `${label}: ${color}`,
   /** The swatches' header and radio group: the named colours, under the hex field. */
-  colorPickerSwatches: 'Popular',
+  colorPickerSwatches: 'Recent',
   /** The default swatches' names. */
   colorPickerSwatchName: (id: ColorPickerSwatchId): string => swatchNames[id],
   /** The saturation and brightness area's thumb. */
@@ -103,8 +100,6 @@ export const colorPickerLabels = {
   colorPickerHex: 'Hex colour',
   /** Under the hex field when Enter finds no colour in it. */
   colorPickerInvalid: 'Enter a hex like #1F6FEB or rgb(31, 111, 235)',
-  /** The recent colours' row. */
-  colorPickerRecent: 'Recent',
 }
 
 type ColorPickerLabels = typeof colorPickerLabels
@@ -282,7 +277,6 @@ function useLabels() {
 }
 
 const COLUMNS = 8
-const MAX_RECENT = 8
 // Eight to a row, inline: the only place a Pro component lays out eight columns.
 const gridStyle: React.CSSProperties = { gridTemplateColumns: `repeat(${COLUMNS}, minmax(0, 1fr))` }
 
@@ -309,13 +303,11 @@ export interface ColorPickerPanelProps extends Omit<React.ComponentProps<'div'>,
   swatches?: ColorSwatch[]
   /** Adds the opacity slider; values gain two digits when below 100%. */
   alpha?: boolean
-  /** Shown under the field, newest first. The panel only shows them; ColorPicker records them. */
-  recentColors?: string[]
 }
 
 /**
- * The picker itself: swatches, the saturation and brightness area, hue (and opacity), the hex
- * field and the recent colours. ColorPicker's popover body; use it on its own for an inline
+ * The picker itself: the saturation and brightness area, hue (and opacity), the hex field and
+ * the swatches. ColorPicker's popover body; use it on its own for an inline
  * picker. Other props, `ref` included, go to its root `div`.
  */
 export function ColorPickerPanel({
@@ -325,7 +317,6 @@ export function ColorPickerPanel({
   onCommit,
   swatches: swatchesProp,
   alpha = false,
-  recentColors,
   className,
   ...props
 }: ColorPickerPanelProps) {
@@ -366,7 +357,7 @@ export function ColorPickerPanel({
   }
   const commit = () => latest.current.onCommit?.(latest.current.hex)
 
-  /** A colour from outside the HSV controls: a swatch, a recent colour, the hex field. */
+  /** A colour from outside the HSV controls: a swatch or the hex field. */
   const pick = (input: string, settle = true) => {
     const parsed = parseColor(input)
     if (!parsed) return false
@@ -378,14 +369,12 @@ export function ColorPickerPanel({
   }
 
   const checkedIndex = swatches.findIndex((s) => normalize(s.value, alpha) === hex)
-  const recents = [...new Set((recentColors ?? []).map((c) => normalize(c, alpha)).filter((c): c is string => !!c))].slice(0, MAX_RECENT)
-  const recentId = React.useId()
 
   return (
-    <div {...props} data-slot="color-picker-panel" className={cn('flex flex-col gap-4', className)}>
-      <div className="flex flex-col gap-3">
+    <div {...props} data-slot="color-picker-panel" className={cn('flex flex-col gap-2', className)}>
+      <div className="flex flex-col gap-1.5">
         <ColorArea hsva={hsva} labels={labels} onChange={change} onCommit={commit} />
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           <Track
             label={labels.colorPickerHue}
             valueText={labels.colorPickerHueValue}
@@ -414,36 +403,12 @@ export function ColorPickerPanel({
         <HexField hex={hex} label={labels.colorPickerHex} invalidText={labels.colorPickerInvalid} onLive={(v) => pick(v, false)} onEnter={(v) => pick(v)} />
       </div>
       {swatches.length > 0 && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           {/* The group is named by the same word; the header is for the eye. */}
           <span aria-hidden className="text-sm leading-[18px] text-text-muted">
             {labels.colorPickerSwatches}
           </span>
           <SwatchGrid swatches={swatches} checkedIndex={checkedIndex} alpha={alpha} label={labels.colorPickerSwatches} onPick={(s) => pick(s.value)} />
-        </div>
-      )}
-      {recents.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <span id={recentId} className="text-sm leading-[18px] text-text-muted">
-            {labels.colorPickerRecent}
-          </span>
-          <div role="group" aria-labelledby={recentId} className="grid gap-2" style={gridStyle}>
-            {recents.map((c) => {
-              const swatch = swatchFor(swatches, c, alpha)
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  data-slot="color-picker-recent"
-                  aria-label={swatch ? `${swatch.name}, ${c}` : c}
-                  title={swatch?.name ?? c}
-                  className={swatchClass}
-                  style={paint(parseColor(c)!)}
-                  onClick={() => pick(c)}
-                />
-              )
-            })}
-          </div>
         </div>
       )}
     </div>
@@ -767,13 +732,6 @@ export interface ColorPickerProps extends Omit<React.ComponentProps<'button'>, '
   swatches?: ColorSwatch[]
   /** Adds the opacity slider; values gain two digits when below 100%. */
   alpha?: boolean
-  /** Show the recent colours. Default true. */
-  recent?: boolean
-  /** The recent colours, newest first (controlled). */
-  recentColors?: string[]
-  defaultRecentColors?: string[]
-  /** Called when the popover closes on a new colour, with it first and 8 at most. */
-  onRecentChange?: (colors: string[]) => void
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
@@ -797,10 +755,6 @@ export function ColorPicker({
   onCommit,
   swatches: swatchesProp,
   alpha = false,
-  recent = true,
-  recentColors: recentProp,
-  defaultRecentColors,
-  onRecentChange,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -818,12 +772,9 @@ export function ColorPicker({
 
   const [innerValue, setInnerValue] = React.useState(() => normalize(defaultValue ?? swatches[0]?.value, alpha) ?? '#000000')
   const value = (valueProp !== undefined ? normalize(valueProp, alpha) : null) ?? innerValue
-  const [innerRecent, setInnerRecent] = React.useState<string[]>(defaultRecentColors ?? [])
-  const recents = recentProp ?? innerRecent
   const [innerOpen, setInnerOpen] = React.useState(defaultOpen)
   const open = openProp ?? innerOpen
 
-  const opened = React.useRef<string | null>(open ? value : null)
   const committed = React.useRef(value)
   const latest = React.useRef(value)
   latest.current = value
@@ -844,7 +795,6 @@ export function ColorPicker({
     if (open === wasOpen.current) return
     wasOpen.current = open
     if (open) {
-      opened.current = latest.current
       committed.current = latest.current
       return
     }
@@ -854,13 +804,6 @@ export function ColorPicker({
       committed.current = now
       onCommit?.(now)
     }
-    // Recorded once, on close, when the colour changed since the popover opened.
-    if (opened.current != null && now !== opened.current) {
-      const list = [now, ...recents.filter((c) => normalize(c, alpha) !== now)].slice(0, MAX_RECENT)
-      if (recentProp === undefined) setInnerRecent(list)
-      onRecentChange?.(list)
-    }
-    opened.current = null
     // Only a change of `open` runs it; the rest is read as of that render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
@@ -899,7 +842,6 @@ export function ColorPicker({
             value={value}
             swatches={swatches}
             alpha={alpha}
-            recentColors={recent ? recents : undefined}
             onChange={(next) => {
               latest.current = next
               if (valueProp === undefined) setInnerValue(next)

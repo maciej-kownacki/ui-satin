@@ -2752,7 +2752,7 @@
   },
   "color-picker": {
     "ColorPickerPanel": {
-      "description": "The picker itself: swatches, the saturation and brightness area, hue (and opacity), the hex field and the recent colours. ColorPicker's popover body; use it on its own for an inline picker. Other props, `ref` included, go to its root `div`.",
+      "description": "The picker itself: the saturation and brightness area, hue (and opacity), the hex field and the swatches. ColorPicker's popover body; use it on its own for an inline picker. Other props, `ref` included, go to its root `div`.",
       "type": "ColorPickerPanelProps",
       "extends": [
         "Omit<React.ComponentProps<'div'>, 'onChange' | 'defaultValue' | 'children'>"
@@ -2793,12 +2793,6 @@
           "required": false,
           "default": "false",
           "description": "Adds the opacity slider; values gain two digits when below 100%."
-        },
-        {
-          "name": "recentColors",
-          "type": "string[]",
-          "required": false,
-          "description": "Shown under the field, newest first. The panel only shows them; ColorPicker records them."
         }
       ]
     },
@@ -2849,30 +2843,6 @@
           "required": false,
           "default": "false",
           "description": "Adds the opacity slider; values gain two digits when below 100%."
-        },
-        {
-          "name": "recent",
-          "type": "boolean",
-          "required": false,
-          "default": "true",
-          "description": "Show the recent colours. Default true."
-        },
-        {
-          "name": "recentColors",
-          "type": "string[]",
-          "required": false,
-          "description": "The recent colours, newest first (controlled)."
-        },
-        {
-          "name": "defaultRecentColors",
-          "type": "string[]",
-          "required": false
-        },
-        {
-          "name": "onRecentChange",
-          "type": "(colors: string[]) => void",
-          "required": false,
-          "description": "Called when the popover closes on a new colour, with it first and 8 at most."
         },
         {
           "name": "open",
