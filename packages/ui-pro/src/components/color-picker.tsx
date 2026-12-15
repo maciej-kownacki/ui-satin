@@ -1172,7 +1172,8 @@ function CopyButton({ text, labels }: { text: string; labels: ReturnType<typeof 
         aria-label={labels.colorPickerCopy}
         data-slot="color-picker-copy"
         data-state={state}
-        className="text-text-muted"
+        // 24px tall in Input's 16px icon slot: 4px out above and below keeps it on the field's middle.
+        className="-my-1 text-text-muted"
         onClick={run}
       >
         <span key={state} className={swapped ? 'satin-color-picker-copy-icon grid place-items-center' : 'grid place-items-center'}>
