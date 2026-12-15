@@ -24,7 +24,7 @@
   ],
   "docs": "Permissions matrix docs: https://uisatin.dev/components/permissions-matrix",
   "meta": {
-    "version": "0.7.1",
+    "version": "1.0.0",
     "edition": "pro",
     "props": {
       "PermissionsMatrix": {
